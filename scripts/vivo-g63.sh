@@ -25,7 +25,7 @@ run() { ~/.claude/scripts/blender-run $B -b "$(wslpath -w "$1")" --python-exit-c
 mkdir -p "$D"
 [ "${SALTAR1:-}" = 1 ] || run blender/assets/g63-nuevo/g63.blend g63_nuevo.py "$(wslpath -w "$D/g63-listo.blend")" > "$D/1-listo.log" 2>&1  # SALTAR1=1: reuse $D/g63-listo.blend (the source .blend is git-ignored)
 # VOLCADO: the dump of the owner's placement file: the roof load goes where his techo_* handles left it and the net is laid over it
-run "$D/g63-listo.blend" g63_rack.py "$(wslpath -w "$D/g63-rack.blend")" "$(wslpath -w "$PROPS")" "$(wslpath -w "$VOLCADO")" > "$D/2-rack.log" 2>&1
+run "$D/g63-listo.blend" g63_rack.py "$(wslpath -w "$D/g63-rack.blend")" "$(wslpath -w "$PROPS")" "$(wslpath -w "$VOLCADO")" ${FISICA:+fisica} > "$D/2-rack.log" 2>&1
 run "$D/g63-rack.blend" vivo_g63_montar.py "$(wslpath -w "$D/vivo-g63.blend")" "$(wslpath -w "$PROPS")" > "$D/3-montar.log" 2>&1
 run "$D/vivo-g63.blend" vivo_g63_exportar.py "$(wslpath -w "$D/coche.glb")" > "$D/4-exportar.log" 2>&1
 bun scripts/vivo-g63-unir.mjs "$OLD" "$D/coche.glb" "$D/vivo-g63-datos.json" "$D/crudo" > "$D/5-unir.log" 2>&1
