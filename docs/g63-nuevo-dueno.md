@@ -88,6 +88,19 @@ Cada personaje recibe, además de los de las manos, estos controles (cuelgan de 
   muslos a lo largo del asiento, pies en el piso si la pierna llega o colgando con la espinilla recta hacia abajo si no (los niños tienen piernas cortas:
   muslo + espinilla ≈ 0.2 m, y el cojín está a ~0.45 m del piso). Tú la ajustas con los controles. El volcado (`blender/vivo_reparto_volcar.py`) lleva
   `cadera` y `piernas` y todos los huesos, así que la reconstrucción usa la pose tal cual.
+- Límites de la pose: `--tope=th,phi,psi,alpha` (grados: recline de cadera, flexión de columna, inclinación de cabeza, balanceo de la espinilla). Por defecto
+  50,50,60,60; la «postura relajada» es `--tope=20,20,25,45`. El solver hace dos barridos gruesos y uno fino (pasos de 1.5°–3°, cada 2.º vértice) y al final
+  informa por región cuántos vértices quedan dentro del coche (`DENTRO sentado`) y dónde (`DONDE`, caja en metros).
+
+### Asientos bajados (2026-11-20)
+La cabina del G63 escalado ×1.445 es más baja que la cabeza chibi con gorra (el techo estaba 4–18 cm por debajo de las cabezas incluso en tu pose), así que los
+asientos bajan. Se hace en la tubería, no en tu archivo: `blender/g63_nuevo.py` (`ASIENTO_BAJA`, metros del coche terminado por asiento, en el orden
+`front_m,front_p,rear_m,rear_p`; por defecto 0.20,0.20,0.12,0.12) baja cojín, respaldo, cabecera, el hilo del acolchado (Mesh.256) y la cubierta de la base.
+Puertas, cinturones, consola, piso y umbrales no se mueven. Las bases estaban a 0 mm del piso (medido por rayo), así que la bajada se reparte en el pedestal
+(z ≤ 0.385 del modelo crudo no se mueve, z ≥ 0.58 baja entera): el pedestal se comprime hasta 71 % en los asientos delanteros.
+Para llevarlo a un archivo que ya tiene el coche viejo (el tuyo, una copia): `blender/g63_asientos_aplicar.py` compara dos salidas de `g63_nuevo.py`
+(`--orig` con `ASIENTO_BAJA=0`, `--bajado` con la bajada) y suma el mismo desplazamiento por índice de vértice; si el coche del archivo no es el de `--orig`, lo omite
+y lo dice. El cinturón (Mesh.261) no baja. Ojo: variables de entorno hacia `blender.exe` solo pasan con `WSLENV=ASIENTO_BAJA`.
 
 ## La muñeca de Diego
 En tu pose las manos de Diego están giradas ~165° sobre el eje del antebrazo (las de los otros tres, 10°-98°). Con un solo hueso de antebrazo y otro de mano,
