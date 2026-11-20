@@ -42,6 +42,7 @@ def _material(nm):
     nt.links.new(ti.outputs["Color"], pb.inputs["Base Color"])
     nt.links.new(ti.outputs["Alpha"], pb.inputs["Alpha"])
     pb.inputs["Roughness"].default_value = 0.75
+    m.use_backface_culling = True  # single-sided in the glb: a double-sided blended material is drawn twice by three.js (+4 draw calls for two decals)
     tn = nt.nodes.new("ShaderNodeTexImage")
     tn.image = bpy.data.images.load(os.path.join(DIR, "decals", "nrm", nm + "_n.png"), check_existing=False)
     tn.image.colorspace_settings.name = "Non-Color"
