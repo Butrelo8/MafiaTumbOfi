@@ -49,6 +49,21 @@ for q in ("manager", "hector", "alejandro", "diego"):
                                "codo_control": codo.name if codo else None,
                                "muneca": [round(v, 5) for v in r.matrix_world @ mano.head], "codo": [round(v, 5) for v in r.matrix_world @ brazo.head],
                                "agarre": float(c["agarre"]) if c and "agarre" in c else None}
+# hip and legs (blender/colocacion_g63_sentados.py): the hip control, the foot and knee controls against the evaluated ankle and knee; the twist
+# bones of the forearms (cast_giro.py) ride along in `rigs[..].huesos` like every other bone
+d["cadera"], d["piernas"] = {}, {}
+for q in ("manager", "hector", "alejandro", "diego"):
+    r = O[q + "_v5_rig"]
+    c = O.get(f"cadera_{q}")
+    d["cadera"][q] = {"control": c.name if c else None, "control_mundo": m(c.matrix_world) if c else None,
+                      "pelvis": [round(v, 5) for v in r.matrix_world @ r.pose.bones["mixamorig:Hips"].head]}
+    d["piernas"][q] = {}
+    for lado, hueso in (("izq", "Left"), ("der", "Right")):
+        pie, rod = O.get(f"pie_{lado}_{q}"), O.get(f"rodilla_{lado}_{q}")
+        d["piernas"][q][lado] = {"control": pie.name if pie else None, "control_mundo": m(pie.matrix_world) if pie else None,
+                                 "rodilla_control": rod.name if rod else None,
+                                 "tobillo": [round(v, 5) for v in r.matrix_world @ r.pose.bones[f"mixamorig:{hueso}Foot"].head],
+                                 "rodilla": [round(v, 5) for v in r.matrix_world @ r.pose.bones[f"mixamorig:{hueso}Leg"].head]}
 # the roof load: every k3_* mesh (his rack) and, in the hands file, the handle that moves it
 d["props"] = {}
 for o in O:

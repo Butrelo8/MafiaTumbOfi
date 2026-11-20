@@ -141,6 +141,10 @@ def poner_pose(js):
     T = O["camion"].matrix_world @ Matrix(p["camion"]).inverted()  # his file's truck to this one's
     for q, r in p["rigs"].items():
         rig = O[q + "_v5_rig"]
+        if any("ForeArmTw" in k for k in r["huesos"]):  # his file has the wrist twist bones (cast_giro.py): the export's rig gets the same ones
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import cast_giro
+            cast_giro.agregar_giro(rig, O[q + "_v5"])
         rig.animation_data_clear()
         for c in list(rig.constraints):
             rig.constraints.remove(c)
