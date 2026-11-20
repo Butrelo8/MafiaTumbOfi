@@ -243,13 +243,15 @@ class Piel:
         D = P[sel] - H[self.idx[sel]]
         L = np.linalg.norm(D, axis=1)
         out = {}
-        for o, d, l, r in zip(H[self.idx[sel]].tolist(), (D / np.maximum(L, 1e-9)[:, None]).tolist(), L.tolist(), self.reg[sel].tolist()):
+        for o, d, l, r, q in zip(H[self.idx[sel]].tolist(), (D / np.maximum(L, 1e-9)[:, None]).tolist(), L.tolist(), self.reg[sel].tolist(), P[sel].tolist()):
             if l < 1e-6:
                 continue
             h = BVH.ray_cast(Vector(o), Vector(d), l)
             if h[0] is not None and l - h[3] > 0.002:
-                s = out.setdefault(r, [0, 0.0, 0.0, {}])
+                s = out.setdefault(r, [0, 0.0, 0.0, {}, list(q), list(q)])  # [4], [5]: corners of the box holding the vertices that are inside
                 s[0] += 1
+                s[4] = [min(a, b) for a, b in zip(s[4], q)]
+                s[5] = [max(a, b) for a, b in zip(s[5], q)]
                 s[1] += l - h[3]
                 s[2] = max(s[2], l - h[3])
                 s[3][MALLA_DE_TRI[h[2]]] = s[3].get(MALLA_DE_TRI[h[2]], 0) + 1
@@ -360,12 +362,12 @@ def sentar(n):
             girar(k, -math.radians(psi) / 2)
         bpy.context.view_layer.update()
 
-    def costo(p):
+    def costo(p, fino=4):
         aplicar(p)
-        med = piel.medir(4)
+        med = piel.medir(fino)
         c = sum(PESO[r] * v[1] for r, v in med.items() if r in PESO)
         miss = sum((O[mano].matrix_world.translation - MW @ rig.pose.bones[hb].head).length for mano, hb in manos)
-        return c * 4 + 200 * miss  # c is over every 4th vertex: x4 ~ per-vertex sum
+        return c * fino + 200 * miss  # c is over every `fino`-th vertex: x fino ~ per-vertex sum
 
     paso = lambda k: [x * TOPE[k] / 10 for x in range(11)]
     OPCIONES = (("th", paso("th")), ("phi", paso("phi")), ("psi", paso("psi")), ("dy", (-0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12, 0.16)),
@@ -383,6 +385,23 @@ def sentar(n):
                 if c < mejor:
                     mejor, P = c, Q
         print("BARRIDO", n, barrido, {k: P[k] for k in orden}, "costo %.3f" % mejor, flush=True)
+    # fine pass: small steps around the optimum, every 2nd vertex (the coarse sweep leaves mm-deep residues on shins and heads)
+    LIM = {"th": (0, TOPE["th"]), "phi": (0, TOPE["phi"]), "psi": (0, TOPE["psi"]), "alpha": (0, TOPE["alpha"]), "sink": (0, 0.01), "reach": (0.5, 0.97)}
+    FINO = {"dy": (-0.02, -0.01, 0.01, 0.02), "sink": (-0.005, 0.005), "th": (-3, -1.5, 1.5, 3), "phi": (-3, -1.5, 1.5, 3),
+            "psi": (-3, -1.5, 1.5, 3), "alpha": (-6, -3, 3, 6), "reach": (-0.04, -0.02, 0.02)}
+    mejor = costo(tuple(P[o] for o in orden), 2)
+    for barrido in range(2):
+        for k in orden:
+            for dv in FINO[k]:
+                lo, hi = LIM.get(k, (-9, 9))
+                v = min(max(P[k] + dv, lo), hi)
+                if v == P[k]:
+                    continue
+                Q = dict(P, **{k: v})
+                c = costo(tuple(Q[o] for o in orden), 2)
+                if c < mejor:
+                    mejor, P = c, Q
+        print("FINO", n, barrido, {k: round(P[k], 3) for k in orden}, "costo %.3f" % mejor, flush=True)
     aplicar(tuple(P[o] for o in orden))
     return P, mejor
 
@@ -395,6 +414,7 @@ if SENTAR:
         rig = O[n + "_v5_rig"]
         med = PIELES[n].medir(1)
         print("DENTRO sentado", n, resumen(med), "mallas", {r: v[3] for r, v in med.items()}, flush=True)
+        print("DONDE", n, {r: ([round(c, 2) for c in v[4]], [round(c, 2) for c in v[5]]) for r, v in med.items()}, flush=True)
         for lado, H in LADOS:
             print("ALCANCE", n, lado, "muneca a su control %.4f m" % (O[f"mano_{lado}_{n}"].matrix_world.translation - rig.matrix_world @ rig.pose.bones[f"mixamorig:{H}Hand"].head).length,
                   "tobillo a su control %.4f m" % (O[f"pie_{lado}_{n}"].matrix_world.translation - rig.matrix_world @ rig.pose.bones[f"mixamorig:{H}Foot"].head).length, flush=True)

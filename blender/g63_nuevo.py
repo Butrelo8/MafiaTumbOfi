@@ -17,6 +17,17 @@ CARRIL_X = 1.72           # the cast's lane (blender/escena.py MUNDO["carril_x"]
 DY = 0.60                 # along the road: puts the front seats where the old cab's cast sat (hips y 0.59 front, -0.30 rear)
 RUEDA = {"Rubber": 3500, "Rims ": 5000, "Rims 2": 5000, "Brake Disc": 900, "Brakes": 1500}   # tris per big wheel part
 RESTO_RUEDA = 0.06        # the small bits of a wheel (hub, bolts, valve): this share of their triangles
+# Seats lowered (queue 2026-11-20-mto-cast-seated-3): the chibi cast's heads (with caps) are taller than this cabin, so each seat drops.
+# Boxes and objects are in the model's raw coordinates (x right, nose -Y, z up); m/p = x<0 / x>0, front row y<0.40, rear row y>0.40.
+# Only the seat's own meshes move (cushion, back, headrest, base cover); doors, belts, console, floor and sills stay. The seat bases rest
+# on the floor (measured gap 0), so the drop eases in over the pedestal: z <= ASIENTO_PISO stays, z >= ASIENTO_COJIN moves the full amount.
+ASIENTO_OBJS = {"Mesh.194", "Mesh.195", "Mesh.196", "Mesh.197", "Mesh.201", "Mesh.202", "Mesh.204", "Mesh.205", "Mesh.249", "Mesh.250",
+                "Mesh.251", "Mesh.252", "Mesh.171", "Mesh.193", "Mesh.256"}  # .256 is the cushions' quilting thread (Stitch): left behind, it held the pelvis up
+ASIENTO_CAJAS = {"front_m": (-0.60, -0.05, -0.30, 0.40, 0.36, 1.21), "front_p": (0.05, 0.60, -0.30, 0.40, 0.36, 1.21),
+                 "rear_m": (-0.60, 0.0, 0.40, 1.00, 0.36, 1.21), "rear_p": (0.0, 0.60, 0.40, 1.00, 0.36, 1.21)}
+ASIENTO_PISO, ASIENTO_COJIN = 0.385, 0.58
+# metres of the finished car per seat (front_m, front_p, rear_m, rear_p); env ASIENTO_BAJA="0.1,0.1,0.1,0.1" overrides, "0" = off
+ASIENTO_BAJA = dict(zip(ASIENTO_CAJAS, (float(v) for v in os.environ.get("ASIENTO_BAJA", "0.20,0.20,0.12,0.12").split(","))))
 CAP_EXT = 12000           # exterior parts above this are decimated to it (Carpaint, glass and the interior keep everything)
 INTERIOR = ("Interior", "Leather", "Alcantara", "Stitch", "Belt", "Speakers", "Romb", "Display", "Clock", "Symbols", "Button")
 
@@ -107,6 +118,38 @@ def unir(objs, nombre):
     return objs[0]
 
 
+def bajar_asientos(mallas):
+    """Lower each seat (raw coordinates, before the scale): the faces of ASIENTO_OBJS fully inside a seat box move down by its drop / ESCALA,
+    less and less below ASIENTO_COJIN so the bases stay on the floor."""
+    import numpy as np
+    if len(ASIENTO_BAJA) == 1:  # "0" or a single value for all four
+        ASIENTO_BAJA.update({k: ASIENTO_BAJA[next(iter(ASIENTO_BAJA))] for k in ASIENTO_CAJAS})
+    movidos = {k: 0 for k in ASIENTO_CAJAS}
+    for o in mallas:
+        if o.name not in ASIENTO_OBJS:
+            continue
+        me = o.data
+        co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+        me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        asiento = np.full(len(co), -1)
+        for k, (x0, x1, y0, y1, z0, z1) in enumerate(ASIENTO_CAJAS.values()):
+            dentro = (co[:, 0] >= x0) & (co[:, 0] <= x1) & (co[:, 1] >= y0) & (co[:, 1] <= y1) & (co[:, 2] >= z0) & (co[:, 2] <= z1)
+            for p in me.polygons:  # a face moves only when all its vertices are inside the box
+                vs = list(p.vertices)
+                if dentro[vs].all():
+                    asiento[vs] = k
+        for k, nombre in enumerate(ASIENTO_CAJAS):
+            m = asiento == k
+            if m.any():
+                f = np.clip((co[m, 2] - ASIENTO_PISO) / (ASIENTO_COJIN - ASIENTO_PISO), 0, 1)
+                co[m, 2] -= f * ASIENTO_BAJA[nombre] / ESCALA
+                movidos[nombre] += int(m.sum())
+        me.vertices.foreach_set("co", co.reshape(-1))
+        me.update()
+    print("G63 asientos bajados (m del coche)", ASIENTO_BAJA, "vertices", movidos, flush=True)
+
+
 def preparar():
     sc = bpy.context.scene
     O = bpy.data.objects
@@ -121,7 +164,8 @@ def preparar():
         o.matrix_world = Matrix.Identity(4)
     for o in [o for o in O if o.type != "MESH"]:
         O.remove(o)
-    pts = [v.co for o in mallas for v in o.data.vertices]
+    bajar_asientos(mallas)
+    pts =[v.co for o in mallas for v in o.data.vertices]
     zmin = min(p.z for p in pts)  # tyre bottom to z 0: the model's lowest vertex sits at -0.007
     M = Matrix.Translation((CARRIL_X, DY, -zmin * ESCALA)) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Scale(ESCALA, 4)
     for o in mallas:
