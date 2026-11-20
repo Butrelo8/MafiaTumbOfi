@@ -10,6 +10,7 @@ Needs no arguments: import it from a script that already has the rack bars (`rac
   medir(...)         the checks of the brief: rope inside items, alien above the net, straps touching the alien, item/item and item/bar overlaps
 """
 import bpy, bmesh, math, json, os
+import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
@@ -412,6 +413,7 @@ def medir(items, alien, red, correas, barras, titulo=""):
 
 # ---------------------------------------------------------------- the net and the straps as cloth (2026-11-20, owner 09:29: "act as an IRL net")
 SIM_SUB = 4             # simulation cells per net cell: the cloth grid is 22 cm / 4 = 5.5 cm, fine enough that no collider slips between its vertices
+HOLGURA = 1.03          # slack of the net's ropes over their cut length: it hangs a little between the pieces and never stretches
 
 
 def _seis_rayos(bvh, p):
@@ -419,80 +421,105 @@ def _seis_rayos(bvh, p):
     return all(bvh.ray_cast(p, Vector(d))[0] is not None for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))
 
 
-def _colisionador(o, grosor):
-    m = o.modifiers.new("sim_colision", "COLLISION")
-    o.collision.thickness_outer = grosor
-    o.collision.cloth_friction = 8.0
-    return m
+def _solido(o, margen):
+    """(bvh, box lo, box hi, margin) of a collider in world space: a point is kept `margen` off its surface."""
+    lo, hi = caja_vert(o)
+    return bvh_mundo(o), lo, hi, margen
 
 
-def _simular(pts, caras, pines, colisionadores, distancia, frames=130, rigidez=(60.0, 20.0, 8.0, 0.5)):
-    """Cloth on a mesh made of `pts` (world positions) and `caras`, the vertices in `pines` held where they start, `colisionadores`
-    [(object, outer thickness)] as colliders, gravity on, stepped `frames` frames. Returns (final world positions, largest move in the last 10 frames)."""
-    sc.frame_set(1)
-    me = bpy.data.meshes.new("sim_tmp")
-    me.from_pydata([tuple(p) for p in pts], [], caras)
-    me.update()
-    ob = bpy.data.objects.new("sim_tmp", me)
-    sc.collection.objects.link(ob)
-    g = ob.vertex_groups.new(name="pin")
-    g.add(list(pines), 1.0, "REPLACE")
-    cl = ob.modifiers.new("sim_cloth", "CLOTH")
-    s = cl.settings
-    s.quality = 12
-    s.mass = 0.25
-    s.tension_stiffness, s.compression_stiffness, s.shear_stiffness, s.bending_stiffness = rigidez   # rope: stiff along its length, slack in shear and bending
-    s.tension_damping = s.compression_damping = 25.0
-    s.shear_damping, s.bending_damping, s.air_damping = 15.0, 2.0, 10.0
-    s.vertex_group_mass = "pin"
-    s.pin_stiffness = 1.0
-    cs = cl.collision_settings
-    cs.use_collision, cs.use_self_collision = True, False
-    cs.distance_min = distancia
-    cs.collision_quality = 4
-    for o, grosor in colisionadores:
-        _colisionador(o, grosor)
-    cl.point_cache.frame_start, cl.point_cache.frame_end = 1, frames
-    f0, f1, fa = sc.frame_start, sc.frame_end, sc.frame_current
-    sc.frame_start, sc.frame_end = 1, frames
+def _colisionar(P0, P, w, solidos):
+    """Keeps every free point of P (moved from P0, which was outside every solid) `margen` off every solid: a path that crosses a surface stops at it,
+    a point closer than the margin goes straight out from the nearest surface point. Works on the numpy array P in place; returns the contact flags."""
+    contacto = np.zeros(len(P), bool)
+    for t, lo, hi, m in solidos:
+        cerca = np.all((P > np.array(lo) - m - 0.05) & (P < np.array(hi) + m + 0.05), axis=1) & (w > 0)
+        for i in np.nonzero(cerca)[0]:
+            p0, p1 = Vector(P0[i]), Vector(P[i])
+            d = p1 - p0
+            L = d.length
+            if L > 1e-9:
+                loc, nor, _, _ = t.ray_cast(p0, d / L, L)
+                if loc is not None:   # crossed the surface between the two positions: back to the near side
+                    if nor.dot(p0 - loc) < 0:
+                        nor = -nor
+                    p1 = loc + nor * m
+                    contacto[i] = True
+            loc, nor, _, dist = t.find_nearest(p1, m)
+            if loc is not None:
+                u = p1 - loc
+                p1 = loc + (u.normalized() if u.length > 1e-9 else nor) * m
+                contacto[i] = True
+            P[i] = (p1.x, p1.y, p1.z)
+    return contacto
 
-    def leer():
-        e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        m = e.to_mesh()
-        p = [ob.matrix_world @ v.co for v in m.vertices]
-        e.to_mesh_clear()
-        return p
-    antes = None
-    for f in range(1, frames + 1):
-        sc.frame_set(f)
-        if f == frames - 10:
-            antes = leer()
-        if f in (2, 10, 30, 60, frames // 2):
-            q = leer()
-            print("SIM frame", f, "z mean", round(sum(v.z for v in q) / len(q), 3), "min", round(min(v.z for v in q), 3), "max", round(max(v.z for v in q), 3), flush=True)
-    fin = leer()
-    dm = [(a - b).length for a, b in zip(fin, antes)]
-    mov = max(dm)
-    print("SIM media de movimiento en los últimos 10 frames", round(sum(dm) / len(dm) * 1000, 3), "mm", flush=True)
-    for o, _ in colisionadores:
-        o.modifiers.remove(o.modifiers["sim_colision"])
-    O.remove(ob, do_unlink=True)
-    bpy.data.meshes.remove(me)
-    sc.frame_start, sc.frame_end = f0, f1
-    sc.frame_set(fa)
-    return fin, mov
+
+def _relajar(pts, aristas, pines, solidos, suelo=None, holgura=1.0, pasos=2500, etiqueta=""):
+    """Ropes as position-based dynamics: `pts` (Vectors, all outside `solidos`), `aristas` (i, j) ropes that may go slack but never longer than their starting
+    length * holgura, `pines` held where they start, gravity, velocity damping, collisions with `solidos` [(bvh, lo, hi, margin)] and, for a strap, a `suelo`
+    (per point minimum z). Steps until 40 steps in a row each moved the points under 0.1 mm on average over the last 10 (settled) or `pasos`. Returns (positions, mean move
+    over the last 10 steps in mm, largest in mm, steps run)."""
+    n = len(pts)
+    P = np.array([tuple(p) for p in pts], float)
+    ia = np.array([a for a, b in aristas]); ib = np.array([b for a, b in aristas])
+    R = np.linalg.norm(P[ia] - P[ib], axis=1) * holgura
+    w = np.ones(n)
+    w[list(pines)] = 0.0
+    usado, color = {}, []   # edge colouring: no two edges of one colour share a point, so each colour is relaxed in one vectorised pass
+    for a, b in aristas:
+        c = 0
+        while c in usado.get(a, ()) or c in usado.get(b, ()):
+            c += 1
+        usado.setdefault(a, set()).add(c)
+        usado.setdefault(b, set()).add(c)
+        color.append(c)
+    color = np.array(color)
+    grupos = [np.nonzero(color == c)[0] for c in range(color.max() + 1)]
+    V = np.zeros_like(P)
+    dt, g, amort = 1 / 60, 9.81, 0.90
+    hist, quietos = [], 0
+    for paso in range(1, pasos + 1):
+        P0 = P.copy()
+        V[:, 2] -= g * dt
+        V *= amort
+        P = P0 + V * w[:, None] * dt
+        for ronda in range(3):
+            for _ in range(12):
+                for gr in grupos:
+                    a, b = ia[gr], ib[gr]
+                    d = P[b] - P[a]
+                    L = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+                    c = (np.maximum(L - R[gr], 0) / L)[:, None] * d
+                    wa, wb = w[a][:, None], w[b][:, None]
+                    s = np.maximum(wa + wb, 1e-9)
+                    P[a] += c * wa / s
+                    P[b] -= c * wb / s
+            contacto = _colisionar(P0, P, w, solidos)
+            if suelo is not None:
+                P[:, 2] = np.maximum(P[:, 2], suelo)
+        V = (P - P0) / dt
+        V[contacto] *= 0.5
+        hist = (hist + [P.copy()])[-11:]
+        if paso % 100 == 0 or paso == 1:
+            dm = np.linalg.norm(hist[-1] - hist[0], axis=1) * 1000
+            print("SIM", etiqueta, "paso", paso, "z mean", round(float(P[:, 2].mean()), 3), "move/10 mean", round(float(dm.mean()), 3), "mm max", round(float(dm.max()), 1), flush=True)
+        quietos = quietos + 1 if len(hist) == 11 and np.linalg.norm(hist[-1] - hist[0], axis=1).mean() < 0.0001 else 0
+        if quietos >= 40:   # 40 steps in a row under 0.1 mm: not a pause on the way
+            break
+    dm = np.linalg.norm(hist[-1] - hist[0], axis=1) * 1000
+    return [Vector(p) for p in P], float(dm.mean()), float(dm.max()), paso
 
 
 def _fuera(bvhs, p, minimo):
-    """p pushed out of every solid to `minimo` from its surface (nearest-point direction; a point already enclosed is left, medir counts it)."""
-    for t in bvhs:   # a vertex the cloth pushed into a solid goes back up and out (the net lies over the pieces)
-        for _ in range(60):
-            if not _seis_rayos(t, p):
-                break
-            p = p + Vector((0, 0, 0.01))
-    for _ in range(3):
+    """p out of every solid to `minimo` from its surface: an enclosed point (a hole or flipped normals of a downloaded model) goes straight up until free,
+    then the nearest-surface push, all solids in turn until none moves it."""
+    for _ in range(8):
         movido = False
         for t in bvhs:
+            for _ in range(80):
+                if not _seis_rayos(t, p):
+                    break
+                p = p + Vector((0, 0, 0.01))
+                movido = True
             hit, nor, _, d = t.find_nearest(p)
             if hit is not None and d < minimo:
                 u = p - hit
@@ -503,13 +530,13 @@ def _fuera(bvhs, p, minimo):
     return p
 
 
-def tender_fisica(piezas, alien_obj, rg, padre, paso=0.22, frames=150):
-    """Same job and result as tender(), but the net is settled by a Blender cloth simulation and baked: `piezas` {name: object} (everything
-    but the alien) are the colliders, the roof and the three bars too; the net starts as tender()'s drape lifted 2 cm, is held at the
-    rack's hooks (the six points where the side edges meet the bars) and falls under gravity until it rests on the tops of the pieces and
-    sags between them. The ropes are the grid lines every SIM_SUB cells, pushed 1 mm clear of every solid. The alien's two straps
-    start along the pile's outline 1.2 cm up, are held on the bars at both ends and settle over the alien (2 cm over the pieces, so the net stays under).
-    Returns (net, straps) like tender(); logs the largest move over the last 10 frames (settled when ~0)."""
+def tender_fisica(piezas, alien_obj, rg, padre, paso=0.22):
+    """Same job and result as tender(), but the net is settled by a physical relaxation (a position-based rope net: ropes never stretch past their
+    cut length, may go slack, gravity, contact with the solids) instead of laid by formula. `piezas` {name: object} (everything but the alien) are the
+    colliders, the roof and the three bars too, and the alien is a ceiling over the net. The net starts as a tent over the pieces (rim 10 cm outside,
+    cut 3 % slack), is held at the rack's hooks (the six points where the side edges meet the bars) and falls until it rests on the pieces and sags between
+    them; it is stepped until settled. The ropes are the grid lines every SIM_SUB cells. The alien's two straps are chains held on the bars at both ends,
+    taut over the pile and the alien. Returns (net, straps) like tender()."""
     for n in ("carga_red", "carga_red_alien"):
         v = O.get(n)
         if v:
@@ -528,25 +555,36 @@ def tender_fisica(piezas, alien_obj, rg, padre, paso=0.22, frames=150):
     pts = [Vector((x0 + (x1 - x0) * i / N, y0 + (y1 - y0) * j / M, 0)) for j in range(M + 1) for i in range(N + 1)]
     for p in pts:
         p.z = altura(bx, p.x, p.y, base, cola) + 0.015   # a taut cargo net: a tent from the tops down to the rim, not hugging the walls
-    caras = [(idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)) for j in range(M) for i in range(N)]
+    aristas = [(idx(i, j), idx(i + 1, j)) for j in range(M + 1) for i in range(N)] + [(idx(i, j), idx(i, j + 1)) for j in range(M) for i in range(N + 1)]
     pines = []
     for yb in rg["ys"]:                       # the hooks: the side edges' vertices nearest to each bar, at the bars' top
         j = min(range(M + 1), key=lambda j: abs(y0 + (y1 - y0) * j / M - yb))
         for i in (0, N):
             pines.append(idx(i, j))
             pts[idx(i, j)].z = base
-    # colliders: the pieces, the bars, and the roof (a plane at the roof's height, under everything)
+    # the roof as a plane under everything, the pieces, the bars and the alien as solids
     suelo_me = bpy.data.meshes.new("sim_suelo")
     suelo_me.from_pydata([(x0 - 1, y0 - 1, rg["zt"]), (x1 + 1, y0 - 1, rg["zt"]), (x1 + 1, y1 + 1, rg["zt"]), (x0 - 1, y1 + 1, rg["zt"])], [], [(0, 1, 2, 3)])
     suelo = bpy.data.objects.new("sim_suelo", suelo_me)
     sc.collection.objects.link(suelo)
-    cols = [(o, 0.0) for o in piezas.values()] + [(O[f"rack_barra{k}"], 0.0) for k in range(3)] + [(suelo, 0.0)]
-    fin, mov = _simular(pts, caras, pines, cols, HILO + 0.005, frames)
+    bpy.context.view_layer.update()
+    ta = bvh_mundo(alien_obj)
+    duros = [bvh_mundo(o) for o in piezas.values()] + [bvh_mundo(O[f"rack_barra{k}"]) for k in range(3)] + [bvh_mundo(suelo)]
+    libre = 0.014                             # centreline off a piece: the rope's radius 7 mm + 7 mm (medir counts anything closer than 0.7 of the radius)
+    for i, p in enumerate(pts):               # start state outside every solid: under the alien's underside, over the pieces
+        if i in pines:
+            continue
+        hit = ta.ray_cast(Vector((p.x, p.y, rg["zt"] - 0.5)), Vector((0, 0, 1)))[0]
+        if hit is not None and p.z > hit.z - 0.012:
+            p.z = hit.z - 0.012
+        p.z = _fuera(duros, p, libre).z
+    cols = [_solido(o, libre) for o in piezas.values()] + [_solido(O[f"rack_barra{k}"], libre) for k in range(3)] + [_solido(suelo, libre)]
+    cols.append((ta, *caja_vert(alien_obj), 0.012))
+    fin, mov, mx, pasos = _relajar(pts, aristas, pines, cols, holgura=HOLGURA, etiqueta="red")
     O.remove(suelo, do_unlink=True)
     bpy.data.meshes.remove(suelo_me)
-    print("SIM red", f"{N + 1}x{M + 1} vertices, {len(pines)} hooks, {frames} frames, largest move in the last 10 frames {mov * 1000:.2f} mm", flush=True)
-    solidos = [bvh_mundo(o) for o in piezas.values()] + [bvh_mundo(O[f"rack_barra{k}"]) for k in range(3)]
-    libre = HILO + 0.005                      # the rope's skin stays 5 mm off every solid (medir counts anything closer than 0.7 of the rope's radius)
+    print("SIM red", f"{N + 1}x{M + 1} vertices, {len(pines)} hooks, {pasos} steps, mean move in the last 10 {mov:.3f} mm, largest {mx:.3f} mm", flush=True)
+    solidos = duros[:-1]
     bm = bmesh.new()
     lineas = [[fin[idx(i, j)] for j in range(M + 1)] for i in range(0, N + 1, SIM_SUB)] + [[fin[idx(i, j)] for i in range(N + 1)] for j in range(0, M + 1, SIM_SUB)]
     for linea in lineas:
@@ -560,35 +598,33 @@ def tender_fisica(piezas, alien_obj, rg, padre, paso=0.22, frames=150):
             sal.append(q)
         tubo(bm, sal, HILO)
     red = malla("carga_red", bm, ("web_red_cuerda", (0.05, 0.05, 0.05), 0.8), padre)
-    # ---- the alien's straps
-    ta = bvh_mundo(alien_obj)
-    xa, xb = x0 - 0.03, x1 + 0.03
+    # ---- the alien's straps: a chain along x held on the bar at both ends, resting on the highest of the pieces' tops and the alien across its width
     bm = bmesh.new()
-    sol_cols = [(alien_obj, 0.0)] + [(o, 0.014) for o in piezas.values()]
+    xa, xb = x0 - 0.03, x1 + 0.03
+    k = int((xb - xa) / 0.03)
+    xs = [xa + (xb - xa) * q / k for q in range(k + 1)]
+    pieza_bvh = [bvh_mundo(o) for o in piezas.values()]
     for y in (rg["ys"][1], rg["ys"][2]):
-        k = int((xb - xa) / 0.03)
-        xs = [xa + (xb - xa) * q / k for q in range(k + 1)]
-        ztop = []
+        piso = []
         for x in xs:
             z = rg["zb"] + CINTA[1]
             for a, b in bx:
                 if a.x - 0.045 <= x <= b.x + 0.045 and a.y - 0.02 <= y <= b.y + 0.02:
                     z = max(z, b.z + 0.03)
-            h = 0.0
             for dy in (-CINTA[0] / 2, -CINTA[0] / 4, 0.0, CINTA[0] / 4, CINTA[0] / 2):
-                hit, _, _, _ = ta.ray_cast(Vector((x, y + dy, 4.0)), Vector((0, 0, -1)))
+                hit = ta.ray_cast(Vector((x, y + dy, 4.0)), Vector((0, 0, -1)))[0]
                 if hit:
-                    h = max(h, hit.z + 0.010)
-            ztop.append(z)
-            ztop[-1] = max(z, h)
-        zs = [max(ztop[max(0, q - 1):q + 2]) + (0.012 if 0 < q < k else 0.0) for q in range(k + 1)]   # the ends stay on the bars
-        sp = [Vector((x, y + s * CINTA[0] / 2, z)) for x, z in zip(xs, zs) for s in (-1, 1)]
-        cf = [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(k)]
-        fin2, mov2 = _simular(sp, cf, [0, 1, 2 * k, 2 * k + 1], sol_cols, 0.008, frames, rigidez=(80.0, 80.0, 20.0, 1.0))
-        print("SIM correa", f"y {y:.3f}: largest move in the last 10 frames {mov2 * 1000:.2f} mm", flush=True)
-        cl = [Vector((xs[q], y, (fin2[2 * q].z + fin2[2 * q + 1].z) / 2)) for q in range(k + 1)]
+                    z = max(z, hit.z + 0.010)
+            piso.append(z)
+        piso = [max(piso[max(0, q - 1):q + 2]) for q in range(k + 1)]   # the alien's height spreads 3 cm to each side: the ribbon never cuts its flank on the way down
+        sp = [Vector((x, y, z)) for x, z in zip(xs, piso)]   # starts on the load; cut 1.5 % short, so it pulls taut over the highest points and bridges the dips
+        for q in (0, k):
+            sp[q].z = rg["zb"] + CINTA[1]
+        fin2, mov2, mx2, pasos2 = _relajar(sp, [(q, q + 1) for q in range(k)], [0, k], [], suelo=np.array(piso), holgura=0.985, etiqueta=f"correa y{y:.2f}")
+        print("SIM correa", f"y {y:.3f}: {pasos2} steps, mean move in the last 10 {mov2:.3f} mm, largest {mx2:.3f} mm", flush=True)
+        cl = list(fin2)
         for q in range(1, k):   # clear of the alien by 6 mm and of the pieces by 12 mm (the net's rope under it is 7 mm thick)
-            cl[q] = _fuera([bvh_mundo(o) for o in piezas.values()], _fuera([ta], cl[q], 0.006), 0.012)
+            cl[q] = _fuera(pieza_bvh, _fuera([ta], cl[q], 0.006), 0.012)
         cinta(bm, cl, *CINTA)
     correas = malla("carga_red_alien", bm, ("web_correa", (0.55, 0.12, 0.02), 0.7), padre)
     return red, correas
