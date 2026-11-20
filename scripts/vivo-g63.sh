@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 D=${1:-/mnt/e/tmp/mto-g63-nuevo}
-OLD=${OLD:-/mnt/e/tmp/mto-props-nuevos/crudo-reparto}  # the cast bake with his 07:15 dump (set `cast` to 0 in g63_paradas.json)
+OLD=${OLD:-/mnt/e/tmp/mto-hector-d/crudo}  # the cast bake with his 07:15 dump and Héctor's Dodgers-D cap (blender/vivo_gorra.py; set `cast` to 0 in g63_paradas.json). The cap-less bake: /mnt/e/tmp/mto-props-nuevos/crudo-reparto
 VOLCADO=${VOLCADO:-/mnt/e/tmp/mto-g63-nuevo/volcado-carga.json}  # his placement + the new load (colocar-g63-carga.blend)
 PROPS=${PROPS:-/mnt/e/tmp/mto-cab-consola-luces/pub0/escena.glb}  # a live escena.glb: the k3_* props and the dressing come from it
 export GT=${GT:-/home/black/projects/scratch-blender-skills}

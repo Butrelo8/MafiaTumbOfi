@@ -92,6 +92,9 @@ mundo = O["mundo"]
 del_mundo = set(mundo.children_recursive)
 FIGS = [O[q + "_v5"] for q in ("manager", "hector", "alejandro", "diego")]
 RIGS = [O[q + "_v5_rig"] for q in ("manager", "hector", "alejandro", "diego")]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vivo_gorra  # Héctor's Dodgers-D cap and its decals (owner 2026-11-20); before `escena` is listed so the decals ship
+vivo_gorra.poner(O)
 
 
 def visible(o):
@@ -208,6 +211,7 @@ for f in FIGS:
     bpy.ops.object.modifier_move_to_index(modifier="dec", index=0)
     bpy.ops.object.modifier_apply(modifier="dec")
     print("VIVO figura", f.name, n, "->", len(f.data.polygons), flush=True)
+vivo_gorra.ajustar(O)  # the decimated cap no longer sits where the decals were laid
 
 # ---------------------------------------------------------------- the truck: one decimate ratio for its heavy meshes
 # the lamps, lenses and grille keep their full mesh (~4 k tris): at the common ratio (0.094 on 2026-11-19) the headlight rings,
