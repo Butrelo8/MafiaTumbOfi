@@ -12,12 +12,17 @@ Per cast member (`posicion_<nombre>` is his cross; every control is a child of i
   - the leg bones' tails are extended to the next bone's head (the importer leaves a gap, and Blender's IK cannot reproduce a pose with it).
   - the forearm twist bones of blender/cast_giro.py (Diego's thin wrist).
 Seated pose (`sentar`): pelvis on the seat cushion (the skin's lowest pelvis vertex 2 mm above the surface, measured by ray cast on the car), the
-upper legs along the cushion, the feet flat on the floor under the knees, shins down. The hands keep their targets (reach errors printed).
+upper legs along the cushion, the feet flat on the floor under the knees, or hanging with the shins swung back when the floor is out of reach. A
+coordinate descent over (pelvis shift, sink, hip recline, spine flexion, head pitch, shin swing, foot reach) minimises the summed uncapped
+penetration (bone head -> skin vertex ray against the car; thigh/pelvis weigh 0.25, a soft cushion) plus the hands' miss of their targets; the
+spine/neck/head pose is the owner's, restored from `rig["pose_antes_sentar"]` before each try. `--tope=th,phi,psi,alpha` caps the angles in degrees
+(default 50,50,60,60; the "slight slouch" is 20,20,25,45), `--solo=<nombre>` seats one member (development). Prints DENTRO per region and the car mesh hit.
 
   GPU=0 ~/.claude/scripts/blender-run /mnt/e/Blender/blender.exe -b <placement .blend (a copy)> --python-exit-code 1 \
-    --python blender/colocacion_g63_sentados.py -- <out .blend (Windows)> [--sin-pose]
+    --python blender/colocacion_g63_sentados.py -- <out .blend (Windows)> [--sin-pose] [--tope=20,20,25,45] [--solo=alejandro]
 """
 import bpy, math, os, sys
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -27,6 +32,11 @@ import cast_giro
 A = sys.argv[sys.argv.index("--") + 1:]
 SAL = A[0]
 SENTAR = "--sin-pose" not in A
+SOLO = [a.split("=")[1] for a in A if a.startswith("--solo=")]  # development: seat only these members
+TOPE = dict(zip(("th", "phi", "psi", "alpha"), (50, 50, 60, 60)))  # most the solver may recline, flex the spine, pitch the head, swing the shins back (degrees)
+for a in A:
+    if a.startswith("--tope="):
+        TOPE = dict(zip(("th", "phi", "psi", "alpha"), (float(v) for v in a.split("=")[1].split(","))))
 O = bpy.data.objects
 sc = bpy.context.scene
 NOMBRES = ("manager", "hector", "alejandro", "diego")
@@ -167,12 +177,12 @@ dman = max((MANOS[k].to_translation() - O[f"mano_{k[1]}_{k[0]}"].matrix_world.to
 dp = max((PROPS[k].translation - O[k].matrix_world.translation).length for k in PROPS)
 print("SIN MOVER huesos", {n: (round(fin[n][0], 6), round(fin[n][1], 4)) for n in NOMBRES}, "cruces %.7f m, controles de mano %.7f m, props %.7f m" % (dc, dman, dp), flush=True)
 
-# ---------------------------------------------------------------- the car: interior surfaces as a BVH (world space), for contact and inside tests
+# ---------------------------------------------------------------- the car: interior surfaces as a BVH (world space)
 dg = bpy.context.evaluated_depsgraph_get()
 
 
 def bvh_coche():
-    V, T = [], []
+    V, T, N = [], [], []
     for nom in INTERIOR:
         o = O[nom]
         e = o.evaluated_get(dg)
@@ -181,60 +191,76 @@ def bvh_coche():
         k = len(V)
         V += [o.matrix_world @ v.co for v in me.vertices]
         T += [tuple(k + i for i in t.vertices) for t in me.loop_triangles]
+        N += [nom[4:]] * len(me.loop_triangles)
         e.to_mesh_clear()
-    return BVHTree.FromPolygons(V, T)
+    return BVHTree.FromPolygons(V, T), N
 
 
-BVH = bvh_coche()
+BVH, MALLA_DE_TRI = bvh_coche()
+REGIONES = (("HeadTop", "cabeza"), ("Head", "cabeza"), ("Neck", "cuello"), ("UpLeg", "muslo"), ("Leg", "pierna"), ("ToeBase", "pie"), ("Toe", "pie"),
+            ("Foot", "pie"), ("Hand", "mano"), ("Spine", "torso"), ("Hips", "pelvis"), ("Arm", "brazo"), ("Shoulder", "brazo"))
+PESO = {"cabeza": 1.0, "cuello": 1.0, "torso": 1.0, "pierna": 1.0, "pie": 1.0, "brazo": 1.0, "mano": 0.5, "muslo": 0.25, "pelvis": 0.25}  # thigh/pelvis sink into a soft cushion
+PELVIS = ("pelvis", "muslo")
+CADENA = ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head")
 
 
-def piel(n):
-    """World-space coordinates of the member's evaluated skin and, per vertex, its dominant group name."""
-    m = O[n + "_v5"]
-    e = m.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    me = e.to_mesh()
-    gn = {g.index: g.name for g in m.vertex_groups}
-    P = [m.matrix_world @ v.co for v in me.vertices]
-    D = []
-    for v in m.data.vertices:  # the original's weights (same indices; the armature modifier does not change topology)
-        D.append(gn[max(v.groups, key=lambda g: g.weight).group] if v.groups else "")
-    e.to_mesh_clear()
-    return P, D
+def region(grupo):
+    for k, r in REGIONES:
+        if k in grupo:
+            return r
+    return "otro"
 
 
-def dentro(P):
-    """Skin vertices that lie inside a car surface: nearest car triangle within 6 cm and the vertex behind its normal by > 4 mm."""
-    k = 0
-    for p in P:
-        loc, nor, _, d = BVH.find_nearest(p, 0.06)
-        if loc is not None and (p - loc).dot(nor) < -0.004:
-            k += 1
-    return k
+class Piel:
+    """A member's skin: per vertex its dominant bone (original weights) and region, so the penetration test can cast from that bone's head."""
+
+    def __init__(self, n):
+        self.m, self.rig = O[n + "_v5"], O[n + "_v5_rig"]
+        gn = {g.index: g.name for g in self.m.vertex_groups}
+        dom = [gn[max(v.groups, key=lambda g: g.weight).group] if v.groups else None for v in self.m.data.vertices]
+        self.huesos = sorted({d for d in dom if d and d in self.rig.pose.bones})
+        k = {h: i for i, h in enumerate(self.huesos)}
+        self.idx = np.array([k.get(d, -1) for d in dom])
+        self.reg = np.array([region(d) if d else "otro" for d in dom])
+        self.pelvis = np.isin(self.reg, PELVIS)
+
+    def coords(self):
+        e = self.m.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        me = e.to_mesh()
+        a = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", a)
+        e.to_mesh_clear()
+        mw = np.array(self.m.matrix_world)
+        return a.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+
+    def medir(self, paso=4):
+        """Penetration per region, uncapped: cast from the vertex's bone head to the vertex; a car surface hit on the way is `profundidad` deep
+        (2 mm slack). Returns {region: [vertices, sum of depths m, max depth m, {car mesh: vertices}]} over every `paso`-th vertex."""
+        P = self.coords()
+        MW = self.rig.matrix_world
+        H = np.array([tuple(MW @ self.rig.pose.bones[h].head) for h in self.huesos])
+        sel = np.nonzero(self.idx >= 0)[0][::paso]
+        D = P[sel] - H[self.idx[sel]]
+        L = np.linalg.norm(D, axis=1)
+        out = {}
+        for o, d, l, r in zip(H[self.idx[sel]].tolist(), (D / np.maximum(L, 1e-9)[:, None]).tolist(), L.tolist(), self.reg[sel].tolist()):
+            if l < 1e-6:
+                continue
+            h = BVH.ray_cast(Vector(o), Vector(d), l)
+            if h[0] is not None and l - h[3] > 0.002:
+                s = out.setdefault(r, [0, 0.0, 0.0, {}])
+                s[0] += 1
+                s[1] += l - h[3]
+                s[2] = max(s[2], l - h[3])
+                s[3][MALLA_DE_TRI[h[2]]] = s[3].get(MALLA_DE_TRI[h[2]], 0) + 1
+        return out
 
 
-def contar(tag):
-    for n in NOMBRES:
-        P, D = piel(n)
-        print(f"DENTRO {tag} {n}: {dentro(P)} de {len(P)} vertices", flush=True)
+PIELES = {n: Piel(n) for n in NOMBRES}
 
 
-bpy.context.view_layer.update()
-contar("antes de sentar")
-
-
-def region(n, grupos):
-    P, D = piel(n)
-    return [p for p, d in zip(P, D) if d in grupos]
-
-
-PELVIS = ("mixamorig:Hips", "mixamorig:LeftUpLeg", "mixamorig:RightUpLeg")
-PIES = tuple(f"mixamorig:{H}{k}" for H in ("Left", "Right") for k in ("Foot", "ToeBase", "Toe_End"))
-
-
-def abajo(p, desde=0.45):
-    """z of the first car surface below (p.x, p.y), starting `desde` above p; None when there is none."""
-    h = BVH.ray_cast(Vector((p.x, p.y, p.z + desde)), Vector((0, 0, -1)), 3.0)
-    return h[0].z if h[0] else None
+def resumen(med):
+    return {r: (v[0], round(v[2], 3)) for r, v in sorted(med.items())}
 
 
 def en_pose(n, REST):
@@ -243,28 +269,53 @@ def en_pose(n, REST):
     bpy.context.view_layer.update()
 
 
+def abajo(p, desde=0.45):
+    """z of the first car surface below (p.x, p.y), starting `desde` above p; None when there is none."""
+    h = BVH.ray_cast(Vector((p.x, p.y, p.z + desde)), Vector((0, 0, -1)), 3.0)
+    return h[0].z if h[0] else None
+
+
+bpy.context.view_layer.update()
+for n in NOMBRES:
+    print("DENTRO antes de sentar", n, resumen(PIELES[n].medir(1)), flush=True)
+
+
 def sentar(n):
-    rig = O[n + "_v5_rig"]
+    """Coordinate descent over the seat parameters: forward shift of the pelvis (dy), sink into the cushion, hip recline (th), spine flexion (phi),
+    head pitch (psi), the swing back of a hanging shin (alpha) and the foot reach; the cost is the summed uncapped penetration (weighted by region)
+    plus the hands' miss of their targets. Returns (params, cost)."""
+    rig, piel = O[n + "_v5_rig"], PIELES[n]
     MW = rig.matrix_world
     cad = caderas[n]
     hueso = lambda k: rig.data.bones["mixamorig:" + k]
-    # forward = the way the toes point in rest, horizontal; hips_rest = the rig's upright pelvis; foot_rest = each foot's flat orientation
     fw = sum(((MW @ hueso(f"{H}ToeBase").head_local) - (MW @ hueso(f"{H}Foot").head_local) for H in ("Left", "Right")), Vector())
     fw.z = 0
     fw.normalize()
+    lat = fw.cross(Vector((0, 0, 1)))  # rotating about it by +angle tips the top backwards (recline)
+    lat_rig = MW.to_3x3().inverted() @ lat
     hips_rest = (MW @ hueso("Hips").matrix_local).to_3x3().to_4x4()
     pie_rest = {H: (MW @ hueso(f"{H}Foot").matrix_local).to_3x3().to_4x4() for H in ("Left", "Right")}
-    # in REST: the sole's depth under the ankle (lowest foot vertex minus the Foot head)
+    if "pose_antes_sentar" not in rig:  # the owner's pose of the spine, kept so that running the script again does not stack rotations
+        rig["pose_antes_sentar"] = {k: [c for fila in rig.pose.bones["mixamorig:" + k].matrix_basis for c in fila] for k in CADENA[1:]}
+    base = {k: Matrix([v[i * 4:i * 4 + 4] for i in range(4)]) for k, v in rig["pose_antes_sentar"].items()}
     en_pose(n, True)
-    suela = min(p.z for p in region(n, PIES)) - (MW @ hueso("LeftFoot").head_local).z
+    suela = min(p[2] for p in piel.coords()[piel.reg == "pie"]) - (MW @ hueso("LeftFoot").head_local).z
     en_pose(n, False)
     pos0 = MW @ rig.pose.bones["mixamorig:Hips"].head
     muslo_l, shin_l = (hueso("LeftUpLeg").length * MW.to_scale()[0], hueso("LeftLeg").length * MW.to_scale()[0])
     L = muslo_l + shin_l
+    manos = [(f"mano_{l}_{n}", f"mixamorig:{H}Hand") for l, H in LADOS]
 
-    def pies(cojin, reach):
+    def girar(k, ang):
+        """Tip pose bone k about its own head by `ang` radians about the lateral axis (positive = tops back)."""
+        bpy.context.view_layer.update()
+        pb = rig.pose.bones["mixamorig:" + k]
+        M, c = pb.matrix.copy(), pb.matrix.translation.copy()
+        pb.matrix = Matrix.Translation(c) @ Matrix.Rotation(ang, 4, lat_rig) @ Matrix.Translation(-c) @ M
+
+    def pies(cojin, reach, alpha):
         """Feet: flat on the floor when the floor is within the leg's reach (leg `reach` of straight), otherwise hanging: the thigh along the
-        cushion and the shin straight down. The floor is the first car surface under the foot, starting 10 cm under the cushion top."""
+        cushion and the shin straight down, swung back `alpha` (knee bent). The floor is the first car surface under the foot, 10 cm under the cushion top."""
         for lado, H in LADOS:
             c_pie, c_rod = piernas[n][lado]
             muslo = MW @ rig.pose.bones[f"mixamorig:{H}UpLeg"].head
@@ -275,48 +326,75 @@ def sentar(n):
                 hor = math.sqrt(max((reach * L) ** 2 - (muslo.z - z_suelo) ** 2, 0.0))
                 z = z_suelo
             else:
-                hor, z = 0.97 * muslo_l, z_cuelga
+                hor, z = 0.97 * muslo_l - 0.97 * shin_l * math.sin(alpha), muslo.z - 0.97 * shin_l * math.cos(alpha)
             tob = Vector((muslo.x, muslo.y, 0)) + fw * hor
             tob.z = z
             c_pie.matrix_world = Matrix.Translation(tob) @ pie_rest[H]
             c_rod.matrix_world = Matrix.Translation(Vector((muslo.x, muslo.y, 0)) + fw * (muslo_l + 0.12) + Vector((0, 0, muslo.z + 0.02)))
         bpy.context.view_layer.update()
 
-    def aplicar(dy, reach):
-        """Pelvis upright on the cushion `dy` m forward of where he left it (its lowest skin vertex 2 mm over the surface), then the feet."""
+    def aplicar(p):
+        """Pelvis on the cushion `dy` m forward of where he left it, `sink` m into it, reclined `th`; then the feet; then spine and head."""
+        dy, sink, th, phi, psi, alpha, reach = p
         centro = pos0 + fw * dy
         cojin = abajo(centro)
         zh = cojin + 0.1
-        for _ in range(4):
-            cad.matrix_world = Matrix.Translation(Vector((centro.x, centro.y, zh))) @ hips_rest
+        for _ in range(3):
+            cad.matrix_world = Matrix.Translation(Vector((centro.x, centro.y, zh))) @ Matrix.Rotation(math.radians(th), 4, lat) @ hips_rest
             bpy.context.view_layer.update()
-            pies(cojin, reach)
-            zh += cojin + 0.002 - min(p.z for p in region(n, PELVIS))
-        cad.matrix_world = Matrix.Translation(Vector((centro.x, centro.y, zh))) @ hips_rest
+            pies(cojin, reach, math.radians(alpha))
+            bajo = []  # how far each pelvis vertex is above the cushion directly under it (hits farther than 15 cm are the backrest or something else)
+            for q in piel.coords()[piel.pelvis][::12].tolist():
+                h = BVH.ray_cast(Vector((q[0], q[1], q[2] + 0.15)), Vector((0, 0, -1)), 0.30)
+                if h[0] is not None:
+                    bajo.append(q[2] - h[0].z)
+            zh += 0.002 - sink - min(bajo)
+        cad.matrix_world = Matrix.Translation(Vector((centro.x, centro.y, zh))) @ Matrix.Rotation(math.radians(th), 4, lat) @ hips_rest
         bpy.context.view_layer.update()
-        pies(cojin, reach)
+        pies(cojin, reach, math.radians(alpha))
+        for k, m in base.items():
+            rig.pose.bones["mixamorig:" + k].matrix_basis = m
+        for k in ("Spine", "Spine1", "Spine2"):
+            girar(k, -math.radians(phi) / 3)
+        for k in ("Neck", "Head"):
+            girar(k, -math.radians(psi) / 2)
+        bpy.context.view_layer.update()
 
-    mejor = None
-    for dy in (0.0, 0.02, 0.04, 0.06, 0.08, 0.10):
-        for reach in (0.97, 0.93, 0.88, 0.82):
-            aplicar(dy, reach)
-            k = dentro(piel(n)[0])
-            if mejor is None or k < mejor[0]:
-                mejor = (k, dy, reach)
-            if k == 0:
-                break
-        if mejor[0] == 0:
-            break
-    aplicar(mejor[1], mejor[2])
-    return mejor
+    def costo(p):
+        aplicar(p)
+        med = piel.medir(4)
+        c = sum(PESO[r] * v[1] for r, v in med.items() if r in PESO)
+        miss = sum((O[mano].matrix_world.translation - MW @ rig.pose.bones[hb].head).length for mano, hb in manos)
+        return c * 4 + 200 * miss  # c is over every 4th vertex: x4 ~ per-vertex sum
+
+    paso = lambda k: [x * TOPE[k] / 10 for x in range(11)]
+    OPCIONES = (("th", paso("th")), ("phi", paso("phi")), ("psi", paso("psi")), ("dy", (-0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12, 0.16)),
+                ("sink", (0, 0.005, 0.01)), ("alpha", paso("alpha")), ("reach", (0.97, 0.9, 0.82, 0.74, 0.65)))
+    P = dict(dy=0.04, sink=0.0, th=0, phi=0, psi=0, alpha=0, reach=0.97)
+    orden = ("dy", "sink", "th", "phi", "psi", "alpha", "reach")
+    mejor = costo(tuple(P[o] for o in orden))
+    for barrido in range(2):
+        for k, vals in OPCIONES:
+            for v in vals:
+                if v == P[k]:
+                    continue
+                Q = dict(P, **{k: v})
+                c = costo(tuple(Q[o] for o in orden))
+                if c < mejor:
+                    mejor, P = c, Q
+        print("BARRIDO", n, barrido, {k: P[k] for k in orden}, "costo %.3f" % mejor, flush=True)
+    aplicar(tuple(P[o] for o in orden))
+    return P, mejor
 
 
 if SENTAR:
-    for n in NOMBRES:
-        print("SENTAR", n, "(dentro, dy, alcance)", sentar(n), flush=True)
-    contar("sentado")
-    for n in NOMBRES:
+    for n in SOLO or NOMBRES:
+        P, c = sentar(n)
+        print("SENTAR", n, P, flush=True)
+    for n in SOLO or NOMBRES:
         rig = O[n + "_v5_rig"]
+        med = PIELES[n].medir(1)
+        print("DENTRO sentado", n, resumen(med), "mallas", {r: v[3] for r, v in med.items()}, flush=True)
         for lado, H in LADOS:
             print("ALCANCE", n, lado, "muneca a su control %.4f m" % (O[f"mano_{lado}_{n}"].matrix_world.translation - rig.matrix_world @ rig.pose.bones[f"mixamorig:{H}Hand"].head).length,
                   "tobillo a su control %.4f m" % (O[f"pie_{lado}_{n}"].matrix_world.translation - rig.matrix_world @ rig.pose.bones[f"mixamorig:{H}Foot"].head).length, flush=True)
