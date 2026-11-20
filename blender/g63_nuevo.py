@@ -21,8 +21,9 @@ RESTO_RUEDA = 0.06        # the small bits of a wheel (hub, bolts, valve): this 
 # Boxes and objects are in the model's raw coordinates (x right, nose -Y, z up); m/p = x<0 / x>0, front row y<0.40, rear row y>0.40.
 # Only the seat's own meshes move (cushion, back, headrest, base cover); doors, belts, console, floor and sills stay. The seat bases rest
 # on the floor (measured gap 0), so the drop eases in over the pedestal: z <= ASIENTO_PISO stays, z >= ASIENTO_COJIN moves the full amount.
-ASIENTO_OBJS = {"Mesh.194", "Mesh.195", "Mesh.196", "Mesh.197", "Mesh.201", "Mesh.202", "Mesh.204", "Mesh.205", "Mesh.249", "Mesh.250",
-                "Mesh.251", "Mesh.252", "Mesh.171", "Mesh.193", "Mesh.256"}  # .256 is the cushions' quilting thread (Stitch): left behind, it held the pelvis up
+# (checked by a highlight render of exactly this set; .252 is the overhead console, .249/.196/.197 dash and console, .193 a B-pillar piece, .152 door catches)
+ASIENTO_OBJS = {"Mesh.194", "Mesh.195", "Mesh.201", "Mesh.202", "Mesh.205", "Mesh.251", "Mesh.171",
+                "Mesh.256"}  # .256 is the cushions' quilting thread (Stitch): left behind, it held the pelvis up
 ASIENTO_CAJAS = {"front_m": (-0.60, -0.05, -0.30, 0.40, 0.36, 1.21), "front_p": (0.05, 0.60, -0.30, 0.40, 0.36, 1.21),
                  "rear_m": (-0.60, 0.0, 0.40, 1.00, 0.36, 1.21), "rear_p": (0.0, 0.60, 0.40, 1.00, 0.36, 1.21)}
 ASIENTO_PISO, ASIENTO_COJIN = 0.385, 0.58

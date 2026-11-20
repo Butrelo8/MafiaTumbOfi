@@ -97,7 +97,9 @@ La cabina del G63 escalado ×1.445 es más baja que la cabeza chibi con gorra (e
 asientos bajan. Se hace en la tubería, no en tu archivo: `blender/g63_nuevo.py` (`ASIENTO_BAJA`, metros del coche terminado por asiento, en el orden
 `front_m,front_p,rear_m,rear_p`; por defecto 0.20,0.20,0.12,0.12) baja cojín, respaldo, cabecera, el hilo del acolchado (Mesh.256) y la cubierta de la base.
 Puertas, cinturones, consola, piso y umbrales no se mueven. Las bases estaban a 0 mm del piso (medido por rayo), así que la bajada se reparte en el pedestal
-(z ≤ 0.385 del modelo crudo no se mueve, z ≥ 0.58 baja entera): el pedestal se comprime hasta 71 % en los asientos delanteros.
+(z ≤ 0.385 del modelo crudo no se mueve, z ≥ 0.58 baja entera): en los asientos delanteros (0.20 m) la franja del pedestal queda al 29 % de su altura.
+Mueve solo Mesh.194/.195/.201/.202/.205/.251/.171/.256 (revisado con un render resaltando exactamente ese conjunto; .252 es la consola del techo,
+.249/.196/.197 tablero y consola, .193 una pieza del pilar B, .152 los seguros de la puerta: no se tocan).
 Para llevarlo a un archivo que ya tiene el coche viejo (el tuyo, una copia): `blender/g63_asientos_aplicar.py` compara dos salidas de `g63_nuevo.py`
 (`--orig` con `ASIENTO_BAJA=0`, `--bajado` con la bajada) y suma el mismo desplazamiento por índice de vértice; si el coche del archivo no es el de `--orig`, lo omite
 y lo dice. El cinturón (Mesh.261) no baja. Ojo: variables de entorno hacia `blender.exe` solo pasan con `WSLENV=ASIENTO_BAJA`.
