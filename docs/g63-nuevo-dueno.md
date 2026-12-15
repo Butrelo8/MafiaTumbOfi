@@ -71,3 +71,43 @@ de Tripo, la consola del techo. El coche nuevo trae los suyos.
 ## Pintura y luces
 El coche conserva su pintura azul marino metálico. Las luces del coche (faros DRL y calaveras) son materiales que brillan, no objetos
 `luz_*` sueltos como en el 6x6; los faros de la carretera salen de los DRL.
+
+## Cadera y piernas (sentados)
+`blender/colocacion_g63_sentados.py` se aplica a cualquier archivo de colocación que ya tenga los controles de manos (el tuyo, cuando lo guardes, o una copia).
+Cada personaje recibe, además de los de las manos, estos controles (cuelgan de su cruz `posicion_<nombre>`):
+
+| Control | Forma | Qué hace |
+|---|---|---|
+| `cadera_<nombre>` | cubo en la pelvis | **G** mueve la pelvis, **R** la gira; el torso y la cabeza la siguen, las manos y los pies se quedan en sus controles |
+| `pie_izq_<nombre>`, `pie_der_<nombre>` | flechas en el tobillo | **G** mueve el pie y la pierna lo sigue; **R** gira el pie |
+| `rodilla_izq_<nombre>`, `rodilla_der_<nombre>` | bolita | hacia dónde apunta la rodilla |
+
+- Las piernas no se estiran: si el pie queda más lejos de lo que llega la pierna, queda recta y el pie no alcanza el control.
+- Al agregarlos, nada de lo tuyo se mueve (medido contra el volcado de las 07:15: huesos 0.0001 m, cruces, props y controles de mano 0.0000 m).
+- Pose de partida (por defecto; `--sin-pose` la omite): pelvis sobre el cojín (el vértice más bajo a 2 mm de la superficie, medido por rayo contra el coche),
+  muslos a lo largo del asiento, pies en el piso si la pierna llega o colgando con la espinilla recta hacia abajo si no (los niños tienen piernas cortas:
+  muslo + espinilla ≈ 0.2 m, y el cojín está a ~0.45 m del piso). Tú la ajustas con los controles. El volcado (`blender/vivo_reparto_volcar.py`) lleva
+  `cadera` y `piernas` y todos los huesos, así que la reconstrucción usa la pose tal cual.
+- Límites de la pose: `--tope=th,phi,psi,alpha` (grados: recline de cadera, flexión de columna, inclinación de cabeza, balanceo de la espinilla). Por defecto
+  50,50,60,60; la «postura relajada» es `--tope=20,20,25,45`. El solver hace dos barridos gruesos y uno fino (pasos de 1.5°–3°, cada 2.º vértice) y al final
+  informa por región cuántos vértices quedan dentro del coche (`DENTRO sentado`) y dónde (`DONDE`, caja en metros).
+
+### Asientos bajados (2026-11-20)
+La cabina del G63 escalado ×1.445 es más baja que la cabeza chibi con gorra (el techo estaba 4–18 cm por debajo de las cabezas incluso en tu pose), así que los
+asientos bajan. Se hace en la tubería, no en tu archivo: `blender/g63_nuevo.py` (`ASIENTO_BAJA`, metros del coche terminado por asiento, en el orden
+`front_m,front_p,rear_m,rear_p`; por defecto 0.20,0.20,0.12,0.12) baja cojín, respaldo, cabecera, el hilo del acolchado (Mesh.256) y la cubierta de la base.
+Puertas, cinturones, consola, piso y umbrales no se mueven. Las bases estaban a 0 mm del piso (medido por rayo), así que la bajada se reparte en el pedestal
+(z ≤ 0.385 del modelo crudo no se mueve, z ≥ 0.58 baja entera): en los asientos delanteros (0.20 m) la franja del pedestal queda al 29 % de su altura.
+Mueve solo Mesh.194/.195/.201/.202/.205/.251/.171/.256 (revisado con un render resaltando exactamente ese conjunto; .252 es la consola del techo,
+.249/.196/.197 tablero y consola, .193 una pieza del pilar B, .152 los seguros de la puerta: no se tocan).
+Para llevarlo a un archivo que ya tiene el coche viejo (el tuyo, una copia): `blender/g63_asientos_aplicar.py` compara dos salidas de `g63_nuevo.py`
+(`--orig` con `ASIENTO_BAJA=0`, `--bajado` con la bajada) y suma el mismo desplazamiento por índice de vértice; si el coche del archivo no es el de `--orig`, lo omite
+y lo dice. El cinturón (Mesh.261) no baja. Ojo: variables de entorno hacia `blender.exe` solo pasan con `WSLENV=ASIENTO_BAJA`.
+
+## La muñeca de Diego
+En tu pose las manos de Diego están giradas ~165° sobre el eje del antebrazo (las de los otros tres, 10°-98°). Con un solo hueso de antebrazo y otro de mano,
+el skin se pellizca como envoltura de caramelo: el contorno de la muñeca bajaba de 26.5 cm (reposo) a 11.6 cm (en tu pose), el 44 %. El modelo no tiene
+la culpa: el FBX de origen tiene el mismo contorno de muñeca que los otros (relación muñeca/antebrazo 1.0). `blender/cast_giro.py` agrega tres huesos de giro
+por antebrazo (`mixamorig:<Left|Right>ForeArmTw1..3`, copian el giro de la mano a 1/4, 2/4 y 3/4) y reparte los pesos del antebrazo entre ellos;
+el reposo no cambia. Con eso el contorno en tu pose queda en 25.2 y 22.6 cm (95 % y 99 % del reposo). La exportación en vivo agrega los mismos huesos
+cuando el volcado los trae (`vivo_secciones_exportar.py`, no probada de punta a punta).
