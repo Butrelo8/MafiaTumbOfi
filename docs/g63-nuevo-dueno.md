@@ -95,14 +95,17 @@ Cada personaje recibe, además de los de las manos, estos controles (cuelgan de 
 ### Asientos bajados (2026-11-20)
 La cabina del G63 escalado ×1.445 es más baja que la cabeza chibi con gorra (el techo estaba 4–18 cm por debajo de las cabezas incluso en tu pose), así que los
 asientos bajan. Se hace en la tubería, no en tu archivo: `blender/g63_nuevo.py` (`ASIENTO_BAJA`, metros del coche terminado por asiento, en el orden
-`front_m,front_p,rear_m,rear_p`; por defecto 0.20,0.20,0.12,0.12) baja cojín, respaldo, cabecera, el hilo del acolchado (Mesh.256) y la cubierta de la base.
-Puertas, cinturones, consola, piso y umbrales no se mueven. Las bases estaban a 0 mm del piso (medido por rayo), así que la bajada se reparte en el pedestal
+`front_m,front_p,rear_m,rear_p`; por defecto 0.15,0.15,0.12,0.12, ticket 04: el dueño pidió subir los delanteros menos que los 0.20 de la primera vuelta) baja cojín, respaldo, cabecera, el hilo del acolchado (Mesh.256) y la cubierta de la base.
+Puertas, consola, piso y umbrales no se mueven; los cinturones (Mesh.261) se estiran: la punta de abajo (la hebilla) sigue a su asiento con la misma rampa del pedestal y la de arriba (el
+anillo del pilar, z crudo 1.123) se queda. Con los delanteros a 0.15 la cabeza del manager entra 3.5 cm en el forro del techo y la de Héctor 1.3 cm; hay 9–14 cm entre el forro y el techo
+exterior (rayo), así que `FORRO` en `g63_nuevo.py` sube el forro blanco (vértices sobre z 1.74) 5.5 cm sobre el manager (centro 1.33, 0.82) y 2.5 cm sobre Héctor (2.06, 0.85), con radio pleno
+0.18 m y caída suave hasta 0.35 m; `FORRO=0` lo apaga (lo necesita `--orig` de `g63_asientos_aplicar.py`). Las bases estaban a 0 mm del piso (medido por rayo), así que la bajada se reparte en el pedestal
 (z ≤ 0.385 del modelo crudo no se mueve, z ≥ 0.58 baja entera): en los asientos delanteros (0.20 m) la franja del pedestal queda al 29 % de su altura.
 Mueve solo Mesh.194/.195/.201/.202/.205/.251/.171/.256 (revisado con un render resaltando exactamente ese conjunto; .252 es la consola del techo,
 .249/.196/.197 tablero y consola, .193 una pieza del pilar B, .152 los seguros de la puerta: no se tocan).
 Para llevarlo a un archivo que ya tiene el coche viejo (el tuyo, una copia): `blender/g63_asientos_aplicar.py` compara dos salidas de `g63_nuevo.py`
 (`--orig` con `ASIENTO_BAJA=0`, `--bajado` con la bajada) y suma el mismo desplazamiento por índice de vértice; si el coche del archivo no es el de `--orig`, lo omite
-y lo dice. El cinturón (Mesh.261) no baja. Ojo: variables de entorno hacia `blender.exe` solo pasan con `WSLENV=ASIENTO_BAJA`.
+y lo dice. Ojo: variables de entorno hacia `blender.exe` solo pasan con `WSLENV=ASIENTO_BAJA:FORRO`.
 
 ## La muñeca de Diego
 En tu pose las manos de Diego están giradas ~165° sobre el eje del antebrazo (las de los otros tres, 10°-98°). Con un solo hueso de antebrazo y otro de mano,

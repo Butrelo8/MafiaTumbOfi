@@ -1,5 +1,5 @@
 {
-  "nota": "Stop cameras, cab boxes and cast shift for the new G63 (2026-11-20). Blender axes. The cast shift moves the owner's old placement (blender/props, vivo_reparto_volcar) onto the new seats until he places it in the new car's file (docs/g63-nuevo-dueno.md). He placed it 2026-11-20 07:15: the cast shift is 0 and the crudo comes from that dump.",
+  "nota": "Stop cameras, cab boxes and cast shift for the new G63 (2026-11-20). Blender axes. The cast shift moves the owner's old placement (blender/props, vivo_reparto_volcar) onto the new seats until he places it in the new car's file (docs/g63-nuevo-dueno.md). He placed it 2026-11-20 07:15: the cast shift is 0 and the crudo comes from that dump. 2026-12-15 (ticket 04): the crudo comes from the seated placement (solver output, volcado-sentados.json) and the four `banda` shots follow the new heads (head deltas manager +0.12 y -0.07 z, Hector +0.01/-0.12, Alejandro 0/-0.09, Diego -0.03/-0.05).",
   "cast": {"dy": 0.0, "dz": 0.0},
   "camaras": [
     {"pos": [1.72, -0.75, 1.60], "mira": [1.72, 6.0, 1.30], "lens": 20.0},
@@ -10,10 +10,10 @@
     {"pos": [3.12, 9.44, 0.95], "mira": [1.8, 2.0, 0.85], "lens": 32.0}
   ],
   "banda": [
-    {"pos": [1.25, 1.45, 1.77], "mira": [1.33, 0.735, 1.55], "lens": 20.0, "salida": [1.25, 3.45, 1.77]},
-    {"pos": [2.72, 1.05, 1.72], "mira": [2.08, 0.691, 1.52], "lens": 20.0, "salida": [3.4, 1.05, 1.72]},
-    {"pos": [0.72, -0.15, 1.72], "mira": [1.33, -0.32, 1.66], "lens": 20.0, "salida": [0.04, -0.15, 1.72]},
-    {"pos": [2.72, -0.15, 1.72], "mira": [2.111, -0.302, 1.53], "lens": 18.0, "salida": [3.4, -0.15, 1.72]}
+    {"pos": [1.25, 1.57, 1.70], "mira": [1.33, 0.855, 1.48], "lens": 20.0, "salida": [1.25, 3.57, 1.70]},
+    {"pos": [2.72, 1.06, 1.60], "mira": [2.08, 0.705, 1.40], "lens": 20.0, "salida": [3.4, 1.06, 1.60]},
+    {"pos": [0.72, -0.15, 1.63], "mira": [1.33, -0.32, 1.57], "lens": 20.0, "salida": [0.04, -0.15, 1.63]},
+    {"pos": [2.72, -0.18, 1.67], "mira": [2.111, -0.33, 1.48], "lens": 18.0, "salida": [3.4, -0.18, 1.67]}
   ],
   "cabina": {"min": [0.95, -1.5, 0.75], "max": [2.5, 1.3, 1.9]},
   "oclusion": {"min": [0.82, -1.7, 0.95], "max": [2.62, 1.3, 1.88]},

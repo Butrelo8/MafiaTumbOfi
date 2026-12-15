@@ -27,9 +27,19 @@ ASIENTO_OBJS = {"Mesh.194", "Mesh.195", "Mesh.201", "Mesh.202", "Mesh.205", "Mes
 ASIENTO_CAJAS = {"front_m": (-0.60, -0.05, -0.30, 0.40, 0.36, 1.21), "front_p": (0.05, 0.60, -0.30, 0.40, 0.36, 1.21),
                  "rear_m": (-0.60, 0.0, 0.40, 1.00, 0.36, 1.21), "rear_p": (0.0, 0.60, 0.40, 1.00, 0.36, 1.21)}
 ASIENTO_PISO, ASIENTO_COJIN = 0.385, 0.58
+# The seatbelts (Mesh.261, 24 strips) hang from the D-ring on the pillar (raw z 1.123) to the buckle at seat level (z 0.525): the buckle end follows
+# its seat, the D-ring end stays, so the strip stretches (ticket 04). Vertices inside a seat box; weight 1 at the buckle, 0 at the D-ring.
+CINTURON_OBJ, CINTURON_ARRIBA, CINTURON_ABAJO = "Mesh.261", 1.123, 0.525
 # metres of the finished car per seat (front_m, front_p, rear_m, rear_p); env ASIENTO_BAJA="0.1,0.1,0.1,0.1" overrides, "0" = off
-ASIENTO_BAJA = dict(zip(ASIENTO_CAJAS, (float(v) for v in os.environ.get("ASIENTO_BAJA", "0.20,0.20,0.12,0.12").split(","))))
-CAP_EXT = 12000           # exterior parts above this are decimated to it (Carpaint, glass and the interior keep everything)
+# front 0.15 (owner #69, ticket 02: raise the front seats less than the 0.20 first tried)
+ASIENTO_BAJA = dict(zip(ASIENTO_CAJAS, (float(v) for v in os.environ.get("ASIENTO_BAJA", "0.15,0.15,0.12,0.12").split(","))))
+# Headliner raised over two heads (ticket 04, mothership 2026-12-15): with the front seats 0.15 m down the manager's head reaches the headliner
+# by 3.5 cm and Hector's by 1.3 cm. Measured: the headliner skin is at z 1.77-1.82, the outer roof (carpaint) at 1.90-1.93, so the white-leather
+# vertices above z FORRO_Z0 rise by dz (metres of the finished car) inside r <= R0, easing to 0 at R1. (x, y, dz) in car coordinates.
+# env FORRO=0 turns it off (g63_asientos_aplicar.py --orig needs the car without it).
+FORRO = ((1.33, 0.82, 0.055), (2.06, 0.85, 0.025))
+FORRO_Z0, FORRO_R0, FORRO_R1 = 1.74, 0.18, 0.35
+CAP_EXT = 12000          # exterior parts above this are decimated to it (Carpaint, glass and the interior keep everything)
 INTERIOR = ("Interior", "Leather", "Alcantara", "Stitch", "Belt", "Speakers", "Romb", "Display", "Clock", "Symbols", "Button")
 
 # the model's material -> the canonical web material (specs below, from the model's own group colours, linear)
@@ -119,6 +129,45 @@ def unir(objs, nombre):
     return objs[0]
 
 
+def forro(mallas):
+    """Raise the white-leather headliner over FORRO's heads (car coordinates, after the scale); see FORRO."""
+    import numpy as np
+    for o in mallas:
+        if not o.data.materials or CANON.get(o.data.materials[0].name) != "piel_blanca":
+            continue
+        co = np.empty(len(o.data.vertices) * 3, dtype=np.float32)
+        o.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        n = 0
+        for x, y, dz in FORRO:
+            r = np.hypot(co[:, 0] - x, co[:, 1] - y)
+            t = np.clip((FORRO_R1 - r) / (FORRO_R1 - FORRO_R0), 0, 1)
+            m = (co[:, 2] > FORRO_Z0) & (t > 0)
+            co[m, 2] += dz * t[m] * t[m] * (3 - 2 * t[m])  # smoothstep
+            n += int(m.sum())
+        if n:
+            o.data.vertices.foreach_set("co", co.reshape(-1))
+            o.data.update()
+            print("G63 forro", o.name, "vertices", n, flush=True)
+
+
+def cinturon(o):
+    """Stretch the seatbelt strips down with their seat (see CINTURON_*); raw coordinates, before the scale."""
+    import numpy as np
+    me = o.data
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    for nombre, (x0, x1, y0, y1, z0, z1) in ASIENTO_CAJAS.items():
+        m = (co[:, 0] >= x0) & (co[:, 0] <= x1) & (co[:, 1] >= y0) & (co[:, 1] <= y1) & (co[:, 2] >= z0) & (co[:, 2] <= z1)
+        w = np.clip((CINTURON_ARRIBA - co[m, 2]) / (CINTURON_ARRIBA - CINTURON_ABAJO), 0, 1)
+        w *= np.clip((co[m, 2] - ASIENTO_PISO) / (ASIENTO_COJIN - ASIENTO_PISO), 0, 1)  # same ease as the seat base: the strip's foot stays above the floor
+        co[m, 2] -= w * ASIENTO_BAJA[nombre] / ESCALA
+        print("G63 cinturon", nombre, "vertices", int(m.sum()), flush=True)
+    me.vertices.foreach_set("co", co.reshape(-1))
+    me.update()
+
+
 def bajar_asientos(mallas):
     """Lower each seat (raw coordinates, before the scale): the faces of ASIENTO_OBJS fully inside a seat box move down by its drop / ESCALA,
     less and less below ASIENTO_COJIN so the bases stay on the floor."""
@@ -127,6 +176,9 @@ def bajar_asientos(mallas):
         ASIENTO_BAJA.update({k: ASIENTO_BAJA[next(iter(ASIENTO_BAJA))] for k in ASIENTO_CAJAS})
     movidos = {k: 0 for k in ASIENTO_CAJAS}
     for o in mallas:
+        if o.name == CINTURON_OBJ:
+            cinturon(o)
+            continue
         if o.name not in ASIENTO_OBJS:
             continue
         me = o.data
@@ -171,7 +223,9 @@ def preparar():
     M = Matrix.Translation((CARRIL_X, DY, -zmin * ESCALA)) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Scale(ESCALA, 4)
     for o in mallas:
         o.data.transform(M)
-    gomas = [o for o in mallas if o.data.materials and o.data.materials[0].name == "Rubber" and tris(o) > 40000]
+    if os.environ.get("FORRO", "1") != "0":
+        forro(mallas)
+    gomas =[o for o in mallas if o.data.materials and o.data.materials[0].name == "Rubber" and tris(o) > 40000]
     assert len(gomas) == 4, len(gomas)
     centros = []
     for o in gomas:
