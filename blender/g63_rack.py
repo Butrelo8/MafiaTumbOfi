@@ -9,16 +9,17 @@ donut and the alien, the load under a net and the alien strapped apart above it.
 
   ~/.claude/scripts/blender-run /mnt/e/Blender/blender.exe -b <g63-listo.blend> --python-exit-code 1 --python blender/g63_rack.py \
     -- <out .blend (Windows)> <props glb (Windows): the live escena.glb that holds the donut and the alien> \
-       <volcado .json (Windows): vivo_reparto_volcar.py's dump of the owner's placement file>
+       <volcado .json (Windows): vivo_reparto_volcar.py's dump of the owner's placement file> [analitica]
 
 The load goes where he left it (`props`: the world matrix of each k3_* object, as moved by his techo_* handles) and the net and the alien's
-straps are laid over it (g63_carga.tender). blender/g63_red_ajustar.py does the same on an existing .blend (scratch checks).
+straps are settled over it by a physical relaxation and baked (g63_carga.tender_fisica; the analytic g63_carga.tender with the 4th argument `analitica`). blender/g63_red_ajustar.py does the same on an existing .blend (scratch checks).
 """
 import bpy, bmesh, math, os, sys, json
 from mathutils import Matrix, Vector
 
 _ARGS = sys.argv[sys.argv.index("--") + 1:]
 SAL, PROPS, VOLCADO = _ARGS[0], _ARGS[1], _ARGS[2]
+FISICA = not (len(_ARGS) > 3 and _ARGS[3] == "analitica")   # the net settled by g63_carga.tender_fisica; `analitica`: the formula drape (g63_carga.tender), the fallback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import g63_carga as G
 O = bpy.data.objects
@@ -215,7 +216,8 @@ if __name__ == "__main__":
         print("G63 RACK caja", k, [round(v, 3) for v in a], [round(v, 3) for v in b], flush=True)
     # the net goes over everything but the alien; the alien has its own straps (g63_carga.tender)
     netted = {k: o for k, o in props.items() if k != "k3_alien"}
-    red, correas = G.tender({k: cajas[k] for k in netted}, props["k3_alien"], G.geom_rack(), O["camion"])
+    tender = G.tender_fisica if FISICA else (lambda piezas, *a: G.tender({k: G.caja_vert(o) for k, o in piezas.items()}, *a))
+    red, correas = tender({k: props[k] for k in netted}, props["k3_alien"], G.geom_rack(), O["camion"])
     print("G63 RACK red tris", sum(len(p.vertices) - 2 for p in red.data.polygons), "correas tris", sum(len(p.vertices) - 2 for p in correas.data.polygons), flush=True)
     G.medir(netted, props["k3_alien"], red, correas, [O[f"rack_barra{k}"] for k in range(3)], "rack")
     bpy.ops.wm.save_as_mainfile(filepath=SAL, copy=True)
