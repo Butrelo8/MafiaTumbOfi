@@ -99,7 +99,7 @@ asientos bajan. Se hace en la tubería, no en tu archivo: `blender/g63_nuevo.py`
 Puertas, consola, piso y umbrales no se mueven; los cinturones (Mesh.261) se estiran: la punta de abajo (la hebilla) sigue a su asiento con la misma rampa del pedestal y la de arriba (el
 anillo del pilar, z crudo 1.123) se queda. Con los delanteros a 0.15 la cabeza del manager entra 3.5 cm en el forro del techo y la de Héctor 1.3 cm; hay 9–14 cm entre el forro y el techo
 exterior (rayo), así que `FORRO` en `g63_nuevo.py` sube el forro blanco (vértices sobre z 1.74) 5.5 cm sobre el manager (centro 1.33, 0.82) y 2.5 cm sobre Héctor (2.06, 0.85), con radio pleno
-0.18 m y caída suave hasta 0.35 m; `FORRO=0` lo apaga (lo necesita `--orig` de `g63_asientos_aplicar.py`). Las bases estaban a 0 mm del piso (medido por rayo), así que la bajada se reparte en el pedestal
+0.18 m y caída suave hasta 0.35 m; `FORRO=0` lo apaga (lo necesita `--orig` de `g63_asientos_aplicar.py`). El manager se resolvió aparte con `--tope=20,8,8,45 --solo=manager`: con 14° de columna y 14° de cabeza la visera le tapaba la cara en la toma 4. Las bases estaban a 0 mm del piso (medido por rayo), así que la bajada se reparte en el pedestal
 (z ≤ 0.385 del modelo crudo no se mueve, z ≥ 0.58 baja entera): en los asientos delanteros (0.20 m) la franja del pedestal queda al 29 % de su altura.
 Mueve solo Mesh.194/.195/.201/.202/.205/.251/.171/.256 (revisado con un render resaltando exactamente ese conjunto; .252 es la consola del techo,
 .249/.196/.197 tablero y consola, .193 una pieza del pilar B, .152 los seguros de la puerta: no se tocan).
