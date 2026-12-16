@@ -51,6 +51,29 @@ they are not comparable to ticket 01 and do not establish the performance requir
 | Exploratory (Playwright Chromium, `/escena/`) | 344 ms | 11414 ms |
 
 Evidence: `revisar/mto-09-rail/lcp.json` and `revisar/mto-09-rail/reducido.png`. The attempted 1440 recording stalled during
-capture; there are no six anchor stills or usable recording. Keyboard, history, camera compositions and gantry timing remain
-unverified. Reduced motion was checked for six sections, the visible still and hidden canvas. Tests and build pass; tracked
+capture; there are no six anchor stills or usable recording. Camera compositions and gantry timing remain unverified. Reduced motion was checked for six sections, the visible still and hidden canvas. Tests and build pass; tracked
 `public/vivo/` matches main.
+
+
+### DOM and rail check
+
+The document scrolls on the window, and the fourth section no longer shares an ID with the old band navigation. The six DOM
+headings match the existing sign atlas, including “Dónde andamos”; each section has a skip link. The last skip reaches `#fin`.
+Navigation buttons retain focus on arrow keys, while section links focus their destinations.
+
+```sh
+bun run build
+node scripts/servir-dist.mjs dist 4619
+PW=/mnt/e/tmp/pw-vivo/node_modules/playwright-core node scripts/probar-riel-scroll.mjs http://127.0.0.1:4619/escena/ /home/black/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
+bun test
+git diff --quiet main -- public/vivo/
+```
+
+The Playwright check holds `escena.glb` and verifies first paint, scroll, skip links, focus and history before releasing it; after
+loading, it checks Tab, arrows, direct anchors, back/forward and the rail's scroll target and damped progress. It uses software
+rendering and does not judge pixels. Reduced motion was checked as above.
+
+**For the mothership's GPU capture:** record a 1440 scroll from scene 1 through 6 and take a still at each anchor; check the
+camera compositions, the v3 move, and sign visibility/timing against plan v2. The ticket 01 snap-Chromium LCP/TTFF comparison
+also remains outstanding: the exploratory figures above are not comparable. The former member-shot controls remain hidden;
+the owner needs to decide their treatment alongside the scene-4 rail. Keep status open for review.

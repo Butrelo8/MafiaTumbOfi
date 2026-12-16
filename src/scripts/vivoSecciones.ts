@@ -38,7 +38,7 @@ const TELEFONO = matchMedia('(pointer: coarse)').matches || innerWidth < 700
 export async function arrancar() {
   const canvas = document.getElementById('lienzo') as HTMLCanvasElement
   const botones = [...document.querySelectorAll<HTMLButtonElement>('#escenas button')]
-  const navBanda = document.getElementById('banda')!
+  const navBanda = document.getElementById('nav-banda')!
   const gl2 = document.createElement('canvas').getContext('webgl2')
   if (reducido || !gl2 || q.has('respaldo')) return respaldo() // ?respaldo: the no-WebGL path on purpose (revisar under SwiftShader)
 
@@ -237,7 +237,7 @@ export async function arrancar() {
     fases: {} as Record<string, number>, dpr, telefono: TELEFONO, sondeo: '',
     clips: [] as string[], get ruedas() { return ruedas.length }, pantallas, autos: 0, el: video, escena: scene, lamparas, cam, mira, // cam/mira: checks frame views that are not stops
 
-    estado: () => ({ cam: cam.position.toArray(), z: autos.map((a) => a.z), rueda: ruedas[0]?.rotation.x ?? 0, vias: vias.position.z, letrero: letreroVisto, sub, lamparas: lamparas.map((l) => l.intensity) }) }
+    estado: () => ({ progreso, objetivo: avance(), actual, cam: cam.position.toArray(), z: autos.map((a) => a.z), rueda: ruedas[0]?.rotation.x ?? 0, vias: vias.position.z, letrero: letreroVisto, sub, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true
   function ajustar() {
