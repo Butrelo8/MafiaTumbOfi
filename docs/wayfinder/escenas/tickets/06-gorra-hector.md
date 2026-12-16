@@ -47,7 +47,7 @@ Done-checks, same session, before = ticket 05's version `d8010875`, after = `e07
 reparto.glb      3,388,136 -> 3,459,984 B   +71,848 B   (11-20 measured +143,084 B; escena.glb 1,706,548 and camion_extras.glb 1,168,456 unchanged)
 draw calls       28 views (14 views x 1440/390): +0 in 10, +1 in 3, +2 in 15, none above +2   (e.g. 1440 stop 1 78 -> 80, stop 2 82 -> 84, banda-hector 63 -> 65; 390 stop 2 93 -> 95, over the 90 cap before and after)
 page errors      0 before, 0 after
-bun test         152 pass;  bun run build  passes
+bun test         152 pass;  bun run build  passes;  git merge-base --is-ancestor 18db209 HEAD  passes
 TTFF ms (scripts/medir-vivo.mjs, SOLO_TTFF=1, Fast 4G, 390, five interleaved runs)
   before  4665 4764 5005 4862 4649   median 4764   bytes 9,108,9xx
   after   5224 4735 4695 4736 4618   median 4735   bytes 9,180,8xx (+71.9 KB)
@@ -56,12 +56,12 @@ Both TTFF medians are over the 4 s cap, as in tickets 04 and 05; the difference 
 
 Roof (`blender/assets/reparto-v5/hector/gorra_d/work/gorra_techo.mjs`, on the live page, every vertex of Héctor's top 0.25 m and of both decals, a ray straight up against the truck's static meshes near the head; measured in the page's three.js, not in Blender):
 ```
-                       inside a solid   nearest surface above (front face)
-decals (6,444 verts)   0                12.5 mm (D), 29.5 mm (atom)
-figure, before         4                2.5 mm
-figure, after          4                13.5 mm
+                       inside a solid   (up-ray alone)   nearest surface above (front face)
+decals (6,444 verts)   0                0                12.5 mm (D), 29.5 mm (atom)
+figure, before         0                4                2.5 mm
+figure, after          0                4                13.5 mm
 ```
-The 4 "inside" vertices are 4 before and 4 after, both against `g63_goma`; after the change they are 9-14 mm under the top of the head with the first surface above them 10 cm up (seen from its back), so they are not the cap touching the roof. Their positions were listed only for the after run, and the cause was not investigated. The nearest surface went from 2.5 to 13.5 mm because the flattening removed the old relief's highest vertices. `asiento_der_lado` at 1440 shows the roof skin with no dome (the black dome of 11-20 is gone); `revisar.sh --ref` against the `d8010875` shot: 0 changed regions there. Not verified: the headliner distance in Blender (the page measure above stands in for it).
+"Inside a solid" is the majority of six rays (up, down, ±x, ±z): **0 for the cap and both decals, before and after**. The up-ray alone flags 4 head vertices in both builds, at identical coordinates (e.g. 2.066, 1.810, -0.666 in three.js axes, 9-14 mm under the top of the head): the first surface above them is a `g63_goma` triangle 10 cm up that they see from its back, and the other five rays hit nothing or a front face (`mesh matrixWorld` determinants are +1, so no part is mirrored). It is a one-sided sheet above them, not a solid they are inside; the same four points exist in ticket 05's build. The nearest surface went from 2.5 to 13.5 mm because the flattening removed the old relief's highest vertices. `asiento_der_lado` at 1440 shows the roof skin with no dome (the black dome of 11-20 is gone); `revisar.sh --ref` against the `d8010875` shot: 0 changed regions there. Not verified: the headliner distance in Blender (the page measure above stands in for it).
 
 Stills (`revisar.sh` with `--ref`, cameras did not move): 28 of 28 pass. Banding 0.0-3.0 % against the 5 % cap; 25 views have 0 changed regions; the only changed regions are three with Héctor's head or the dash: `banda-hector` 1440 / 390: 2 / 3 regions, 0.40 / 0.33 %, dE 0.22 / 0.18; `tablero` 1440: 1 region, 0.11 %.
 
