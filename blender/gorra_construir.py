@@ -1,16 +1,17 @@
-"""Héctor's Dodgers-D cap, rebuilt (ticket 06 round 2, 2026-12-15): flatten the old Tripo relief logos, bake the cap black and the sparkles
-into the base texture, lay two skinned decal patches (D v3, atom) and write the FBX that blender/vivo_gorra.py imports.
+"""Héctor's Dodgers-D cap (ticket 06): flatten the old Tripo relief logos, bake the cap black,
+lay three skinned decal patches (D v3, atom, sparkles) and write the FBX that blender/vivo_gorra.py imports.
 
   blender.exe -b vivo-montado.blend --python gorra_construir.py -- <gorra_d dir (Windows)>
+  blender -b --factory-startup vivo-montado.blend --python-exit-code 1 --python blender/gorra_construir.py -- <gorra_d dir (Linux)>
 
 Needs, under gorra_d/: decals/tex/{dmark,atom}.png (work/preparar_decals.py), decals/estrellas_decal.png (the sparkles, drawn from the photo).
-Writes: hector_D_decal.fbx (rig + the flattened figure + decal_dmark + decal_atom; the base texture embedded), base_gorra.png, construir.json.
+Writes: hector_D_decal.fbx (rig + the flattened figure + decals; the base texture embedded), base_gorra.png, construir.json.
 Everything is band-photo derived and stays out of git (gorra_d/ is under the ignored blender/assets/).
 
 How: the figure is posed in the montado, so the cap is measured in the evaluated (posed) world and written back to the rest-space mesh through the
 affine map fitted between the two (the head bone is rigid: the residual is printed). The old logos are found as the near-white texels on the cap;
 each cluster is flattened by fitting the cap's own surface (radius from a sphere centre as a polynomial of the direction) on a ring just outside the
-logo and putting the logo's vertices on it, fading out over 18 mm. Only those vertices move; weights, order and faces are untouched.
+logo and putting the logo's vertices on it. Only those vertices move; weights, order and faces are untouched.
 """
 import itertools
 import json
@@ -21,7 +22,7 @@ import sys
 import bpy
 import bmesh
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, kdtree
 
 DIR = sys.argv[sys.argv.index("--") + 1]
 O = bpy.data.objects
@@ -33,14 +34,15 @@ F = Vector((0.107, 0.994, 0)).normalized()
 Lf = Vector((0, 0, 1)).cross(F)  # his left
 AX = Vector((2.095, 0.458, 0))
 Z_CAP = 1.945  # above this a face is the cap or the brim (the eyes and glasses are lower)
-R_IN, R_OUT = 0.012, 0.030  # m from a logo vertex: fully flattened inside, faded out at R_OUT
-RING = (0.015, 0.040)  # the ring (distance from a logo vertex) the cap's own surface is fitted on
+R_IN, R_OUT = 0.023, 0.043  # m from the front logo: flatten the old ring too, then blend into the dome
+RING = (0.027, 0.052)  # clean dome samples outside the old transition
+BRIM_OUT = 0.030
 # img.pixels of an sRGB image is scene-linear: the values below are linear. #252627 (the cap's median in the photo) = sRGB 0.145 = linear 0.0185
 CAP_LIN = 0.0185
 # placements from round 1 (the owner picked v3 on that sheet): [azimuth deg from the front, + his left; height z; photo px box; scale k]
 D_PLACE = dict(tag="dmark", az=6.0, z=2.068, w_px=180, h_px=210, k=0.7)
 ATOM_PLACE = dict(tag="atom", az=68.0, z=2.062, w_px=120, h_px=160, k=0.9)
-STARS_PLACE = dict(az=-64.0, z=2.07, w_px=100, h_px=118, k=1.15)
+STARS_PLACE = dict(tag="estrellas", az=-64.0, z=2.07, w_px=100, h_px=118, k=1.15)
 REPORT = {}
 
 
@@ -141,7 +143,8 @@ for ci, cl in enumerate(comps):
     moved_d[near] = np.minimum(moved_d[near], dist)
     cen = cw[cl].mean(0)
     zlip = 2.012 if cen[2] > 2.04 else 0.0  # keep the brim's lip under the D; the brim text sits on the lip itself
-    reg = near[dist < R_OUT]
+    r_out = R_OUT if zlip else BRIM_OUT
+    reg = near[dist < r_out]
     ring = near[(dist > RING[0]) & (dist < RING[1]) & (cw[near, 2] > zlip - 0.005)]
     u0 = (cen - C) / np.linalg.norm(cen - C)
     e1 = np.cross(u0, (0, 0, 1))
@@ -154,8 +157,8 @@ for ci, cl in enumerate(comps):
         a, b = (u @ e1) * 2.0, (u @ e2) * 2.0
         return rho, u, np.stack([a**i * b**j for i in range(5) for j in range(5 - i)], 1)
 
-    if not zlip:  # the brim lettering is a thin strip on the lip: a polynomial cannot follow the crease, so relax the vertices instead (thin relief low-passes away)
-        w = np.clip((R_OUT - dist[dist < R_OUT]) / (R_OUT - 0.016), 0, 1)  # the lettering's relief reaches past its bright texels: flat out to 16 mm
+    if not zlip:
+        w = np.clip((r_out - dist[dist < r_out]) / (r_out - 0.016), 0, 1)
         w = w * w * (3 - 2 * w)
         sel = np.zeros(N, bool)
         sel[reg] = True
@@ -170,17 +173,41 @@ for ci, cl in enumerate(comps):
         Wn = np.zeros(len(nodes))
         Wn[rm[reg]] = w
         Pn = cw[nodes].copy()
-        P0 = Pn.copy()
         deg = np.bincount(ed.ravel(), minlength=len(nodes)).astype(float)
         for _ in range(1200):
-            acc = np.bincount(ed[:, 0], Pn[ed[:, 1], 0], len(nodes)) + np.bincount(ed[:, 1], Pn[ed[:, 0], 0], len(nodes))
-            acy = np.bincount(ed[:, 0], Pn[ed[:, 1], 1], len(nodes)) + np.bincount(ed[:, 1], Pn[ed[:, 0], 1], len(nodes))
-            acz = np.bincount(ed[:, 0], Pn[ed[:, 1], 2], len(nodes)) + np.bincount(ed[:, 1], Pn[ed[:, 0], 2], len(nodes))
-            Pn += (0.5 * Wn / np.maximum(deg, 1))[:, None] * (np.stack([acc, acy, acz], 1) - deg[:, None] * Pn)
-        mvn = Pn - P0
-        move_w[nodes] += mvn
-        REPORT[f"cluster{ci}"] = dict(verts=int(len(cl)), region=int(len(reg)), method="laplace", max_move_mm=float(np.linalg.norm(mvn, axis=1).max() * 1000))
-        log("cluster", ci, "(laplace) region", len(reg), "max move %.2f mm" % (np.linalg.norm(mvn, axis=1).max() * 1000))
+            acc = [np.bincount(ed[:, 0], axis[ed[:, 1]], len(nodes)) + np.bincount(ed[:, 1], axis[ed[:, 0]], len(nodes))
+                   for axis in Pn.T]
+            Pn += (0.5 * Wn / deg)[:, None] * (np.stack(acc, 1) - deg[:, None] * Pn)
+
+        # Across the relaxed lip, fit local cross-sections to remove the fine residue between differently
+        # tessellated parts of the lettering. A small neighbourhood and a bounded shift preserve the lip's crease.
+        radius = 0.008
+        surround = np.concatenate([Pn, cw[near[(dist >= r_out) & (dist < r_out + radius) & ~sel[near]]]])
+        tree = kdtree.KDTree(len(surround))
+        for i, p in enumerate(surround):
+            tree.insert(Vector(p), i)
+        tree.balance()
+        repaired = Pn[rm[reg]]
+        cross_shift = np.zeros(len(repaired))
+        for i, p in enumerate(repaired):
+            if p[2] < Z_CAP:
+                continue
+            neighbours = tree.find_range(Vector(p), radius)
+            if len(neighbours) < 12:
+                continue
+            ids = [j for _, j, _ in neighbours]
+            x, y, z = ((surround[ids] - p) / radius).T
+            weight = 1 - np.array([d for _, _, d in neighbours]) / radius
+            B_lip = np.stack([np.ones(len(y)), y, z, y * y, y * z, z * z], 1)
+            coef, *_ = np.linalg.lstsq(B_lip * weight[:, None], x * weight, rcond=None)
+            cross_shift[i] = np.clip(coef[0] * radius, -0.002, 0.002)
+        repaired[:, 0] += w * cross_shift
+        delta = repaired - cw[reg]
+        move_w[reg] += delta
+        polish = float(np.abs(w * cross_shift).max() * 1000)
+        max_move = float(np.linalg.norm(delta, axis=1).max() * 1000)
+        REPORT[f"cluster{ci}"] = dict(verts=int(len(cl)), region=len(reg), polish_mm=polish, max_move_mm=max_move)
+        log("cluster", ci, "lip", len(reg), "cross-section correction %.3f mm, max move %.2f mm" % (polish, max_move))
         continue
     rho_r, _, B_r = basis(cw[ring])
     keep = np.ones(len(ring), bool)
@@ -209,7 +236,7 @@ log("flattened:", int(mv.sum()), "vertices move (max %.2f mm world)" % (np.linal
 REPORT["moved_vertices"] = int(mv.sum())
 cw_new = cw + move_w
 
-# ---------------------------------------------------------------- the texture: cap black, the old logos painted out, the sparkles
+# ---------------------------------------------------------------- the texture: cap black, the old logos painted out
 fc = np.empty(len(me.polygons) * 3, np.int32)
 me.polygons.foreach_get("vertices", fc)
 fc = fc.reshape(-1, 3)
@@ -269,19 +296,20 @@ fabric_mean = float(lum[fabric].mean())
 log("cap fabric texels", int(fabric.sum()), "mean linear value %.3f ->" % fabric_mean, CAP_LIN)
 out = TEX.copy()
 out[fabric] *= CAP_LIN / fabric_mean
-# the old logos: every cap texel within R_OUT of a logo vertex goes to fabric (the relief's own side-wall islands carry grey and white texels alike),
-# the region grown 6 px so the islands' border texels (outside the raster) go too when they are light
+# Paint every cap texel within the logo radius, including the relief's grey side walls.
+# Grow by 8 px into the UV padding before the web exporter shrinks the texture.
 ty, txx = np.where(mask)
 pp = posmap[ty, txx]
-dd = np.full(len(pp), 9.0)
+repaint = np.zeros(len(pp), bool)
 for cl in comps:
     Sp = cw[cl][:: max(1, len(cl) // 700)]
+    radius = R_OUT if cw[cl, 2].mean() > 2.04 else BRIM_OUT
     for a0 in range(0, len(pp), 4000):
-        dd[a0 : a0 + 4000] = np.minimum(dd[a0 : a0 + 4000], np.sqrt(((pp[a0 : a0 + 4000, None, :] - Sp[None]) ** 2).sum(2)).min(1))
+        d2 = ((pp[a0 : a0 + 4000, None, :] - Sp[None]) ** 2).sum(2).min(1)
+        repaint[a0 : a0 + 4000] |= d2 < radius ** 2
 reg_t = np.zeros((HH, W), bool)
-reg_t[ty[dd < R_OUT], txx[dd < R_OUT]] = True
-logo = reg_t | (crece(reg_t, 6) & (lum > 0.45) & (sat_t < 0.3))
-logo = crece(logo, 2) & (sat_t < 0.3)  # the antialiased edge; skin texels (saturated) stay
+reg_t[ty[repaint], txx[repaint]] = True
+logo = reg_t | (crece(reg_t, 8) & ~mask & (lum > 0.08) & (sat_t < 0.3))
 rng = np.random.default_rng(0)
 # any other near-white, unsaturated texel on the cap (the lip's leftovers) is not fabric either
 out[crece(mask, 3) & (lum > 0.5) & (sat_t < 0.3)] = CAP_LIN
@@ -311,37 +339,6 @@ a_, b_ = frame_at(90, 2.05), frame_at(-90, 2.05)
 PX_M = (a_[0] - b_[0]).length / 420.0  # metres per photo pixel: the cap is 420 px across in refs/cap_crop.png
 log("metres per photo px %.5f" % PX_M)
 
-# sparkles on his right: planar projection of the PNG along the surface normal, painted into the cap texels
-st = STARS_PLACE
-loc, nor, rt, ut = frame_at(st["az"], st["z"])
-sw_, sh_ = st["w_px"] * PX_M * st["k"], st["h_px"] * PX_M * st["k"]
-sp = bpy.data.images.load(os.path.join(DIR, "decals", "estrellas_decal.png"), check_existing=False)
-spw, sph = sp.size
-sb = np.empty(spw * sph * 4, np.float32)
-sp.pixels.foreach_get(sb)
-star_a = sb.reshape(sph, spw, 4)[:, :, 3]  # row 0 = bottom
-GROW = int(os.environ.get("GORRA_STAR_GROW", "2"))  # px of the sparkle PNG: the arms are thinner than two texels at 2048
-for _ in range(GROW):
-    g = star_a.copy()
-    g[1:] = np.maximum(g[1:], star_a[:-1])
-    g[:-1] = np.maximum(g[:-1], star_a[1:])
-    g[:, 1:] = np.maximum(g[:, 1:], star_a[:, :-1])
-    g[:, :-1] = np.maximum(g[:, :-1], star_a[:, 1:])
-    star_a = g
-ys_, xs_ = np.where(mask & (np.linalg.norm(np.nan_to_num(posmap, nan=99) - np.array(loc), axis=2) < 0.07))
-pw = posmap[ys_, xs_].astype(np.float64)
-facing = ((pw - C) / np.linalg.norm(pw - C, axis=1)[:, None]) @ np.array(nor)
-rel = pw - np.array(loc)
-uu = (rel @ np.array(rt)) / sw_ + 0.5
-vv = (rel @ np.array(ut)) / sh_ + 0.5
-ok = (facing > 0.6) & (uu >= 0) & (uu < 1) & (vv >= 0) & (vv < 1)
-al = star_a[np.clip((vv[ok] * sph).astype(int), 0, sph - 1), np.clip((uu[ok] * spw).astype(int), 0, spw - 1)]
-SPARK = np.array([0.89, 0.89, 0.90])  # linear: sRGB 0.95
-yy, xx = ys_[ok], xs_[ok]
-out[yy, xx] = out[yy, xx] * (1 - al[:, None]) + SPARK * al[:, None]
-log("sparkle texels painted", int((al > 0.5).sum()), "box %.1f x %.1f mm" % (sw_ * 1000, sh_ * 1000))
-REPORT["sparkle_texels"] = int((al > 0.5).sum())
-
 # write the base texture (lossless) and point the figure's material at it
 rgba = np.empty((HH, W, 4), np.float32)
 rgba[:, :, :3], rgba[:, :, 3] = np.clip(out, 0, 1), ALPHA_ORIG
@@ -358,8 +355,6 @@ log("base texture ->", png)
 
 
 # ---------------------------------------------------------------- the decals
-from mathutils import kdtree  # noqa: E402
-
 kd = kdtree.KDTree(len(cap_v))
 for j, vi in enumerate(cap_v):
     kd.insert(Vector(co_new[vi]), j)
@@ -370,7 +365,8 @@ def hacer_decal(pl):
     tag = pl["tag"]
     loc, nor, rt, ut = frame_at(pl["az"], pl["z"])
     w, h = pl["w_px"] * PX_M * pl["k"], pl["h_px"] * PX_M * pl["k"]
-    t = bpy.data.images.load(os.path.join(DIR, "decals", "tex", tag + ".png"), check_existing=False)
+    texture = "estrellas_decal.png" if tag == "estrellas" else os.path.join("tex", tag + ".png")
+    t = bpy.data.images.load(os.path.join(DIR, "decals", texture), check_existing=False)
     tw, th = t.size
     tb = np.empty(tw * th * 4, np.float32)
     t.pixels.foreach_get(tb)
@@ -434,7 +430,7 @@ def hacer_decal(pl):
     return p
 
 
-decales = [hacer_decal(D_PLACE), hacer_decal(ATOM_PLACE)]
+decales = [hacer_decal(pl) for pl in (D_PLACE, ATOM_PLACE, STARS_PLACE)]
 
 fbx = os.path.join(DIR, "hector_D_decal.fbx")
 bpy.ops.object.select_all(action="DESELECT")

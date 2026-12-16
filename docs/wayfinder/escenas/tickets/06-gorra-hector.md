@@ -71,3 +71,24 @@ Seat camera: **the cap is still not on screen at Héctor's own seat camera** (`b
 
 What the photo has that the cap does not (round 1's list, plus what round 2 added): the rhinestone texture, the 5-point stars, the two small 4-point stars on his right-front panel, the dense star field along the right seam, the ball's stitch lines. The sparkles are 1 mm-texel blobs (the base texture is 2048 for the whole body); the cap's wrinkles are the old Tripo mesh's. Faint ring-shaped scratches remain where the D relief was, and a rough band 2 cm long on the brim lip at his right where the lettering was (geometry left over from a Laplacian that could not remove all of it). The back of the lower cap (77 near-white vertices at the back edge, one cluster) was left as it was.
 
+### Cap polish · 2026-12-16
+
+The dome fit extends over the former D relief’s transition ring. The repaint covers the full logo radius and grows eight source texels into the UV padding before downsampling. After mesh reduction, the repaired vertices use geometric normals. The right lip keeps its relaxed profile, with a local cross-section fit to smooth the lettering residue within that profile. The four existing sparkle shapes now use one skinned, single-sided alpha decal with its own texture.
+
+The matched Cycles CPU renders in `revisar/mto-cap-polish/comparativa.png` use the compressed cast in the same seated pose under the same studio light. The front ring is less visible, the right lip band is smoother with a small isolated nick still visible at macro scale, and the sparkles resolve into four separate marks. The draw bound comes from counting mesh primitives and checking material sidedness in the exported asset. The Bun regression test reproduces the missing sparkle decal on the prior asset and checks the replacement's skin, transparency and single primitive.
+
+The rebuild used Linux Blender 5.2.6, the seated pose from ticket 04, and steps 5–6 of `scripts/vivo-g63.sh` with ticket 05's truck. The Linux export left an empty emissive texture reference on the old truck, so the intermediate scene reused the exact `u_led_35` image from the prior raw scene. The final cast retained the prior Manager geometry payload to avoid Blender-version rounding differences. The cap source files are in the worktree's ignored `blender/assets/reparto-v5/hector/gorra_d/`.
+
+```
+reparto.glb                              3,459,984 → 3,473,384 B (+13,400 B)
+cast draws when all meshes are visible  6 → 7
+front dome fit residual std             0.255 mm
+right lip local correction max          0.084 mm on the relaxed surface
+old logo texels repainted               48,282 → 64,619 at source resolution
+sparkle texture                         434 × 512 WebP, about 0.20 mm per texel
+sparkle decal                           1,348 triangles, min. cap clearance 0.31 mm after mesh reduction
+other published GLBs                    byte-identical to main
+bun test                                153 pass
+bun run build                           pass
+```
+

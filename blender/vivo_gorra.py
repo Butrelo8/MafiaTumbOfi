@@ -2,10 +2,10 @@
 picked 12-15 23:20). Imported by vivo_secciones_exportar.py.
 
 The cap FBX is built by blender/gorra_construir.py from the montado's own `hector_v5` and the reference photo's art (gorra_d/svg, decals/): the old
-Tripo relief logos flattened, the cap black and the sparkles (his right) baked into the base texture, and two skinned decal patches (`decal_dmark`,
-`decal_atom`, his left) 0.6 mm off the cap, weighted like the cap vertices they sit on. It is band-photo derived: git-ignored, never committed.
+Tripo relief logos flattened, the cap black, and the skinned D, atom, and sparkle decals 0.6 mm off the cap, weighted like the cap vertices
+they sit on. It also accepts the earlier FBX with baked sparkles and two decals. It is band-photo derived: git-ignored, never committed.
 Layout under DIR:
-  hector_D_decal.fbx   decals/tex/{dmark,atom}.png   decals/nrm/{dmark,atom}_n.png   (base_gorra.png is the texture embedded in the FBX)
+  hector_D_decal.fbx   decals/tex/{dmark,atom}.png   decals/nrm/{dmark,atom}_n.png   decals/estrellas_decal.png
 DIR is blender/assets/reparto-v5/hector/gorra_d (the durable home: also in the MTO main checkout), or VIVO_GORRA=<dir>. With no DIR the cast keeps
 its old cap (printed).
 
@@ -24,6 +24,8 @@ from mathutils.bvhtree import BVHTree
 DIR = os.environ.get("VIVO_GORRA") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "reparto-v5", "hector", "gorra_d")
 CLARO = 0.0005  # m, in the figure's world scale: where the decals sit over the surface (the FBX's own offset)
 DECALES = ("dmark", "atom")
+ESTRELLAS = "estrellas"
+ALISAR = "vivo_gorra_alisar"
 
 
 def _co(me):
@@ -33,19 +35,22 @@ def _co(me):
 
 
 def _material(nm):
-    """The decal's material: ink texture (colour + alpha) and its normal map. The FBX round trip drops the alpha link, so it is rebuilt."""
+    """Restore the alpha link lost in the FBX round trip, and the bevel normals for the two embroidered marks."""
     m = bpy.data.materials.new("decal_" + nm)
     m.use_nodes = True
     nt = m.node_tree
     pb = nt.nodes["Principled BSDF"]
     ti = nt.nodes.new("ShaderNodeTexImage")
-    ti.image = bpy.data.images.load(os.path.join(DIR, "decals", "tex", nm + ".png"), check_existing=False)
+    texture = "estrellas_decal.png" if nm == ESTRELLAS else os.path.join("tex", nm + ".png")
+    ti.image = bpy.data.images.load(os.path.join(DIR, "decals", texture), check_existing=False)
     ti.image.colorspace_settings.name, ti.image.alpha_mode = "sRGB", "STRAIGHT"
     ti.image.pack()
     nt.links.new(ti.outputs["Color"], pb.inputs["Base Color"])
     nt.links.new(ti.outputs["Alpha"], pb.inputs["Alpha"])
     pb.inputs["Roughness"].default_value = 0.75
     m.use_backface_culling = True  # single-sided in the glb: a double-sided blended material is drawn twice by three.js (+4 draw calls for two decals)
+    if nm == ESTRELLAS:
+        return m
     tn = nt.nodes.new("ShaderNodeTexImage")
     tn.image = bpy.data.images.load(os.path.join(DIR, "decals", "nrm", nm + "_n.png"), check_existing=False)
     tn.image.colorspace_settings.name = "Non-Color"
@@ -68,7 +73,7 @@ def poner(O):
     mallas = [o for o in nuevos if o.type == "MESH"]
     nueva = max(mallas, key=lambda o: len(o.data.vertices))  # the main mesh, not whichever imports first
     decales = {o.name.split(".")[0].replace("decal_", ""): o for o in mallas if o is not nueva}
-    assert sorted(decales) == sorted(DECALES), sorted(decales)
+    assert set(decales) in (set(DECALES), {*DECALES, ESTRELLAS}), sorted(decales)
 
     # the same figure: vertex order, faces and skin weights, only the flattened cap vertices differ
     me_v, me_n = viejo.data, nueva.data
@@ -83,6 +88,9 @@ def poner(O):
         b = sorted((nueva.vertex_groups[g.group].name, round(g.weight, 4)) for g in me_n.vertices[i].groups)
         assert a == b, (i, a, b)
     me_v.vertices.foreach_set("co", cn.ravel())
+    if ESTRELLAS in decales and me_v.has_custom_normals:
+        # Carry the repaired region through decimation so old relief normals can be removed on the smaller mesh.
+        me_v.attributes.new(ALISAR, "BOOLEAN", "POINT").data.foreach_set("value", mueve)
     me_v.update()
     img = next(n for n in nueva.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE").image
     img.pack()
@@ -118,8 +126,21 @@ def ajustar(O):
     viejo = O["hector_v5"]
     k = abs(viejo.matrix_world.to_3x3().determinant()) ** (1 / 3)  # local -> world scale
     me = viejo.data
+    alisar = me.attributes.get(ALISAR)
+    if alisar is not None:
+        changed = np.empty(len(me.vertices), bool)
+        alisar.data.foreach_get("value", changed)
+        me.attributes.remove(alisar)
+        loops = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", loops)
+        normals = np.empty((len(me.loops), 3), np.float32)
+        me.corner_normals.foreach_get("vector", normals.ravel())
+        normals[changed[loops]] = 0  # automatic normals on the repaired surface, source normals elsewhere
+        me.normals_split_custom_set(normals)
     bvh = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
-    for nm in DECALES:
+    for nm in (*DECALES, ESTRELLAS):
+        if "hector_v5_decal_" + nm not in O:
+            continue
         d = O["hector_v5_decal_" + nm]
         co = _co(d.data)
         s = np.empty(len(co))
