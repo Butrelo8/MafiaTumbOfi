@@ -1,12 +1,12 @@
 ---
 title: Land Héctor's D cap (cc/clowndrone) and check it against the roof
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: [04]
-closed_as:
-gist: cap sources lost (hector_D_decal.fbx and the decals exist nowhere); branch merged but the cap is not in the live cast; owner picks rebuild or drop
+closed_as: done
+gist: cap rebuilt from the owner's photo (v3 photo-simple) and in the seated cast on the vivo preview; +2 draw calls max, reparto.glb +71.8 KB, 0 errors; merge to main waits for the owner's OK
 ---
 
 ## Question
@@ -33,10 +33,41 @@ git merge-base --is-ancestor 18db209 HEAD
 
 ## Resolution
 
-**Not done: the cap sources are lost.** `cc/clowndrone` 18db209 is merged into `cc/npcdrone` (`git merge-base --is-ancestor 18db209 HEAD` passes: `blender/vivo_gorra.py`, the +2 single-sided decals, the `vivo_secciones_exportar.py` calls), but the band-photo files it needs (`hector_D_decal.fbx`, `decals/{tex,nrm}/{dmark,atom}*.png`, made in `~/cc-out/mto-cast-gorras` by saltydrone) no longer exist: not in `blender/assets/reparto-v5/hector/gorra_d/` (that folder is not in any worktree), not in `~/cc-out`, not in `E:\tmp`, not found by a whole-disk search, and not on the Mac (mothership checked). Without them `vivo_gorra.poner()` prints "Héctor keeps the old cap" and the seated-cast bake is what ticket 04 shipped. The only cap-baked cast left is `E:\tmp\mto-hector-d\crudo2` (old 07:15 pose, before the seats were lowered), which is no use over ticket 04's cast.
-Because of that, the live preview carries ticket 05's net and ticket 04's seated cast **without the D cap**, and the three done-checks are open:
-- the dome in `asiento_der_lado` and the stop-4 Héctor shot, 100 % crop and headliner distance: not measured (ticket 04 measured Héctor's head against the roof at 0 vertices with the headliner raised, but with the old cap geometry);
-- draw calls +2 at most and the `reparto.glb` size with the cap: not measured; `reparto.glb` is 3,388,136 B (no cap) as in ticket 04, clowndrone measured +143,084 B and +2 draw calls on the old pose;
-- the page logs 0 errors without the cap (16 views, ticket 05).
+**Done (round 2, owner 2026-12-15 23:20: "go with v3 photo-simple").** The cap is rebuilt and is in the live seated cast. The work is on `cc/cookeddrone` and **not on `main`: the merge waits for the owner's OK**.
+Preview (alias `vivo`, version `e072eff7`): `https://vivo-mafiatumbada.bube-ncio8.workers.dev/escena`. Work files: `E:\tmp\mto-cap-r2\` (sheet `03_r2_gorra_reconstruida.png`, also in `gorra_d/sheets/`).
 
-**Owner to pick: rebuild the cap (new art from the band photos, then `vivo_gorra.py` on the seated cast) or drop the D.** `scripts/vivo-g63.sh` `OLD` default now points at the seated, cap-less bake (`E:\tmp\mto-npcdrone-04\crudo-reparto2`) instead of `mto-hector-d/crudo2`, which would put the old pose back. The cap's other finding stands: at Héctor's own seat camera the cap is not on screen (the window frame cuts his head).
+What was built (`blender/gorra_construir.py`, run once on the montado: `E:\tmp\mto-cap-r2\construir.sh`):
+- The old Tripo relief logos are flattened on Héctor's own mesh, not remodelled: 24,909 of 948,041 vertices move (max 16.98 mm), faces, order and weights are untouched. The D is fitted to the cap's own surface (sphere radius as a polynomial of direction on a ring outside the logo, residual 0.23 mm); the brim lettering is relaxed (Laplacian), because a polynomial cannot follow the lip crease.
+- Base texture (2048, one PNG): the cap texels go to #252627 (`img.pixels` is scene-linear: 0.0185), the old logos are painted out, the sparkles (his right) are baked in. The D v3 (front) and the atom (his left) are two skinned decal patches (2,276 and 1,461 vertices, 0.6 mm off the cap, weighted from the nearest cap vertex), 512 px silver with a bevel normal map raised from the alpha.
+- `blender/vivo_gorra.poner()` takes the new `hector_D_decal.fbx` unchanged (24,434 vertices move, the rest equal to 1e-6; the exporter's `ajustar` lifted 4 of 3,737 decal vertices). Sources are in `gorra_d/` on this worktree and, copied, in the MTO main checkout (git-ignored). `scripts/vivo-g63.sh` `OLD` now points at the capped seated bake (`E:\tmp\mto-cap-r2\crudo-reparto`).
+- The chain: ticket 04's exporter command on `volcado-sentados-m8.json`, then steps 5-6 of `vivo-g63.sh` with ticket 05's `coche.glb` (steps 1-4 reused). `escena.glb`, `camion_extras.glb` and `mundo.glb` are byte-identical to ticket 05's; only `reparto.glb` changed.
+
+Done-checks, same session, before = ticket 05's version `d8010875`, after = `e072eff7` (`E:\tmp\mto-cap-r2\tomas-antes`, `tomas-despues`):
+```
+reparto.glb      3,388,136 -> 3,459,984 B   +71,848 B   (11-20 measured +143,084 B; escena.glb 1,706,548 and camion_extras.glb 1,168,456 unchanged)
+draw calls       28 views (14 views x 1440/390): +0 in 10, +1 in 3, +2 in 15, none above +2   (e.g. 1440 stop 1 78 -> 80, stop 2 82 -> 84, banda-hector 63 -> 65; 390 stop 2 93 -> 95, over the 90 cap before and after)
+page errors      0 before, 0 after
+bun test         152 pass;  bun run build  passes
+TTFF ms (scripts/medir-vivo.mjs, SOLO_TTFF=1, Fast 4G, 390, five interleaved runs)
+  before  4665 4764 5005 4862 4649   median 4764   bytes 9,108,9xx
+  after   5224 4735 4695 4736 4618   median 4735   bytes 9,180,8xx (+71.9 KB)
+```
+Both TTFF medians are over the 4 s cap, as in tickets 04 and 05; the difference (-29 ms) is inside the run-to-run spread, and `escena.glb` (the first-frame file) is byte-identical.
+
+Roof (`blender/assets/reparto-v5/hector/gorra_d/work/gorra_techo.mjs`, on the live page, every vertex of Héctor's top 0.25 m and of both decals, a ray straight up against the truck's static meshes near the head; measured in the page's three.js, not in Blender):
+```
+                       inside a solid   nearest surface above (front face)
+decals (6,444 verts)   0                12.5 mm (D), 29.5 mm (atom)
+figure, before         4                2.5 mm
+figure, after          4                13.5 mm
+```
+The 4 "inside" vertices are 4 before and 4 after, both against `g63_goma`; after the change they are 9-14 mm under the top of the head with the first surface above them 10 cm up (seen from its back), so they are not the cap touching the roof. Their positions were listed only for the after run, and the cause was not investigated. The nearest surface went from 2.5 to 13.5 mm because the flattening removed the old relief's highest vertices. `asiento_der_lado` at 1440 shows the roof skin with no dome (the black dome of 11-20 is gone); `revisar.sh --ref` against the `d8010875` shot: 0 changed regions there. Not verified: the headliner distance in Blender (the page measure above stands in for it).
+
+Stills (`revisar.sh` with `--ref`, cameras did not move): 28 of 28 pass. Banding 0.0-3.0 % against the 5 % cap; 25 views have 0 changed regions; the only changed regions are three with Héctor's head or the dash: `banda-hector` 1440 / 390: 2 / 3 regions, 0.40 / 0.33 %, dE 0.22 / 0.18; `tablero` 1440: 1 region, 0.11 %.
+
+Skin (`gorra_pagina.mjs`, Head bone turned 40 / 35 / 30 deg): the cap moves 218-271 mm and the decal-to-cap distance changes by at most 1.6e-6 mm for both decals.
+
+Seat camera: **the cap is still not on screen at Héctor's own seat camera** (`banda-hector`: the window frame cuts his head, as in 11-20); the cap is seen in the close views of the sheet. TTFF and the shots were taken in this session on the same machine.
+
+What the photo has that the cap does not (round 1's list, plus what round 2 added): the rhinestone texture, the 5-point stars, the two small 4-point stars on his right-front panel, the dense star field along the right seam, the ball's stitch lines. The sparkles are 1 mm-texel blobs (the base texture is 2048 for the whole body); the cap's wrinkles are the old Tripo mesh's. Faint ring-shaped scratches remain where the D relief was, and a rough band 2 cm long on the brim lip at his right where the lettering was (geometry left over from a Laplacian that could not remove all of it). The back of the lower cap (77 near-white vertices at the back edge, one cluster) was left as it was.
+
