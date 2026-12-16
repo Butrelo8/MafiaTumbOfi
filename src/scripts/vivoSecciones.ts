@@ -1,7 +1,6 @@
 // /vivo-secciones: the live scene. The truck is held at the origin and the world (one road period, cloned and wrapped) moves
 // under it, as the Cycles run does (blender/ruta.py), so the camera rides along for free. Cars pass in both carriageways,
-// the screen truck plays a video, the band idles (clips baked from the Tripo v5 rigs). Section buttons move the camera
-// between the six montaje stops along vivoRuta's path; scroll does nothing.
+// the screen truck plays a video, the band idles (clips baked from the Tripo v5 rigs). Native scroll drives the camera rail.
 // Query: ?respaldo forces the no-WebGL fallback. ?f=0 freezes world phase, band pose and video at 0 (for the side-by-side), ?parada=N starts at stop N (0-5),
 // ?toma=N (0-3) at stop 4's member shot N.
 // Stop 4 (owner 19:11) is four shots, one per member (vivo.json banda: manager, Héctor, Alejandro, Diego): the main nav enters
@@ -19,7 +18,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { ruta, duracion, fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
+import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
 
 interface Datos {
   camaras: Parada[]; banda: Parada[]; camion: { min: V3; max: V3 }; cabina: { min: V3; max: V3 }; parabrisas: number
@@ -39,10 +38,9 @@ const TELEFONO = matchMedia('(pointer: coarse)').matches || innerWidth < 700
 export async function arrancar() {
   const canvas = document.getElementById('lienzo') as HTMLCanvasElement
   const botones = [...document.querySelectorAll<HTMLButtonElement>('#escenas button')]
-  const botonesBanda = [...document.querySelectorAll<HTMLButtonElement>('#banda button')]
   const navBanda = document.getElementById('banda')!
   const gl2 = document.createElement('canvas').getContext('webgl2')
-  if (!gl2 || q.has('respaldo')) return respaldo() // ?respaldo: the no-WebGL path on purpose (revisar under SwiftShader)
+  if (reducido || !gl2 || q.has('respaldo')) return respaldo() // ?respaldo: the no-WebGL path on purpose (revisar under SwiftShader)
 
   const t0 = performance.now()
   // the downloads start before the context and the environment map are built (~0.5 s of main thread at 390): the files travel
@@ -170,62 +168,57 @@ export async function arrancar() {
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
 
-  // ---- camera moves
-  const paradas = d.camaras
-  let actual = Math.min(5, Math.max(0, Number(q.get('parada') ?? 0)))
-  let sub = actual === 3 ? Math.min(3, Math.max(0, Number(q.get('toma') ?? 0))) : 0
-  const toma = (i: number, s: number) => (i === 3 ? d.banda[s] : paradas[i])
-  const marcar = () => {
-    botones.forEach((b, k) => b.setAttribute('aria-current', String(k === actual)))
-    botonesBanda.forEach((b, k) => b.setAttribute('aria-current', String(k === sub)))
-    navBanda.hidden = actual !== 3
-  }
-  marcar()
-  let mov: { curva: CatmullRomCurve3; mira: V3[]; lens: number[]; t0: number; dur: number; de: number; a: number } | null = null
+  // Scroll anchors define the rail. The first six keys are Blender transicion.py CAMINO.
+  const keys: { t: number; pos: V3; mira: V3; lens: number }[] = [
+    { t: 0, pos: [1.72, -0.75, 1.88], mira: [1.72, 6, 1.45], lens: 20 },
+    { t: 40 / 191, pos: [1.72, .45, 1.8], mira: [1.72, 8, 1.55], lens: 18 },
+    { t: 72 / 191, pos: [1.72, 1.55, 1.95], mira: [1.72, 9, 1.3], lens: 20 },
+    { t: 100 / 191, pos: [1.72, 2.3, 3], mira: [1.72, 7, 1], lens: 22 },
+    { t: 140 / 191, pos: [1.42, -1.2, 5.2], mira: [1.72, -.3, 1.2], lens: 24 },
+    { t: 1, pos: [.92, -6.8, 3.6], mira: [1.72, -.6, 1.35], lens: 28 },
+    { t: 2, pos: [.22, -1.9, 2], mira: [-1.02, 2.4, 2], lens: 24 },
+    { t: 2.5, pos: [1.72, -5, 2.6], mira: [1.72, 0, 1.4], lens: 24 },
+    { t: 3, pos: [8, 0, 2.2], mira: [1.72, 0, 1.4], lens: 24 },
+    { t: 3.5, pos: [1.72, 0, 6], mira: [1.72, 0, 1.2], lens: 24 },
+    { t: 3.75, pos: [-4.5, 0, 2.5], mira: [1.72, 0, 1.4], lens: 24 },
+    { t: 4, pos: [1.42, 1.6, 2.25], mira: [1.72, 10.94, 1.25], lens: 30 },
+    { t: 4.5, pos: [1.72, 7, 4], mira: [1.72, 3, 1.2], lens: 30 },
+    { t: 5, pos: [3.12, 9.44, .95], mira: [1.8, 2, .85], lens: 32 },
+  ]
+  const sections = [...document.querySelectorAll<HTMLElement>('main section')]
+  let actual = 0, sub = 0, progreso = 0
   const mira = new Vector3()
-  let lens = toma(actual, sub).lens
-  const pantallaDe = new Vector3(), pantallaA = new Vector3()
+  let lens = keys[0].lens
   const pantallaEn = (i: number) => b2t(d.pantalla[i]).add(pantallaBase)
-  pantalla.position.copy(pantallaEn(actual))
-  const colocar = (p: Parada) => { cam.position.copy(b2t(p.pos)); mira.copy(b2t(p.mira)); lens = p.lens }
-  colocar(toma(actual, sub))
-  lamparasGan = actual === 3 ? 1 : 0
-  for (const l of lamparas) l.intensity = l.userData.base * lamparasGan
-  const status = document.createElement('p')
-  status.setAttribute('role', 'status')
-  status.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)'
-  document.body.append(status)
-
-  // the shot the camera last left from: a move starting at rest leaves along that shot's own exit leg (mid-move it can't)
-  let origen: Parada | null = toma(actual, sub)
-  function ir(i: number, s = 0) {
-    if (i === actual && s === sub && !mov) return
-    const desde: Parada = { pos: t2b(cam.position), mira: t2b(mira), lens, salida: origen?.salida }
-    pantallaDe.copy(pantalla.position); pantallaA.copy(pantallaEn(i))
-    const de = actual
-    actual = i; sub = i === 3 ? s : 0
-    marcar()
-    status.textContent = 'Escena: ' + botones[i].textContent + (i === 3 ? ', ' + botonesBanda[sub].textContent : '')
-    const destino = toma(i, sub)
-    origen = destino
-    if (reducido || FIJO) { colocar(destino); pantalla.position.copy(pantallaA); mov = null; return }
-    origen = null
-    const r = ruta(desde, destino, d.camion, d.cabina, d.parabrisas)
-    mov = { curva: new CatmullRomCurve3(r.pos.map(b2t), false, 'centripetal'), mira: r.mira, lens: r.lens, t0: performance.now(), dur: duracion(r.largo) * 1000, de, a: i }
+  const ir = (i: number) => { location.hash = sections[i].id }
+  navBanda.hidden = true
+  function avance() {
+    const y = scrollY
+    for (let i = 0; i < sections.length - 1; i++) {
+      const a = sections[i].offsetTop, b = sections[i + 1].offsetTop
+      if (y < b) return i + Math.max(0, Math.min(1, (y - a) / (b - a)))
+    }
+    return sections.length - 1
   }
-  const t2b = (v: Vector3): V3 => [v.x, -v.z, v.y]
-  botones.forEach((b, i) => b.addEventListener('click', () => ir(i, i === 3 && actual === 3 ? sub : 0)))
-  botonesBanda.forEach((b, s) => b.addEventListener('click', () => ir(3, s)))
-  for (const [nav, lista, vaA] of [[document.getElementById('escenas')!, botones, (j: number) => ir(j)],
-    [navBanda, botonesBanda, (j: number) => ir(3, j)]] as const) {
-    nav.addEventListener('keydown', (e) => {
-      const k = lista.indexOf(document.activeElement as HTMLButtonElement), n = lista.length
-      const j = e.key === 'ArrowRight' ? k + 1 : e.key === 'ArrowLeft' ? k - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null
-      if (j === null || k < 0) return
-      e.preventDefault()
-      lista[(j + n) % n].focus(); vaA((j + n) % n)
-    })
+  progreso = avance()
+  const curvas = keys.slice(0, -1).map((a, i) => {
+    const puntos = [keys[Math.max(0, i - 1)], a, keys[i + 1], keys[Math.min(keys.length - 1, i + 2)]]
+    return { pos: new CatmullRomCurve3(puntos.map(k => b2t(k.pos))), mira: new CatmullRomCurve3(puntos.map(k => b2t(k.mira))) }
+  })
+  function riel(p: number) {
+    let i = 0
+    while (i < keys.length - 2 && p > keys[i + 1].t) i++
+    const a = keys[i], b = keys[i + 1], u = Math.max(0, Math.min(1, (p - a.t) / (b.t - a.t)))
+    cam.position.copy(curvas[i].pos.getPoint((1 + u) / 3))
+    mira.copy(curvas[i].mira.getPoint((1 + u) / 3))
+    lens = a.lens + (b.lens - a.lens) * u
+    const tramo = Math.min(4, Math.floor(p)), f = p - tramo
+    pantalla.position.copy(pantallaEn(tramo).lerp(pantallaEn(tramo + 1), f))
+    const nuevo = Math.min(5, Math.round(p))
+    if (nuevo !== actual) actual = nuevo
+    botones.forEach((button, k) => button.setAttribute('aria-current', String(k === actual)))
   }
+  riel(progreso)
 
   // ---- streamed parts, filled in after the first frame
   const mezclas: AnimationMixer[] = []
@@ -247,7 +240,6 @@ export async function arrancar() {
     estado: () => ({ cam: cam.position.toArray(), z: autos.map((a) => a.z), rueda: ruedas[0]?.rotation.x ?? 0, vias: vias.position.z, letrero: letreroVisto, sub, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true
-  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
   function ajustar() {
     const w = innerWidth, h = innerHeight
     renderer.setSize(w, h, false)
@@ -295,21 +287,10 @@ export async function arrancar() {
       for (const im of flotas[a.modelo]) im.setMatrixAt(a.hueco, M)
     }
     for (const f of flotas) for (const im of f) im.instanceMatrix.needsUpdate = true
-    // camera
-    let uMov = 1
-    if (mov) {
-      // the rAF stamp can precede the click's performance.now(): clamp at 0 (a negative u read past the curve's points)
-      const u = Math.min(1, Math.max(0, (ahora - mov.t0) / mov.dur)), e = ease(u)
-      uMov = u
-      cam.position.copy(mov.curva.getPointAt(e))
-      const j = e * (mov.mira.length - 1), j0 = Math.floor(j), f = j - j0, j1 = Math.min(j0 + 1, mov.mira.length - 1)
-      mira.copy(b2t(mov.mira[j0]).lerp(b2t(mov.mira[j1]), f))
-      lens = mov.lens[j0] + (mov.lens[j1] - mov.lens[j0]) * f
-      pantalla.position.lerpVectors(pantallaDe, pantallaA, e)
-      if (u >= 1) { mov = null; origen = toma(actual, sub) }
-    }
-    // the fringe goes at the midpoint of a move into or out of stop 4 (the camera is far from the windshield then)
-    flecos.visible = !(actual === 3 ? !mov || mov.de === 3 || uMov >= 0.5 : mov !== null && mov.de === 3 && uMov < 0.5)
+    // Native scrolling drives the rail; damping is frame-rate independent.
+    progreso += (avance() - progreso) * (1 - Math.exp(-dt * 7))
+    riel(progreso)
+    flecos.visible = actual !== 3
     // stop 4's cab lamps fade in and out with the move (0.6 s)
     const ganA = actual === 3 ? 1 : 0
     if (lamparasGan !== ganA) {

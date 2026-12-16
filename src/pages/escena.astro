@@ -2,14 +2,14 @@
 // The live scene, hidden preview at /escena (owner 2026-11-23: production's `/` is the video home; this is not linked, indexed or in a
 // sitemap). Was the home from 2026-11-19 (owner 01:32; queue 2026-11-19-mto-home-live-scene.md): the live three.js scene with the six
 // montaje stop cameras as sections (it was /vivo-secciones), opened by the "MTO" writing and the descent clip. Nav clicks and keys
-// move the camera; scroll does not. The truck keeps driving the whole time.
+// and native scroll move the camera. The truck keeps driving the whole time.
 import '@fontsource/archivo/400.css'
 import '@fontsource/archivo/600.css'
 import Apertura from '../components/Apertura.astro'
 // stop 4 (owner 19:11): one shot per member, a second row of buttons while it is the stop
 const banda = ['Manager', 'Héctor', 'Alejandro', 'Diego']
 const paradas = [
-  ['cabina', 'Cabina'], ['caja', 'Caja'], ['pantalla', 'Pantalla'], ['banda', 'Banda'], ['gira', 'Gira'], ['placa', 'Placa'],
+  ['cabina', 'Música'], ['caja', 'Redes'], ['pantalla', 'Videos'], ['banda', 'La banda'], ['gira', 'Gira'], ['placa', 'Contratación'],
 ]
 ---
 <!doctype html>
@@ -24,7 +24,7 @@ const paradas = [
       --bg: oklch(7% 0 0); --text: oklch(95% 0.008 85); --muted: oklch(82% 0.008 85);
       --gold: oklch(78% 0.15 85); --focus-ring: oklch(78% 0.15 85 / 0.7); --panel: oklch(7% 0 0 / 0.72);
     }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 16px/1.5 'Archivo', system-ui, sans-serif; overflow: hidden; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 16px/1.5 'Archivo', system-ui, sans-serif; overflow-x: hidden; }
     #lienzo, #respaldo { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; object-fit: cover; }
     #respaldo { z-index: 0; }
     #lienzo { z-index: 1; opacity: 0; transition: opacity 0.6s; }
@@ -40,6 +40,18 @@ const paradas = [
     h1 { position: fixed; z-index: 2; left: 16px; top: 12px; margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
     #creditos { position: fixed; z-index: 2; right: 16px; top: 12px; margin: 0; max-width: 46ch; font-size: 11px; color: var(--muted); text-align: right; }
     #creditos a { color: inherit; }
+    main { position: relative; z-index: 2; pointer-events: none; }
+    section { min-height: 100dvh; box-sizing: border-box; padding: 4rem 1rem 8rem; }
+    section h2, section a { pointer-events: auto; display: table; padding: .5rem 1rem; background: var(--panel); color: var(--text); }
+    section h2 { margin: 0 0 .5rem; }
+    section a { min-height: 44px; box-sizing: border-box; }
+    section a:focus-visible { outline: 3px solid var(--focus-ring); }
+    .still { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #lienzo, #respaldo { display: none; }
+      section { background: var(--bg); }
+      .still { display: block; width: 100%; max-width: 60rem; height: auto; }
+    }
     @media (max-width: 600px) { nav button { padding: 0 10px; font-size: 14px; } #creditos { display: none; } }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
   </style>
@@ -49,6 +61,15 @@ const paradas = [
   <h1>Mafia Tumbada · en vivo</h1>
   <img id="respaldo" src="/prototipo/parada-1.webp" alt="" aria-hidden="true" />
   <canvas id="lienzo" role="img" aria-label="La troca de Mafia Tumbada rodando de noche por la carretera, con la banda adentro"></canvas>
+  <main>
+    {paradas.map(([id, label], i) => (
+      <section id={id} aria-labelledby={id + '-titulo'}>
+        <h2 id={id + '-titulo'}>{label}</h2>
+        <a href={i < paradas.length - 1 ? '#' + paradas[i + 1][0] : '#creditos'}>Saltar escena</a>
+        <img class="still" src={'/prototipo/parada-' + (i + 1) + '.webp'} alt="" loading={i ? 'lazy' : 'eager'} />
+      </section>
+    ))}
+  </main>
   <nav id="escenas" aria-label="Escenas">
     {paradas.map(([id, label], i) => (
       <button type="button" data-parada={i} aria-current={i === 0 ? 'true' : 'false'} id={'p-' + id}>{label}</button>
@@ -65,6 +86,25 @@ const paradas = [
     import { trackPageview } from '../lib/clickEvents'
     import { trasPintar } from '../lib/trasPintar'
     trackPageview(document)
+    const sections = [...document.querySelectorAll('main section')]
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('#escenas button')]
+    buttons.forEach((button, i) => button.addEventListener('click', () => { location.hash = sections[i].id }))
+    const mark = () => {
+      let current = 0
+      sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= innerHeight / 2) current = i })
+      buttons.forEach((button, i) => button.setAttribute('aria-current', String(i === current)))
+    }
+    addEventListener('scroll', mark, { passive: true })
+    mark()
+    document.getElementById('escenas')?.addEventListener('keydown', (event) => {
+      const e = event as KeyboardEvent
+      const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
+      const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : null
+      if (i < 0 || next === null) return
+      e.preventDefault()
+      const button = buttons[(next + buttons.length) % buttons.length]
+      button.focus(); button.click()
+    })
     // three.js, the GLBs and the textures download after the first paint, so the h1 and the nav come first (page-first rule)
     trasPintar(() => import('../scripts/vivoSecciones').then((m) => m.arrancar()))
   </script>

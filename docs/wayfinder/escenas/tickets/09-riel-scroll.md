@@ -34,3 +34,23 @@ Page-first rule: the rail starts after first paint, and the page scrolls normall
 ```sh
 bun test && bun run build
 ```
+
+## Resolution (work in progress)
+
+The preview now has six native section anchors, skip links and reduced-motion stills. Scroll drives a damped camera rail; the first
+segment uses the v3 control points. The later positions and gantry timing still need visual review against plan v2, and the former
+member-shot controls are not yet restored. Status remains open.
+
+The ticket 01 snap Chromium could not run in this sandbox (snap cannot track the application process). An exploratory run of the
+same script against `/escena/` in Playwright Chromium, on the preceding build and while a capture was running, gave these medians;
+they are not comparable to ticket 01 and do not establish the performance requirement:
+
+| | LCP | TTFF |
+|---|---:|---:|
+| Ticket 01 after (snap Chromium, `/`) | 232 ms | 7705 ms |
+| Exploratory (Playwright Chromium, `/escena/`) | 344 ms | 11414 ms |
+
+Evidence: `revisar/mto-09-rail/lcp.json` and `revisar/mto-09-rail/reducido.png`. The attempted 1440 recording stalled during
+capture; there are no six anchor stills or usable recording. Keyboard, history, camera compositions and gantry timing remain
+unverified. Reduced motion was checked for six sections, the visible still and hidden canvas. Tests and build pass; tracked
+`public/vivo/` matches main.
