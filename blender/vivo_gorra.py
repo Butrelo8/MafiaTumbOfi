@@ -1,10 +1,13 @@
-"""Héctor's Dodgers-D cap (owner 2026-11-20 09:31, variant v1) in the live cast bake. Imported by vivo_secciones_exportar.py.
+"""Héctor's Dodgers-D cap in the live cast bake (owner 2026-11-20 09:31; rebuilt 2026-12-15 after the 11-20 sources were lost, v3 "photo, simple"
+picked 12-15 23:20). Imported by vivo_secciones_exportar.py.
 
-The cap FBX (made in ~/cc-out/mto-cast-gorras, saltydrone 2026-11-20) is the Tripo rig FBX with the cap flattened (the old logos were
-modelled relief), the stars baked into the base texture, and two skinned decal patches (`decal_dmark`, `decal_atom`) 0.5 mm off the
-cap, weighted like the cap vertices they sit on. It is band-photo derived: git-ignored, never committed. Layout under DIR:
-  hector_D_decal.fbx   decals/tex/{dmark,atom}.png   decals/nrm/{dmark,atom}_n.png
-DIR is blender/assets/reparto-v5/hector/gorra_d, or VIVO_GORRA=<dir>. With no DIR the cast keeps its old cap (printed).
+The cap FBX is built by blender/gorra_construir.py from the montado's own `hector_v5` and the reference photo's art (gorra_d/svg, decals/): the old
+Tripo relief logos flattened, the cap black and the sparkles (his right) baked into the base texture, and two skinned decal patches (`decal_dmark`,
+`decal_atom`, his left) 0.6 mm off the cap, weighted like the cap vertices they sit on. It is band-photo derived: git-ignored, never committed.
+Layout under DIR:
+  hector_D_decal.fbx   decals/tex/{dmark,atom}.png   decals/nrm/{dmark,atom}_n.png   (base_gorra.png is the texture embedded in the FBX)
+DIR is blender/assets/reparto-v5/hector/gorra_d (the durable home: also in the MTO main checkout), or VIVO_GORRA=<dir>. With no DIR the cast keeps
+its old cap (printed).
 
 poner(O) is called before the exporter lists what to export: it copies the flattened vertex positions and the base texture into the
 montado's `hector_v5` (same vertex order, same weights, same rig: only the cap's vertices move) and hangs the decals from
@@ -74,7 +77,7 @@ def poner(O):
     mueve = np.abs(cn - cv).max(1) > 1e-6
     print(f"VIVO gorra: {len(cv)} vertices, {int(mueve.sum())} move (max {np.linalg.norm(cn - cv, axis=1).max() * 1000:.2f} mm local), "
           f"the rest equal to {np.abs(cn - cv)[~mueve].max():.1e}", flush=True)
-    assert 5000 < mueve.sum() < 40000, "the cap's flatten moves ~17 k vertices; a frame mismatch would move them all"
+    assert 5000 < mueve.sum() < 40000, "the cap's flatten moves ~24 k vertices; a frame mismatch would move them all"
     for i in range(0, len(cv), 997):  # skin weights on a sample: names and weights
         a = sorted((viejo.vertex_groups[g.group].name, round(g.weight, 4)) for g in me_v.vertices[i].groups)
         b = sorted((nueva.vertex_groups[g.group].name, round(g.weight, 4)) for g in me_n.vertices[i].groups)

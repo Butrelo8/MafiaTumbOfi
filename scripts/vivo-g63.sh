@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 D=${1:-/mnt/e/tmp/mto-g63-nuevo}
-OLD=${OLD:-/mnt/e/tmp/mto-npcdrone-04/crudo-reparto2}  # the SEATED cast bake (ticket 04, volcado-sentados-m8.json; set `cast` to 0 in g63_paradas.json), without Héctor's D cap: its sources (blender/vivo_gorra.py, VIVO_GORRA) were lost, so that bake would be the old pose (/mnt/e/tmp/mto-hector-d/crudo2, 07:15 dump + cap)
+OLD=${OLD:-/mnt/e/tmp/mto-cap-r2/crudo-reparto}  # the SEATED cast bake (ticket 04, volcado-sentados-m8.json; set `cast` to 0 in g63_paradas.json) WITH Héctor's rebuilt D cap (ticket 06 round 2: blender/gorra_construir.py -> gorra_d/hector_D_decal.fbx -> vivo_gorra.poner in the exporter). Without the cap: /mnt/e/tmp/mto-npcdrone-04/crudo-reparto2
 VOLCADO=${VOLCADO:-/mnt/e/tmp/mto-g63-nuevo/volcado-carga.json}  # his placement + the new load (colocar-g63-carga.blend)
 PROPS=${PROPS:-/mnt/e/tmp/mto-cab-consola-luces/pub0/escena.glb}  # a live escena.glb: the k3_* props and the dressing come from it
 export GT=${GT:-/home/black/projects/scratch-blender-skills}
