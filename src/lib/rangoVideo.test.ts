@@ -15,8 +15,7 @@ test('cada .mp4 de public/ pasa por el Worker (rango)', () => {
   expect(fuera([...new Glob('**/*.mp4').scanSync(raiz)].map((f) => `/${f}`))).toEqual([])
 })
 
-// public/vivo/ is git-ignored (2026-11-18: /vivo/pantalla.mp4 answered a Range with 200 on the preview), so also check every
-// .mp4 URL the source asks for
+// Also check every .mp4 URL the source asks for, including dynamically loaded assets.
 test('cada .mp4 que pide src/ pasa por el Worker (rango)', () => {
   const urls = [...new Glob('**/*.{ts,astro}').scanSync(`${import.meta.dir}/..`)]
     .flatMap((f) => [...readFileSync(`${import.meta.dir}/../${f}`, 'utf8').matchAll(/['"`](\/[\w./-]+\.mp4)['"`]/g)].map((m) => m[1]))

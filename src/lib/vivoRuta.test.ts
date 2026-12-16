@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { dentro, duracion, fovVertical, ruta, type Caja, type Parada, type V3 } from './vivoRuta'
 
-// public/vivo/ is git-ignored (blender/vivo_secciones_exportar.py writes it): skip on a checkout without the export
+// Skip when the scene data file is absent from a checkout.
 const JSON_VIVO = new URL('../../public/vivo/vivo.json', import.meta.url)
 const hay = existsSync(JSON_VIVO)
 const datos = hay ? JSON.parse(readFileSync(JSON_VIVO, 'utf8')) : { camaras: [], camion: {}, cabina: {}, parabrisas: 0 }

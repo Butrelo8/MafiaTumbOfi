@@ -7,7 +7,7 @@
 # 4 vivo_g63_exportar.py  -> coche.glb (uncompressed)
 # 5 vivo-g63-unir.mjs   swaps it into the exporter's crudo files (cast, screen truck, cerros stay; the cast moves by
 #                       blender/props/g63_paradas.json `cast`), writes vivo.json
-# 6 vivo-optimizar.mjs  -> pub/*.glb, then copied to public/vivo/ with vivo.json
+# 6 vivo-optimizar.mjs  -> pub/*.glb, then copied to public/vivo/ with vivo.json; commit rebuilt GLBs for production deploy
 # The crudo files (OLD=/mnt/e/tmp/mto-cabina-restos/vivo/crudo) come from the old exporter on the old montado; once the owner has placed
 # the cast in the new car's file (docs/g63-nuevo-dueno.md): blender/vivo_reparto_volcar.py on his file (round trip tested 2026-11-20: bones
 # identical to blender/props/reparto_pose_dueno.json, z -0.28) -> VIVO_POSE -> the old exporter (the dump also carries his hand-control arms and `props`; give VOLCADO=<same dump> to step 2 so the load and the net follow his techo_* handles)
