@@ -21,3 +21,116 @@ risk (`docs/wayfinder/escenas/assets/19-mejoras-astra.md`, “Test Basis on stre
 
 - Record WebP/KTX2 byte sizes and the upload hitch at the same frame and device profile.
 - visual: owner compares cap stitching and skin at equal framing; keep WebP if detail drops.
+
+## Resolution
+
+The plain `/escena/` preview tries KTX2 on supported renderers when the full cast streams after the first live frame.
+The WebP model remains the fallback for missing compression support and load or transcode failures. The
+`?caras=webp` diagnostic supplies the A/B control. Both paths upload the four atlases before the cast swap and
+record the upload call time as `vivo:caras-upload`. The renderer's frame trace is needed to measure the visible hitch.
+
+The trial uses the same atlas resolution for both device profiles. Only the four opaque cast colour maps are encoded
+as sRGB UASTC with Zstandard and mipmaps. The cap decals, geometry, animations, sampler settings, vertex order
+and phone bake inputs match the WebP control. The Bun test checks the GLB metadata and compares every other
+binary buffer view byte for byte.
+
+```text
+Raw bytes                         WebP          KTX2
+Alejandro                        22,092       185,049
+Diego                            19,230       172,392
+Héctor (base_gorra)               40,536       249,950
+Manager                          18,608       156,912
+Four atlases                    100,466       764,303
+Cast GLB                      3,473,384     4,136,836
+Basis JS + WASM                       0       584,862
+Cold cast GLB + transcoder delta           +1,248,314
+Lazy loader JS, both controls                  60,374
+Atlas size / mip levels                 512 × 512 / 10
+Four atlas mip chains on GPU
+  RGBA8 / ASTC 4×4, BC7 or ETC2 RGBA
+                             5,592,400     1,398,208
+```
+
+The GPU figures count the texture payloads, excluding driver overhead. Node transcoded every mip of all four
+atlases with the installed Three.js WASM to ASTC, BC7 and ETC2 RGBA. The raw post-entry atlas cost exceeds
+the estimate in the ticket. The Vite build places the loader in a dynamic chunk and emits both transcoder files
+as separate assets. Regeneration produced a byte-identical trial GLB. Browser transfer totals are pending.
+
+The encoder is the Linux x64 binary distributed by `@gpu-tex-enc/basis@1.16.4`. It runs offline from the
+asset script, with FFmpeg decoding the original WebP to RGB PNG. This install is only needed to regenerate assets.
+[@gpu-tex-enc/basis package](https://www.npmjs.com/package/@gpu-tex-enc/basis/v/1.16.4)
+
+```sh
+enc=$(mktemp -d)
+npm install --prefix "$enc" --ignore-scripts --no-audit --no-fund @gpu-tex-enc/basis@1.16.4
+bun scripts/vivo-caras-ktx2.mjs "$enc/node_modules/.bin/basisu-linux-x64"
+```
+
+```text
+bun test        163 pass, 0 fail
+bun run build   pass with a temporary Astro config overriding vite.cacheDir
+```
+
+The default Vite cache points through the shared, read-only dependency symlink. The temporary build config
+reused the project config and moved only that cache to `/tmp`.
+
+### Mothership browser checks
+
+Use one served build on a hardware-accelerated browser. Compare within each profile on the same browser,
+GPU, DPR, network and CPU settings. Record the GPU and browser version alongside the traces.
+
+```text
+Desktop   1440 × 900 CSS px, DPR 1
+Phone      390 × 844 CSS px, DPR 3, mobile + touch, CPU ×4 if emulated
+KTX2      /escena/?f=0
+WebP      /escena/?f=0&caras=webp
+```
+
+1. In DevTools, disable the network cache and use Performance **Record and reload** at the opening console stop.
+   Keep scroll at the top and wait for `window.__vivo.cargado`. Repeat in alternating order, five cold loads per
+   format and device. Read the `vivo:caras-upload` User Timing entry for the upload submission duration. In
+   the Frames track record the length of the frame interval spanning that marker and of the immediately following
+   frame. Report the median and max of each in milliseconds, the median of nearby steady frames, and the
+   upload marker's `detail` (four maps and their GPU formats). Save the traces. The marker measures CPU wall
+   time in the upload calls, while the frame intervals include any GPU stall. Confirm the KTX2 run fetched
+   `reparto-ktx2.glb` and used compressed formats before including it in the comparison.
+2. Run the entry byte counter against the plain preview. In the hardware trace also confirm the cast trial GLB,
+   lazy chunk and both Basis files start after the first frame. Record Network transferred bytes for the two cast GLBs
+   and both Basis files. In a separate cold run block `*reparto-ktx2.glb` and confirm the WebP cast swaps in.
+
+   ```sh
+   node scripts/medir-peso.mjs "$PREVIEW_URL/escena/" 0
+   # entry_bytes <= 3000000
+   ```
+
+3. At each of the same frozen URLs, wait for `__vivo.cargado && __vivo.fases.exterior`, run the snippet below
+   to hide page overlays, then capture the opening console. Use **Capture node screenshot** on `#lienzo`
+   in Elements. Call `encuadrarCara(i)` for each of the four members, saving a canvas PNG after each call.
+   Inspect Héctor's cap seam and brim,
+   and each member's cheeks and forehead at native pixels. The close-ups hide non-cast geometry to expose
+   the cap under the roofline and use the same pose, camera and lighting for each matched pair.
+
+   ```js
+   const v = window.__vivo
+   const { banda } = await fetch('/vivo/vivo.json').then(r => r.json())
+   document.querySelectorAll('main, nav, h1, #acciones, #creditos, .apertura')
+     .forEach(e => { e.style.visibility = 'hidden' })
+   const updateProjection = v.cam.updateProjectionMatrix.bind(v.cam)
+   const miembros = ['manager', 'hector', 'alejandro', 'diego']
+   function encuadrarCara(i) {
+     const { pos: [x, y, z], mira: [a, b, c] } = banda[i]
+     v.escena.traverse(o => {
+       if (o.isMesh) o.visible = o.name.startsWith(miembros[i] + '_v5')
+     })
+     v.cam.position.copy = () => v.cam.position.set(x, z, -y)
+     v.mira.copy = () => v.mira.set(a, c + (i === 1 ? 0.21 : 0.08), -b)
+     v.cam.updateProjectionMatrix = () => {
+       v.cam.fov = 48
+       updateProjection()
+     }
+   }
+   // encuadrarCara(0), then capture. Repeat for 1, 2 and 3.
+   ```
+
+Upload hitch, encoded transfer through the first frame, browser fallback and visual parity are unverified.
+Keep the ticket open for the owner comparison. If texture detail drops, restore WebP as the default.

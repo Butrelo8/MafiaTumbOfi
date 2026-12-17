@@ -330,9 +330,11 @@ export async function arrancar() {
   requestAnimationFrame(cuadro)
 
   async function cargarReparto() {
-    const [reparto, luzRep] = await Promise.all([cargar('/vivo/reparto.glb'), SIN_LUCES ? leerHorno('/vivo/cabina-horno-reparto-p.bin') : null])
+    const [caras, luzRep] = await Promise.all([import('./vivoCaras'), SIN_LUCES ? leerHorno('/vivo/cabina-horno-reparto-p.bin') : null])
+    const reparto = await caras.cargarCaras(renderer, draco, q.get('caras') === 'webp') // debug control for the upload and stills
     const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
     await listo(reparto.scene)
+    caras.subirCaras(renderer, grupo)
     inicial.grupo.removeFromParent()
     camion.add(grupo)
     mezclas.splice(0, mezclas.length, ...animaciones)
