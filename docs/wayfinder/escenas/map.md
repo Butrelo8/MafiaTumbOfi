@@ -28,6 +28,8 @@ phone-like run passes ticket 01's measurement.
 - The lane rules for Blender work: `docs/lanes.md`.
 - Handoffs: `docs/handoffs/`.
 
+- Upgrade route (owner 2026-12-17): phones live 3D, baked, ≤ 3 MB; ideas from Astra/Kimi drafts in assets/19-*
+
 **Owner rule, page first (owner, 2026-11-23 06:16).** This rule applies to every ticket in this map.
 
 The problem today: the live apertura intro covers the page for about 13 s, a 10 s video plus the 2.4 s minimum. The
@@ -80,10 +82,19 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Land the roof net settled by physics (cc/youdrone) and rebuild](tickets/05-red-fisica.md): roof net by physics built end to end and on the vivo preview (medir all zero, 0.070 mm per 10 steps, camion_extras +13.8 KB, draw calls unchanged); merge to main waits for the owner's OK
 - [Land Héctor's D cap (cc/clowndrone) and check it against the roof](tickets/06-gorra-hector.md): cap rebuilt from the owner's photo (v3 photo-simple) and in the seated cast on the vivo preview; +2 draw calls max, reparto.glb +71.8 KB, 0 errors; merge to main waits for the owner's OK
 - [Licences for the manager's figure and the Tripo terms](tickets/07-licencias.md): owner #71: keep the risk until go-live; owner accepts it for production
-- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; the six stops are being cut to fewer, closer stops built around the console
 
 ## Not yet specified
 
+- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; choose Astra's three stops, Kimi's four, or the console → roof cargo → road with dates → plate mix.
+- [Fit the Tripo consoles into the G63](tickets/20-tripo-consoles-g63.md): open, unblocked.
+- [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): open, unblocked.
+- [Load the first stop by sightline](tickets/22-load-by-sightline.md): open, blocked by 19 and 21.
+- [Bake the cabin lighting](tickets/23-bake-cabin-lighting.md): open, blocked by 19 and 20.
+- [Prioritize the console and dial atlas](tickets/24-console-dial-atlas.md): open, blocked by 20.
+- [Sweep streetlights across the cabin](tickets/25-streetlight-sweep.md): open, blocked by 19.
+- [Add layered roadside depth](tickets/26-layer-roadside.md): open, blocked by 19.
+- [Trial KTX2 on streamed faces](tickets/27-ktx2-streamed-faces.md): open, blocked by 22.
+- [Measure a baked stop in Mac WebKit and on iPhone](tickets/28-measure-baked-stop.md): open, owner gate; blocked by 22 and 23.
 - The sticker art itself (our own illustration plus each platform's unaltered glyph, plan v2 §2). It is graduated when
   ticket 12 starts.
 - The bed props' final list. Plan v2 keeps them as stand-ins the owner may swap.
