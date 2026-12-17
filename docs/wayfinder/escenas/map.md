@@ -82,6 +82,7 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Land the roof net settled by physics (cc/youdrone) and rebuild](tickets/05-red-fisica.md): roof net by physics built end to end and on the vivo preview (medir all zero, 0.070 mm per 10 steps, camion_extras +13.8 KB, draw calls unchanged); merge to main waits for the owner's OK
 - [Land Héctor's D cap (cc/clowndrone) and check it against the roof](tickets/06-gorra-hector.md): cap rebuilt from the owner's photo (v3 photo-simple) and in the seated cast on the vivo preview; +2 draw calls max, reparto.glb +71.8 KB, 0 errors; merge to main waits for the owner's OK
 - [Licences for the manager's figure and the Tripo terms](tickets/07-licencias.md): owner #71: keep the risk until go-live; owner accepts it for production
+- [Use the G63's own interior as modelled; no Tripo consoles](tickets/20-tripo-consoles-g63.md): "Owner 2026-12-17: the G63's own interior stays as modelled; the Tripo consoles are out. Shipped escena.glb has none; the interior is 127,448 tris, no textures, about 0.4 MB of the 1.71 MB."
 
 ## Not yet specified
 
