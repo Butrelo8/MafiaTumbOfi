@@ -85,7 +85,7 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 
 ## Not yet specified
 
-- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; stop set decided (the mix, 2026-12-17), layout stills ready in `assets/19-stills/`, owner picks a or b per stop.
+- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; stop set decided (the mix, 2026-12-17); step 2 picks made (1A, 2A, 3 no dash plate, 4 rear); stills in `assets/19-stills/`; stop 4 rear A or B open.
 - [Use the G63's own interior; no Tripo consoles](tickets/20-tripo-consoles-g63.md): closed; the shipped scene has none, the interior is 127,448 tris with no textures, about 0.4 MB of `escena.glb`.
 - [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): open, unblocked.
 - [Load the first stop by sightline](tickets/22-load-by-sightline.md): open, blocked by 19 and 21.

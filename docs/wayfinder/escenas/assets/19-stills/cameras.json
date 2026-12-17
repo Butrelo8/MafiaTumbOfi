@@ -9,7 +9,7 @@
  },
  "stills": {
   "19-stop1-consola-v": {
-   "nota": "1 console, a: Kimi's 'Consola encendida' on the G63's own console. Centre line between the rear riders, under the headliner (z 1.72 < 1.77), 22 mm down the console to the dash display.",
+   "nota": "1 console (owner pick: A): Kimi's 'Consola encendida' on the G63's own console. Centre line between the rear riders, under the headliner (z 1.72 < 1.77), 22 mm down the console to the dash display.",
    "pos": [
     1.72,
     -0.45,
@@ -34,7 +34,7 @@
    ]
   },
   "19-stop1-consola-h": {
-   "nota": "1 console, a: Kimi's 'Consola encendida' on the G63's own console. Centre line between the rear riders, under the headliner (z 1.72 < 1.77), 22 mm down the console to the dash display.",
+   "nota": "1 console (owner pick: A): Kimi's 'Consola encendida' on the G63's own console. Centre line between the rear riders, under the headliner (z 1.72 < 1.77), 22 mm down the console to the dash display.",
    "pos": [
     1.72,
     -0.45,
@@ -58,58 +58,8 @@
     0.0
    ]
   },
-  "19-stop1-consola-b-v": {
-   "nota": "1 console, b: Astra's lower, wider 'Dale play' view, 24 mm, armrest and both seat backs frame the display.",
-   "pos": [
-    1.72,
-    -0.35,
-    1.5
-   ],
-   "mira": [
-    1.72,
-    1.1,
-    1.15
-   ],
-   "lens": 24,
-   "res": [
-    1080,
-    1920
-   ],
-   "sensor_width_mm": 25.15,
-   "fov_h_deg": 55.3,
-   "rot_euler_deg": [
-    76.43,
-    -0.0,
-    0.0
-   ]
-  },
-  "19-stop1-consola-b-h": {
-   "nota": "1 console, b: Astra's lower, wider 'Dale play' view, 24 mm, armrest and both seat backs frame the display.",
-   "pos": [
-    1.72,
-    -0.35,
-    1.5
-   ],
-   "mira": [
-    1.72,
-    1.1,
-    1.15
-   ],
-   "lens": 24,
-   "res": [
-    1920,
-    1080
-   ],
-   "sensor_width_mm": 36.0,
-   "fov_h_deg": 73.74,
-   "rot_euler_deg": [
-    76.43,
-    -0.0,
-    0.0
-   ]
-  },
   "19-stop2-techo-v": {
-   "nota": "2 roof cargo, a: Kimi's 'Carga en el techo', above the tailgate edge, oblique, one sticker (rooster) readable; the donut fills the lower third.",
+   "nota": "2 roof cargo (owner pick: A): Kimi's 'Carga en el techo', above the tailgate edge, oblique, one sticker (rooster) readable; the donut fills the lower third.",
    "pos": [
     1.3,
     -2.1,
@@ -135,7 +85,7 @@
    ]
   },
   "19-stop2-techo-h": {
-   "nota": "2 roof cargo, a: Kimi's 'Carga en el techo', above the tailgate edge, oblique, one sticker (rooster) readable; the donut fills the lower third.",
+   "nota": "2 roof cargo (owner pick: A): Kimi's 'Carga en el techo', above the tailgate edge, oblique, one sticker (rooster) readable; the donut fills the lower third.",
    "pos": [
     1.3,
     -2.1,
@@ -160,58 +110,8 @@
     -13.32
    ]
   },
-  "19-stop2-techo-b-v": {
-   "nota": "2 roof cargo, b: same stop from the centre line, higher and behind: the whole load (alien, both cases, net, donut) in one symmetric frame.",
-   "pos": [
-    1.72,
-    -2.6,
-    3.3
-   ],
-   "mira": [
-    1.72,
-    -0.2,
-    2.35
-   ],
-   "lens": 28,
-   "res": [
-    1080,
-    1920
-   ],
-   "sensor_width_mm": 25.581,
-   "fov_h_deg": 49.1,
-   "rot_euler_deg": [
-    68.4,
-    -0.0,
-    0.0
-   ]
-  },
-  "19-stop2-techo-b-h": {
-   "nota": "2 roof cargo, b: same stop from the centre line, higher and behind: the whole load (alien, both cases, net, donut) in one symmetric frame.",
-   "pos": [
-    1.72,
-    -2.6,
-    3.3
-   ],
-   "mira": [
-    1.72,
-    -0.2,
-    2.35
-   ],
-   "lens": 28,
-   "res": [
-    1920,
-    1080
-   ],
-   "sensor_width_mm": 36.0,
-   "fov_h_deg": 65.47,
-   "rot_euler_deg": [
-    68.4,
-    -0.0,
-    0.0
-   ]
-  },
   "19-stop3-fechas-v": {
-   "nota": "3 road with dates, a: Astra's 'Donde andamos' from inside the cab, between the front seats, 30 mm. Road ahead through the windshield, booking plate (copy of vest_placa, 0.6x, turned 180 deg) on the dash. The tour dates are a DOM overlay (fechas.json) over the windshield, not geometry.",
+   "nota": "3 road with dates (owner pick 2026-12-17: no dash plate): inside the cab, between the front seats, 30 mm. Road ahead through the windshield; the tour dates are a DOM overlay (fechas.json) over the windshield, not geometry.",
    "pos": [
     1.72,
     0.1,
@@ -223,15 +123,6 @@
     1.0
    ],
    "lens": 30,
-   "placa_tablero": {
-    "loc": [
-     1.72,
-     1.15,
-     1.4
-    ],
-    "escala": 0.6,
-    "giro_z": 180
-   },
    "res": [
     1080,
     1920
@@ -246,7 +137,7 @@
    ]
   },
   "19-stop3-fechas-h": {
-   "nota": "3 road with dates, a: Astra's 'Donde andamos' from inside the cab, between the front seats, 30 mm. Road ahead through the windshield, booking plate (copy of vest_placa, 0.6x, turned 180 deg) on the dash. The tour dates are a DOM overlay (fechas.json) over the windshield, not geometry.",
+   "nota": "3 road with dates (owner pick 2026-12-17: no dash plate): inside the cab, between the front seats, 30 mm. Road ahead through the windshield; the tour dates are a DOM overlay (fechas.json) over the windshield, not geometry.",
    "pos": [
     1.72,
     0.1,
@@ -258,15 +149,6 @@
     1.0
    ],
    "lens": 30,
-   "placa_tablero": {
-    "loc": [
-     1.72,
-     1.15,
-     1.4
-    ],
-    "escala": 0.6,
-    "giro_z": 180
-   },
    "res": [
     1920,
     1080
@@ -280,174 +162,106 @@
     0.0
    ]
   },
-  "19-stop3-fechas-b-v": {
-   "nota": "3 road with dates, b: 35 cm farther forward, 34 mm: plate larger, one front head cropped out; less road.",
+  "19-stop4-trasera-v": {
+   "nota": "4 rear, a (owner 2026-12-17: the stop is the back of the truck, not the front plate): centred 1.7 m behind the tail, 1.05 m high, 35 mm. Spare-wheel cover with the star, G63 and AMG badges, both tail lights, the bumper; the roof load shows above in portrait. FINDING: the G63 model has no rear plate; the bumper's flat centre panel (y -1.99, z 0.55-0.85) is where one would go.",
    "pos": [
     1.72,
-    0.45,
-    1.62
-   ],
-   "mira": [
-    1.72,
-    10,
+    -3.45,
     1.05
    ],
-   "lens": 34,
-   "placa_tablero": {
-    "loc": [
-     1.72,
-     1.15,
-     1.4
-    ],
-    "escala": 0.6,
-    "giro_z": 180
-   },
-   "res": [
-    1080,
-    1920
-   ],
-   "sensor_width_mm": 25.998,
-   "fov_h_deg": 41.85,
-   "rot_euler_deg": [
-    86.58,
-    -0.0,
-    0.0
-   ]
-  },
-  "19-stop3-fechas-b-h": {
-   "nota": "3 road with dates, b: 35 cm farther forward, 34 mm: plate larger, one front head cropped out; less road.",
-   "pos": [
-    1.72,
-    0.45,
-    1.62
-   ],
    "mira": [
     1.72,
-    10,
-    1.05
-   ],
-   "lens": 34,
-   "placa_tablero": {
-    "loc": [
-     1.72,
-     1.15,
-     1.4
-    ],
-    "escala": 0.6,
-    "giro_z": 180
-   },
-   "res": [
-    1920,
-    1080
-   ],
-   "sensor_width_mm": 36.0,
-   "fov_h_deg": 55.79,
-   "rot_euler_deg": [
-    86.58,
-    -0.0,
-    0.0
-   ]
-  },
-  "19-stop4-placa-v": {
-   "nota": "4 plate, a: Kimi's 'La placa', 1.2 m ahead of the bumper, 0.35 m to the passenger side, 35 mm. FINDING: the real front plate (u_placa_vz, y 2.696) sits behind the bumper's perforated aluminium insert, so it is not readable here.",
-   "pos": [
-    2.07,
-    4.15,
-    0.85
-   ],
-   "mira": [
-    1.72,
-    2.8,
-    0.65
+    -2.0,
+    0.95
    ],
    "lens": 35,
    "res": [
     1080,
     1920
    ],
-   "move_from_prev_m": 4.15,
+   "move_from_prev_m": 3.6,
    "sensor_width_mm": 26.05,
    "fov_h_deg": 40.82,
    "rot_euler_deg": [
-    81.84,
+    86.05,
     -0.0,
-    165.47
+    0.0
    ]
   },
-  "19-stop4-placa-h": {
-   "nota": "4 plate, a: Kimi's 'La placa', 1.2 m ahead of the bumper, 0.35 m to the passenger side, 35 mm. FINDING: the real front plate (u_placa_vz, y 2.696) sits behind the bumper's perforated aluminium insert, so it is not readable here.",
+  "19-stop4-trasera-b-v": {
+   "nota": "4 rear, b: three-quarter from the passenger side, higher, 32 mm: tailgate, side and the roof load in one frame.",
    "pos": [
-    2.07,
-    4.15,
-    0.85
+    2.6,
+    -3.9,
+    1.5
    ],
    "mira": [
     1.72,
-    2.8,
-    0.65
+    -2.0,
+    1.0
+   ],
+   "lens": 32,
+   "res": [
+    1080,
+    1920
+   ],
+   "sensor_width_mm": 25.881,
+   "fov_h_deg": 44.04,
+   "rot_euler_deg": [
+    76.57,
+    0.0,
+    24.85
+   ]
+  },
+  "19-stop4-trasera-h": {
+   "nota": "4 rear, a (owner 2026-12-17: the stop is the back of the truck, not the front plate): centred 1.7 m behind the tail, 1.05 m high, 35 mm. Spare-wheel cover with the star, G63 and AMG badges, both tail lights, the bumper; the roof load shows above in portrait. FINDING: the G63 model has no rear plate; the bumper's flat centre panel (y -1.99, z 0.55-0.85) is where one would go.",
+   "pos": [
+    1.72,
+    -3.45,
+    1.05
+   ],
+   "mira": [
+    1.72,
+    -2.0,
+    0.95
    ],
    "lens": 35,
    "res": [
     1920,
     1080
    ],
-   "move_from_prev_m": 4.15,
+   "move_from_prev_m": 3.6,
    "sensor_width_mm": 36.0,
    "fov_h_deg": 54.43,
    "rot_euler_deg": [
-    81.84,
+    86.05,
     -0.0,
-    165.47
+    0.0
    ]
   },
-  "19-stop4-placa-b-v": {
-   "nota": "4 plate, b: low front three-quarter from the passenger side, 40 mm: grille, headlight, MT emblem; the plate is secondary.",
+  "19-stop4-trasera-b-h": {
+   "nota": "4 rear, b: three-quarter from the passenger side, higher, 32 mm: tailgate, side and the roof load in one frame.",
    "pos": [
-    3.1,
-    4.3,
-    0.7
+    2.6,
+    -3.9,
+    1.5
    ],
    "mira": [
     1.72,
-    2.8,
-    0.7
+    -2.0,
+    1.0
    ],
-   "lens": 40,
-   "res": [
-    1080,
-    1920
-   ],
-   "sensor_width_mm": 26.258,
-   "fov_h_deg": 36.34,
-   "rot_euler_deg": [
-    90.0,
-    -0.0,
-    137.39
-   ]
-  },
-  "19-stop4-placa-b-h": {
-   "nota": "4 plate, b: low front three-quarter from the passenger side, 40 mm: grille, headlight, MT emblem; the plate is secondary.",
-   "pos": [
-    3.1,
-    4.3,
-    0.7
-   ],
-   "mira": [
-    1.72,
-    2.8,
-    0.7
-   ],
-   "lens": 40,
+   "lens": 32,
    "res": [
     1920,
     1080
    ],
    "sensor_width_mm": 36.0,
-   "fov_h_deg": 48.46,
+   "fov_h_deg": 58.72,
    "rot_euler_deg": [
-    90.0,
-    -0.0,
-    137.39
+    76.57,
+    0.0,
+    24.85
    ]
   }
  }
