@@ -4,31 +4,31 @@
  "nombreMaterial": "web_luz_calavera",
  "usos": 1,
  "px": [
-  719.2311225680895,
-  615.9892763157842
+  718.980351097029,
+  615.4708509454057
  ],
  "flash": [
   [
-   653,
+   932,
    10.8
   ],
   [
-   773,
+   1052,
    3.6
   ],
   [
-   893,
+   1178,
    10.8
   ],
   [
-   1013,
+   1292,
    3.6
   ]
  ],
  "sonidoOff": {
   "audioContexts": 0,
   "popups": [
-   "http://127.0.0.1:55147/wa/5212283538827?text=Hola%20Mafia%20Tumbada%2C%20quiero%20informaci%C3%B3n%20para%20contratarlos.%20Mi%20evento%20es%20el%20%5Bfecha%5D%20en%20%5Bciudad%5D."
+   "http://127.0.0.1:4399/wa/5212283538827?text=Hola%20Mafia%20Tumbada%2C%20quiero%20informaci%C3%B3n%20para%20contratarlos.%20Mi%20evento%20es%20el%20%5Bfecha%5D%20en%20%5Bciudad%5D."
   ],
   "eventos": [
    "{\"t\":\"click\",\"id\":\"wa_click\",\"p\":\"/escena/\"}"
@@ -38,7 +38,7 @@
   "audioContexts": 1,
   "aria": "true",
   "popups": [
-   "http://127.0.0.1:55147/wa/5212283538827?text=Hola%20Mafia%20Tumbada%2C%20quiero%20informaci%C3%B3n%20para%20contratarlos.%20Mi%20evento%20es%20el%20%5Bfecha%5D%20en%20%5Bciudad%5D."
+   "http://127.0.0.1:4399/wa/5212283538827?text=Hola%20Mafia%20Tumbada%2C%20quiero%20informaci%C3%B3n%20para%20contratarlos.%20Mi%20evento%20es%20el%20%5Bfecha%5D%20en%20%5Bciudad%5D."
   ],
   "eventos": [
    "{\"t\":\"click\",\"id\":\"wa_click\",\"p\":\"/escena/\"}"

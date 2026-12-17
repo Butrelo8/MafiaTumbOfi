@@ -320,3 +320,12 @@ library's evidence for that order. Gate: `python3 -I ~/projects/visual-lab/web/s
 | apertura-carga | henriheymans.com · a "Click to enter" gate, no H1, no content in the fold · `web/site-reading-fichas/henriheymans-com.md#look` | The trap to avoid: the intro never gates the page; no `inert`, no pointer-blocking layer, and a nav click ends the intro | B |
 | apertura-carga | coastveracruz.com · a 10 MB hero gave 8.1 s mobile LCP · `web/site-reading-fichas/coastveracruz-com.md#look` | The clip (0.69 MB) is not fetched in the first paint's queue and the scene's GLBs do not share the pipe with the h1 | B |
 | apertura-carga | arraisballet · smooth video hero, poster = first frame · `web/visuales.md#recipe-smooth-video-hero` | Unchanged: the clip's first frame is its poster (`apertura-f0.jpg`); the hand-off to the scene is the same 500 ms fade once the canvas has its first frame | B |
+
+## Stop 4 rear plate, round 2 (2026-12-17, wayfinder `escenas` ticket 15; owner "redo the plate with the Veracruz look")
+
+No new look: the plate face is the one the owner picked (Scene props, round 2 › placa, the owner's reference image) and
+`blender/placa_veracruz.py` already draws it. Gate: `python3 -I ~/projects/visual-lab/web/scripts/refs-check.py docs/design/references.md --sections placa-trasera`
+
+| section | library entry | borrow | cost |
+|---|---|---|---|
+| placa-trasera | user: owner 2026-12-17 via the mothership, "redo the plate with the Veracruz look"; face from the owner's reference image of the current Veracruz private-car plate (round 2 › placa, row `user:`); NOM-001-SCT-2-2016 §5.1.1-5.1.3, 5.3.4 for size, corners, rim, slots (row above) | The live plate takes the face as drawn: white field, VERACRUZ heading, olive stepped fret in the top corners, faint crest watermark, QR to the band's `/wa/` route, MT-420-VER, MT monogram where the national seal goes, TRANSPORTE PRIVADO AUTOMOVIL; 300 × 150 mm, 14 mm corners, 3 mm rim, four slots. Not borrowed: the national and state seals | B |

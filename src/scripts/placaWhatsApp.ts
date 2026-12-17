@@ -1,22 +1,16 @@
-import { CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three'
+import { DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three'
 
 /** Rear plate and its pointer target travel with the truck; the DOM link owns navigation and tracking. */
 export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: HTMLCanvasElement) {
-  const dibujo = document.createElement('canvas')
-  dibujo.width = 512; dibujo.height = 256
-  const c = dibujo.getContext('2d')!
-  c.fillStyle = '#f1e8d2'; c.fillRect(0, 0, 512, 256)
-  c.strokeStyle = '#1a1916'; c.lineWidth = 12; c.strokeRect(10, 10, 492, 236)
-  c.fillStyle = '#161713'; c.textAlign = 'center'
-  c.font = 'bold 38px sans-serif'; c.fillText('MAFIA TUMBADA', 256, 66, 440)
-  c.font = 'bold 78px sans-serif'; c.fillText('CONTRATAR', 256, 154, 440)
-  c.font = 'bold 35px sans-serif'; c.fillText('WHATSAPP', 256, 210, 440)
-  const textura = new CanvasTexture(dibujo)
-  textura.colorSpace = SRGBColorSpace
-  const placa = new Mesh(new PlaneGeometry(.58, .29), new MeshBasicMaterial({ map: textura, side: DoubleSide, toneMapped: false }))
+  // the Veracruz face from blender/placa_veracruz.py (1024x512 WebP, rounded corners transparent); the plate joins the truck once it loads
+  const placa = new Mesh(new PlaneGeometry(.58, .29), new MeshBasicMaterial({ side: DoubleSide, toneMapped: false, transparent: true, alphaTest: .5 }))
   placa.name = 'placa_whatsapp'; placa.userData.solo = true
   placa.position.copy(camion.worldToLocal(new Vector3(1.72, .70, 2.01)))
-  camion.add(placa)
+  new TextureLoader().load('/vivo/placa-veracruz.webp', (textura) => {
+    textura.colorSpace = SRGBColorSpace; textura.anisotropy = 8
+    placa.material.map = textura; placa.material.needsUpdate = true
+    camion.add(placa)
+  })
 
   // the tail-light material arrives with the exterior cut (parada-carroceria.glb), after this runs: look it up on the first flash
   const luces: MeshStandardMaterial[] = [], intensidades: number[] = []

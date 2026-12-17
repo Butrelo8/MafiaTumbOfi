@@ -76,3 +76,43 @@ changes more pixels than the flash), hence the lamp colour test. At 1440 the pla
 TUMBADA" and "WHATSAPP" are 6-7 px and do not. The plate's look (cream field, sans lettering) is not the owner-picked
 Veracruz plate of `docs/design/references.md` (placa rows, round 2) and is not traced in `DESIGN.md`: owner decision.
 Ticket stays open for the owner's visual check.
+
+### Round 2 (2026-12-17, branch `cc/spaghettidrone`): the Veracruz face
+
+Owner: "redo the plate with the Veracruz look". `placaWhatsApp.ts` no longer draws a canvas. The plate is the face that
+`blender/placa_veracruz.py` already makes (white field, VERACRUZ heading, olive stepped fret in both top corners, faint crest
+watermark, QR to `https://mafiatumbada.com/wa/5212283538827` (the number in `research/contenido/socials.ts`), MT-420-VER, MT
+monogram in the national-seal spot, TRANSPORTE PRIVADO AUTOMOVIL, NOM-001-SCT-2-2016 slots, 14 mm corners, 3 mm rim, no real
+national seals). The script's PNG (1200 × 600) is resized to 1024 × 512 and saved as `public/vivo/placa-veracruz.webp`
+(35 kB, corners transparent, `alphaTest` .5). The texture loads with `TextureLoader` and the plate joins the truck when it
+arrives, so it never blocks the entry. Plane stays .58 × .29 m (300 × 150 mm), same spot, same tap to `/wa`, `wa_click`,
+tail-light flash and sound rule. To change the face: edit `blender/placa_veracruz.py`, run it, then
+`uv run -q --with pillow python -I -c "from PIL import Image; Image.open('tmp/utileria/placa-veracruz.png').resize((1024,512), Image.LANCZOS).save('public/vivo/placa-veracruz.webp', quality=88, method=6)"`.
+
+Row trace: `docs/design/DESIGN.md` › Scene prop, licence plate (owner approved 2026-11-13 03:36, extended 2026-12-17 with the live
+file and script) → `docs/design/references.md` › Scene props, round 2 › placa (the owner's reference image, NOM-001 rows) and
+› Stop 4 rear plate, round 2 (`user:` row, `refs-check.py --sections placa-trasera`: all five checks pass except
+`row-cites-library`, which lists 16 older rows of other sections and none of this one) → `blender/placa_veracruz.py`.
+
+```
+tap on the plate (390 touch, 1440 mouse), sound off: popup /wa/5212283538827?text=..., POST /e {"id":"wa_click"} x1, AudioContext created: 0
+same tap, sound on:                                   popup /wa/..., wa_click x1, AudioContext created: 1
+tap beside the plate:                                 no popup, no event
+hover flash (1440, writes to emissiveIntensity):      10.8 @932 ms, 3.6 @1052, 10.8 @1178, 3.6 @1292 = two pulses (baseline 3.6)
+medir-peso /escena/ (390, 3x): entry_bytes=1883189 (limit 3000000); placa-veracruz.webp 35,590 bytes, only 320 of them before the entry cut
+bun test: 162 pass, 0 fail; bun run build: ok
+```
+
+Not verified: `revisar.sh` web mode on `/escena/` died with a 30 s screenshot timeout (software GL, the live canvas); it is
+the same page as round 1 apart from the plate texture. `slop-check.py src/pages/escena.astro`: no FAIL, one REVIEW (`pill-button`,
+css:12, not touched by this ticket).
+
+Screenshots from the stop 4 B camera: `assets/merge-check/1440-7-placa-parada4B.jpg`, `assets/merge-check/390-7-placa-parada4B.jpg`
+(the round 1 shots are replaced; they are in git history). Data `assets/merge-check/placa-{390,1440}.json`.
+At 390 the characters MT-420-VER stand about 19 px high and read; VERACRUZ is about 8 px and the fret, QR and legend line are
+texture, not text. At 1440 the whole face reads, down to TRANSPORTE PRIVADO AUTOMOVIL at a slant.
+
+**The plate alone no longer says "book here"** (round 1 said CONTRATAR). The words that do are in the DOM already
+(Escribir por WhatsApp Tecla top left, Contratar fixed in the header), and at 390 they sit in the same screen as the plate.
+Proposed, not built: when the camera settles at stop 4, a one-line caption under the Tecla, "Toca la placa para escribirnos",
+removed on the first tap or when the camera leaves; the twin stays the Tecla.
