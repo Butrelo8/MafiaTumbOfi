@@ -1,12 +1,12 @@
 ---
 title: Prioritize the console and dial atlas
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: out-of-scope
+gist: Out of scope (owner 12-17): the G63 interior ships as modelled with flat vertex-colour materials, no UVs or atlas to sharpen; finding in cc/breadbit 685bfef
 ---
 
 ## Question
@@ -22,3 +22,7 @@ Cost: 5–8 h; D 2048 px / 0.45 MB, P 1024 px / 0.25 MB including the bake, low 
 
 - Record desktop and phone atlas dimensions and byte sizes against those targets.
 - visual: owner checks dial and cassette detail at phone size.
+
+## Resolution
+
+Out of scope (owner 12-17): the G63 interior ships as modelled with flat vertex-colour materials, no UVs or atlas to sharpen; finding in cc/breadbit 685bfef
