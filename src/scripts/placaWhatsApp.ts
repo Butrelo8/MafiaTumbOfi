@@ -8,9 +8,9 @@ export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: 
   c.fillStyle = '#f1e8d2'; c.fillRect(0, 0, 512, 256)
   c.strokeStyle = '#1a1916'; c.lineWidth = 12; c.strokeRect(10, 10, 492, 236)
   c.fillStyle = '#161713'; c.textAlign = 'center'
-  c.font = 'bold 38px sans-serif'; c.fillText('MAFIA TUMBADA', 256, 66)
-  c.font = 'bold 78px sans-serif'; c.fillText('CONTRATAR', 256, 154)
-  c.font = 'bold 35px sans-serif'; c.fillText('WHATSAPP', 256, 210)
+  c.font = 'bold 38px sans-serif'; c.fillText('MAFIA TUMBADA', 256, 66, 440)
+  c.font = 'bold 78px sans-serif'; c.fillText('CONTRATAR', 256, 154, 440)
+  c.font = 'bold 35px sans-serif'; c.fillText('WHATSAPP', 256, 210, 440)
   const textura = new CanvasTexture(dibujo)
   textura.colorSpace = SRGBColorSpace
   const placa = new Mesh(new PlaneGeometry(.58, .29), new MeshBasicMaterial({ map: textura, side: DoubleSide, toneMapped: false }))
@@ -18,17 +18,15 @@ export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: 
   placa.position.copy(camion.worldToLocal(new Vector3(1.72, .70, 2.01)))
   camion.add(placa)
 
-  const luces: MeshStandardMaterial[] = []
-  camion.traverse((o) => {
+  // the tail-light material arrives with the exterior cut (parada-carroceria.glb), after this runs: look it up on the first flash
+  const luces: MeshStandardMaterial[] = [], intensidades: number[] = []
+  const buscar = () => camion.traverse((o) => {
     const m = (o as Mesh).material as MeshStandardMaterial | undefined
-    if (m?.name === 'web_luz_calavera') {
-      o.userData.solo = true // keep the actual tail-light material out of the static merge
-      if (!luces.includes(m)) luces.push(m)
-    }
+    if (m?.name === 'web_luz_calavera' && !luces.includes(m)) { luces.push(m); intensidades.push(m.emissiveIntensity) }
   })
-  const intensidades = luces.map((m) => m.emissiveIntensity)
   let timers: number[] = []
   const flash = () => {
+    if (!luces.length) buscar()
     timers.forEach(clearTimeout)
     const poner = (encendida: boolean) => luces.forEach((m, i) => { m.emissiveIntensity = intensidades[i] * (encendida ? 3 : 1) })
     poner(true)

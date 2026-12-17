@@ -327,6 +327,8 @@ export async function arrancar() {
     for (const g of exterior) {
       const parte = g.scene.getObjectByName('camion')!
       vidrios(parte)
+      // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
+      parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
       fusionar(parte, () => false)
       ocluirCabina(parte)
       await listo(g.scene)
