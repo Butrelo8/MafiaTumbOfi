@@ -51,4 +51,28 @@ stop drafts are in. Try the portrait strip with real photos and with the 3D mode
 is approved. Phones use live 3D with baked lighting and an entry budget of ≤ 3,000,000 bytes; this answers Life-OS
 decision #83 after one baked stop is measured. The Kimi upgrade list (`docs/wayfinder/escenas/assets/19-mejoras-kimi.md`)
 is pending.
-Still open: which stop set above.
+Step 1 decided (owner 2026-12-17): the mix, in rail order: 1 console → 2 roof cargo → 3 road with dates → 4 plate.
+- Stop 1 is Kimi's "Consola encendida" framing on the G63's own console. The Tripo consoles are out (ticket 20).
+- Stop 2 is Kimi's "Carga en el techo".
+- Stop 3 is Astra's "Dónde andamos": the road ahead through the windshield, the tour dates, and a small booking plate on the
+  dash. No screen truck; the owner dislikes it.
+- Stop 4 is Kimi's "La placa".
+- Short camera moves, little orbiting outside the truck. The portrait strip (real photos against the 3D models) is tried later.
+
+Step 2: stills ready for owner pick: `docs/wayfinder/escenas/assets/19-stills/`, one portrait (`-v`, 1080×1920) and one
+landscape (`-h`, 1920×1080) per view; cameras in `19-stills/cameras.json`; made by `blender/estaciones_stills.py`.
+- `19-stop1-consola-{v,h}.png`: a, centre line at z 1.72, 22 mm. `19-stop1-consola-b-*`: lower, 24 mm, wider on the console.
+- `19-stop2-techo-{v,h}.png`: a, oblique above the tailgate edge, 30 mm, the rooster sticker readable.
+  `19-stop2-techo-b-*`: centre line, higher and behind, the whole load in one frame.
+- `19-stop3-fechas-{v,h}.png`: a, inside the cab, 30 mm, plate on the dash. `19-stop3-fechas-b-*`: 35 cm farther forward, 34 mm.
+- `19-stop4-placa-{v,h}.png`: a, 1.2 m ahead of the bumper, 35 mm. `19-stop4-placa-b-*`: low front three-quarter, 40 mm.
+- The a-views move 2.16 m (1→2), 2.64 m (2→3) and 4.15 m (3→4). The last move is the longest because stop 3 is inside the cab.
+- They are Workbench layout stills (no night lighting). The framing is calibrated against the live page: its opening camera
+  projects the display, headlamp and plate to the same pixels. The page itself is the look reference.
+- The dates and the plate's copy are DOM overlays, not in the stills; the dash plate is a copy of `vest_placa` (0.6×).
+- Finding for stop 4: the real front plate (`u_placa_vz`, y 2.696) sits behind the bumper's perforated aluminium insert, so
+  it is not readable from the front today; the plate stop needs it moved forward or the insert opened (new work, not done here).
+- Finding for stop 1: the opening rail key in `vivoSecciones.ts` is at z 1.88, above the headliner (1.77), so the page's
+  first view shows the roof lining across the top. Stop 1 here is at z 1.72, under it.
+
+Still open: the owner's pick of a or b per stop, and the portrait strip.

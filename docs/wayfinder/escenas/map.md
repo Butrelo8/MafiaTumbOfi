@@ -85,12 +85,12 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 
 ## Not yet specified
 
-- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; choose Astra's three stops, Kimi's four, or the console → roof cargo → road with dates → plate mix.
-- [Fit the Tripo consoles into the G63](tickets/20-tripo-consoles-g63.md): open, unblocked.
+- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; stop set decided (the mix, 2026-12-17), layout stills ready in `assets/19-stills/`, owner picks a or b per stop.
+- [Use the G63's own interior; no Tripo consoles](tickets/20-tripo-consoles-g63.md): closed; the shipped scene has none, the interior is 127,448 tris with no textures, about 0.4 MB of `escena.glb`.
 - [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): open, unblocked.
 - [Load the first stop by sightline](tickets/22-load-by-sightline.md): open, blocked by 19 and 21.
-- [Bake the cabin lighting](tickets/23-bake-cabin-lighting.md): open, blocked by 19 and 20.
-- [Prioritize the console and dial atlas](tickets/24-console-dial-atlas.md): open, blocked by 20.
+- [Bake the cabin lighting](tickets/23-bake-cabin-lighting.md): open, blocked by 19.
+- [Prioritize the console and dial atlas](tickets/24-console-dial-atlas.md): open, unblocked (20 is closed).
 - [Sweep streetlights across the cabin](tickets/25-streetlight-sweep.md): open, blocked by 19.
 - [Add layered roadside depth](tickets/26-layer-roadside.md): open, blocked by 19.
 - [Trial KTX2 on streamed faces](tickets/27-ktx2-streamed-faces.md): open, blocked by 22.
