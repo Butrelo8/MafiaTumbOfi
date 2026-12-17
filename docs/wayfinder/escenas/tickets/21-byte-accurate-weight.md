@@ -1,12 +1,12 @@
 ---
 title: Measure entry weight in exact bytes
 type: task
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: done
+gist: medir-peso splits at first frame; /escena/ entry 2.90 MB, pass (53f03e6)
 ---
 
 ## Question
@@ -31,3 +31,5 @@ node scripts/medir-peso.mjs "$PREVIEW_URL"
 
 Run the preview measurement with `node scripts/medir-peso.mjs "$PREVIEW_URL"`; run the byte-splitting unit test with `node --test tests/medir-peso.test.mjs`. Measured 2026-12-17 on `/escena/` (main build, simulated phone): `entry_bytes=2901241 after_bytes=6366467 limit=3000000 pass`.
 0.69 MB of the entry is `prototipo/apertura.mp4`, the opening clip of the dropped ticket 10: removing it frees that room.
+
+medir-peso splits at first frame; /escena/ entry 2.90 MB, pass (53f03e6)
