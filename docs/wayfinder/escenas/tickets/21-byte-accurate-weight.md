@@ -29,4 +29,5 @@ node scripts/medir-peso.mjs "$PREVIEW_URL"
 
 `scripts/medir-peso.mjs` now totals Chromium's encoded request bytes and splits them at the first `html[data-listo="1"]` marker. The mobile entry limit is 3,000,000 decimal bytes; its sorted request table shows entry and after-frame bytes separately. The URL and optional gesture-count arguments remain available.
 
-Run the preview measurement with `node scripts/medir-peso.mjs "$PREVIEW_URL"`; run the byte-splitting unit test with `node --test tests/medir-peso.test.mjs`. The real browser measurement is left for the mothership environment.
+Run the preview measurement with `node scripts/medir-peso.mjs "$PREVIEW_URL"`; run the byte-splitting unit test with `node --test tests/medir-peso.test.mjs`. Measured 2026-12-17 on `/escena/` (main build, simulated phone): `entry_bytes=2901241 after_bytes=6366467 limit=3000000 pass`.
+0.69 MB of the entry is `prototipo/apertura.mp4`, the opening clip of the dropped ticket 10: removing it frees that room.
