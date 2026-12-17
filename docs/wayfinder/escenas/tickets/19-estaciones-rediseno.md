@@ -79,4 +79,7 @@ Step 2 picks (owner 2026-12-17): 1A, 2A, 3 no dash plate, 4 rear.
 - Finding for stop 1: the opening rail key in `vivoSecciones.ts` is at z 1.88, above the headliner (1.77), so the page's
   first view shows the roof lining across the top. Stop 1 here is at z 1.72, under it.
 
-Still open: stop 4 rear A or B, a rear plate object, and the portrait strip.
+Step 2 closed (owner 2026-12-17): stop 4 is B, the passenger-side three-quarter. Add a rear plate object on the bumper's flat
+centre panel; tapping it opens WhatsApp to book (today booking lives only in the page's Contratar button).
+
+Still open: the portrait strip.
