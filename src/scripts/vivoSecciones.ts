@@ -1,15 +1,8 @@
-// /vivo-secciones: the live scene. The truck is held at the origin and the world (one road period, cloned and wrapped) moves
-// under it, as the Cycles run does (blender/ruta.py), so the camera rides along for free. Cars pass in both carriageways,
-// the screen truck plays a video, the band idles (clips baked from the Tripo v5 rigs). Native scroll drives the camera rail.
-// Query: ?respaldo forces the no-WebGL fallback. ?f=0 freezes world phase, band pose and video at 0 (for the side-by-side), ?parada=N starts at stop N (0-5),
-// ?toma=N (0-3) at stop 4's member shot N.
-// Stop 4 (owner 19:11) is four shots, one per member (vivo.json banda: manager, Héctor, Alejandro, Diego): the main nav enters
-// on the first, a second row of four buttons shows while it is the stop.
-// Load order (2026-11-18, "make it swift"): poster at once -> truck + world (first frame) -> cast -> cars and signs -> video.
-// Static meshes are merged per rigid parent at load (scripts/vivo-optimizar.mjs already dropped the heavy parts).
+// The live scene at /escena: the truck sways in place while the road wraps under it.
+// The console cut opens the rail. The cast and the next sightline stream after the first frame.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Object3D, Vector3, Color, FogExp2, AgXToneMapping, SRGBColorSpace,
-  AnimationMixer, LoopPingPong, CatmullRomCurve3, VideoTexture, MeshStandardMaterial, MeshBasicMaterial, SpotLight, PointLight, HemisphereLight,
+  AnimationMixer, LoopPingPong, CatmullRomCurve3, MeshStandardMaterial, MeshBasicMaterial, SpotLight, PointLight, HemisphereLight,
   PMREMGenerator, Box3, Matrix4, BufferGeometry, BufferAttribute, InstancedMesh, DataTexture, type Material, type Texture, type SkinnedMesh,
   TextureLoader, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, AdditiveBlending, Frustum,
   type InterleavedBufferAttribute,
@@ -19,13 +12,12 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
+import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
 
 interface Datos {
-  camaras: Parada[]; banda: Parada[]; camion: { min: V3; max: V3 }; cabina: { min: V3; max: V3 }; parabrisas: number
-  periodo: number; velocidad: number; postes: V3[]; pantalla: V3[]; carriles: { mismo: number[]; contrario: number[] }
-  faros: { pos: V3; mira: V3 }[]; ruedas: string[]
-  // the 6x6's values are the defaults; the 2026-11-20 G63 sets them (wheel radius, cab lamp heights, the cab occlusion box)
-  radio?: number; domoZ?: number; lamparasZ?: number; oclusion?: { min: V3; max: V3 }
+  periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
+  faros: { pos: V3; mira: V3 }[]
+  domoZ?: number; lamparasZ?: number; oclusion?: { min: V3; max: V3 }
 }
 
 const b2t = ([x, y, z]: V3) => new Vector3(x, z, -y) // Blender (Z up, +Y forward) -> three.js (Y up, -Z forward)
@@ -38,13 +30,12 @@ const TELEFONO = matchMedia('(pointer: coarse)').matches || innerWidth < 700
 export async function arrancar() {
   const canvas = document.getElementById('lienzo') as HTMLCanvasElement
   const botones = [...document.querySelectorAll<HTMLButtonElement>('#escenas button')]
-  const navBanda = document.getElementById('nav-banda')!
   const gl2 = document.createElement('canvas').getContext('webgl2')
   if (reducido || !gl2 || q.has('respaldo')) return respaldo() // ?respaldo: the no-WebGL path on purpose (revisar under SwiftShader)
 
   const t0 = performance.now()
   // the downloads start before the context and the environment map are built (~0.5 s of main thread at 390): the files travel
-  // meanwhile, and the Draco decoder (a wasm the loader would fetch only once escena.glb is whole) arrives with them
+  // meanwhile, and the Draco decoder (a wasm the loader would fetch only once the first GLB is whole) arrives with them
   const draco = new DRACOLoader().setDecoderPath('/vivo/draco/')
   draco.preload()
   const loader = new GLTFLoader().setDRACOLoader(draco)
@@ -52,7 +43,7 @@ export async function arrancar() {
   const tex = new TextureLoader()
   const textura = (u: string) => tex.loadAsync(u).then((t) => { t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t })
   const descargas = Promise.all([
-    fetch('/vivo/vivo.json').then((r) => r.json() as Promise<Datos>), cargar('/vivo/escena.glb'),
+    fetch('/vivo/vivo.json').then((r) => r.json() as Promise<Datos>), cargar('/vivo/parada-cabina.glb'), cargar('/vivo/parada-brazos.glb'),
     ...['suelo', 'ancho', 'faros', 'arboles_der', 'arboles_izq'].map((n) => textura(`/vivo/${n}.webp`)),
   ])
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: FIJO })
@@ -69,26 +60,11 @@ export async function arrancar() {
   scene.environmentIntensity = 0.12
   const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
 
-  const [d, escena, ...horno] = await descargas
+  const [d, cabina, brazos, ...horno] = await descargas
 
-  // ---- truck, dressing, screen truck (escena.glb): held still, the truck sways
-  const raiz = escena.scene
+  const raiz = cabina.scene
   scene.add(raiz)
   const camion = raiz.getObjectByName('camion')!
-  const pantalla = raiz.getObjectByName('pantalla_camion')!
-  raiz.updateMatrixWorld(true)
-  // the wheels and the roof rack with its load arrive after the first frame (camion_extras.glb, resto()); the wheels spin about
-  // the hub: a separated wheel keeps the truck's origin, so each one hangs from a pivot at its own centre
-  const ruedas: Object3D[] = []
-  const pivote = (r: Object3D) => {
-    const piv = new Object3D()
-    r.parent!.add(piv)
-    piv.position.copy(r.parent!.worldToLocal(new Box3().setFromObject(r).getCenter(new Vector3())))
-    piv.updateMatrixWorld()
-    piv.attach(r)
-    return piv
-  }
-  const pantallaBase = pantalla.position.clone()
   vidrios(raiz)
 
   // live lights that travel with the truck: two headlamps, the cab dome (vivo.json gives world positions)
@@ -128,24 +104,7 @@ export async function arrancar() {
   const postes = posPostes.slice(0, 2).map(() => new PointLight(0xffc98a, 40, 26, 2))
   postes.forEach((p) => scene.add(p))
 
-  // ---- the screen: a video texture, its source set once the rest has loaded
-  const video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' })
-  const vt = new VideoTexture(video)
-  vt.colorSpace = SRGBColorSpace
-  // ?sinpantalla: a flat dark panel instead of the video (screenshots never show the band footage on the screen)
-  const SIN = q.has('sinpantalla')
-  let pantallas = 0
-  raiz.traverse((o) => {
-    const m = (o as Mesh).material as MeshStandardMaterial | undefined
-    if (m && /^u_led_\d|pantalla_lateral|led_lado/i.test(m.name)) {
-      (o as Mesh).material = SIN ? new MeshBasicMaterial({ color: 0x1a1d24 }) : new MeshBasicMaterial({ map: vt, toneMapped: false, color: new Color(0.85, 0.85, 0.85) })
-      o.userData.solo = true
-      pantallas++
-    }
-  })
-
-  // merge the static meshes under each rigid parent (wheels spin, the screen truck moves, the truck sways)
-  const rigidos = new Set<Object3D>([raiz, camion, pantalla, ...ruedas, vias])
+  const rigidos = new Set<Object3D>([raiz, camion, vias])
   // cab light pass: three has no occlusion, so the room environment and the hemisphere fill the cab as if it had no roof (the
   // beige cab at stop 1, L* 20 against Cycles' 7.8). The truck comes as whole-truck meshes per material and the seats arrive
   // with the cast, so the occlusion is per fragment (ocluirCabina): inside the cab box the diffuse colour is scaled down. The
@@ -153,11 +112,10 @@ export async function arrancar() {
   const tablero = new PointLight(new Color(0.55, 0.75, 1), TABLERO, 1.4, 2)
   tablero.position.copy(local([1.72, 1.0, 1.5]))
   camion.add(tablero)
-  // the windshield fringe (velvet band, gold strands, PURA MT; props_placement.flecos) hangs across the manager's eyes at stop 4,
-  // where the approved Cycles build has none (owner 20:20): its own merged group under the truck, hidden only there
+  // The windshield fringe keeps its own merged group under the truck.
   const flecos = new Group()
   camion.add(flecos)
-  const flecoMats = /^pp_(terciopelo|fleco|oro_luz_1\.5|franja|franja_letra)$/ // the banner across the header goes with the fringe (2026-11-20: at stop 4 it streaked across the manager's shot)
+  const flecoMats = /^pp_(terciopelo|fleco|oro_luz_1\.5|franja|franja_letra)$/
   const flecoPartes: Mesh[] = []
   camion.updateMatrixWorld(true)
   raiz.traverse((o) => { if (flecoMats.test(((o as Mesh).material as Material | undefined)?.name ?? '')) flecoPartes.push(o as Mesh) })
@@ -168,30 +126,16 @@ export async function arrancar() {
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
 
-  // Scroll anchors define the rail. The first six keys are Blender transicion.py CAMINO.
-  const keys: { t: number; pos: V3; mira: V3; lens: number }[] = [
-    { t: 0, pos: [1.72, -0.75, 1.88], mira: [1.72, 6, 1.45], lens: 20 },
-    { t: 40 / 191, pos: [1.72, .45, 1.8], mira: [1.72, 8, 1.55], lens: 18 },
-    { t: 72 / 191, pos: [1.72, 1.55, 1.95], mira: [1.72, 9, 1.3], lens: 20 },
-    { t: 100 / 191, pos: [1.72, 2.3, 3], mira: [1.72, 7, 1], lens: 22 },
-    { t: 140 / 191, pos: [1.42, -1.2, 5.2], mira: [1.72, -.3, 1.2], lens: 24 },
-    { t: 1, pos: [.92, -6.8, 3.6], mira: [1.72, -.6, 1.35], lens: 28 },
-    { t: 2, pos: [.22, -1.9, 2], mira: [-1.02, 2.4, 2], lens: 24 },
-    { t: 2.5, pos: [1.72, -5, 2.6], mira: [1.72, 0, 1.4], lens: 24 },
-    { t: 3, pos: [8, 0, 2.2], mira: [1.72, 0, 1.4], lens: 24 },
-    { t: 3.5, pos: [1.72, 0, 6], mira: [1.72, 0, 1.2], lens: 24 },
-    { t: 3.75, pos: [-4.5, 0, 2.5], mira: [1.72, 0, 1.4], lens: 24 },
-    { t: 4, pos: [1.42, 1.6, 2.25], mira: [1.72, 10.94, 1.25], lens: 30 },
-    { t: 4.5, pos: [1.72, 7, 4], mira: [1.72, 3, 1.2], lens: 30 },
-    { t: 5, pos: [3.12, 9.44, .95], mira: [1.8, 2, .85], lens: 32 },
-  ]
+  // Match the four owner-picked compositions. The two in-cab views share the opening cut.
+  const keys = [
+    stills['19-stop1-consola-v'], stills['19-stop2-techo-v'],
+    stills['19-stop3-fechas-v'], stills['19-stop4-trasera-b-v'],
+  ] as Parada[]
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
-  let actual = 0, sub = 0, progreso = 0
+  let actual = 0, progreso = 0
   const mira = new Vector3()
   let lens = keys[0].lens
-  const pantallaEn = (i: number) => b2t(d.pantalla[i]).add(pantallaBase)
   const ir = (i: number) => { location.hash = sections[i].id }
-  navBanda.hidden = true
   function avance() {
     const y = scrollY
     for (let i = 0; i < sections.length - 1; i++) {
@@ -200,28 +144,52 @@ export async function arrancar() {
     }
     return sections.length - 1
   }
-  progreso = avance()
+
   const curvas = keys.slice(0, -1).map((a, i) => {
     const puntos = [keys[Math.max(0, i - 1)], a, keys[i + 1], keys[Math.min(keys.length - 1, i + 2)]]
     return { pos: new CatmullRomCurve3(puntos.map(k => b2t(k.pos))), mira: new CatmullRomCurve3(puntos.map(k => b2t(k.mira))) }
   })
   function riel(p: number) {
-    let i = 0
-    while (i < keys.length - 2 && p > keys[i + 1].t) i++
-    const a = keys[i], b = keys[i + 1], u = Math.max(0, Math.min(1, (p - a.t) / (b.t - a.t)))
+    const i = Math.min(keys.length - 2, Math.floor(p)), u = p - i
+    const a = keys[i], b = keys[i + 1]
     cam.position.copy(curvas[i].pos.getPoint((1 + u) / 3))
     mira.copy(curvas[i].mira.getPoint((1 + u) / 3))
     lens = a.lens + (b.lens - a.lens) * u
-    const tramo = Math.min(4, Math.floor(p)), f = p - tramo
-    pantalla.position.copy(pantallaEn(tramo).lerp(pantallaEn(tramo + 1), f))
-    const nuevo = Math.min(5, Math.round(p))
-    if (nuevo !== actual) actual = nuevo
+    actual = Math.round(p)
     botones.forEach((button, k) => button.setAttribute('aria-current', String(k === actual)))
   }
   riel(progreso)
 
-  // ---- streamed parts, filled in after the first frame
+  // Prepare each cut once, and attach it only after compiling its materials.
   const mezclas: AnimationMixer[] = []
+  const listo = (o: Object3D) => renderer.compileAsync(o, cam, scene)
+  const montarReparto = (g: GLTF) => {
+    const grupo = g.scene.getObjectByName('camion')!
+    vidrios(grupo)
+    ocluirCabina(grupo)
+    const animaciones = g.animations.map((c) => {
+      const mz = new AnimationMixer(grupo.getObjectByName(`${c.name}_v5_rig`)!)
+      const a = mz.clipAction(c)
+      if (/diego/i.test(c.name)) a.setLoop(LoopPingPong, Infinity)
+      a.play()
+      return mz
+    })
+    return { grupo, animaciones }
+  }
+  const inicial = montarReparto(brazos)
+  camion.add(inicial.grupo)
+  mezclas.push(...inicial.animaciones)
+  const filaRotulo = [0, 1, 4, 5]
+  const cortes = [cargarExterior, cargarCamino]
+  let alcance = 0, preparando = false
+  function prepararSiguiente() {
+    if (alcance >= cortes.length || preparando) return
+    preparando = true
+    cortes[alcance]().catch((e) => console.error('[vivo] corte', alcance + 2, e)).finally(() => {
+      alcance++
+      preparando = false
+    })
+  }
   const autos: { x: number; z: number; v: number; vQuiere: number; mismo: boolean; modelo: number; hueco: number }[] = []
   const flotas: InstancedMesh[][] = [] // per car model, one InstancedMesh per merged material
   const M = new Matrix4(), GIRO = new Matrix4().makeRotationY(Math.PI)
@@ -233,13 +201,12 @@ export async function arrancar() {
   const frustum = new Frustum(), cajaR = new Box3(), PV = new Matrix4()
 
   // ---- loop
-  const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, video: false, cargado: false,
+  const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, cargado: false,
     fases: {} as Record<string, number>, dpr, telefono: TELEFONO, sondeo: '',
-    clips: [] as string[], get ruedas() { return ruedas.length }, pantallas, autos: 0, el: video, escena: scene, lamparas, cam, mira, // cam/mira: checks frame views that are not stops
-
-    estado: () => ({ progreso, objetivo: avance(), actual, cam: cam.position.toArray(), z: autos.map((a) => a.z), rueda: ruedas[0]?.rotation.x ?? 0, vias: vias.position.z, letrero: letreroVisto, sub, lamparas: lamparas.map((l) => l.intensity) }) }
+    clips: brazos.animations.map((c) => c.name), autos: 0, escena: scene, lamparas, cam, mira,
+    estado: () => ({ progreso, objetivo: avance(), actual, alcance, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
-  let antes = performance.now(), tiempo = 0, primero = true
+  let antes = performance.now(), tiempo = 0, primero = true, repartoPedido = false
   function ajustar() {
     const w = innerWidth, h = innerHeight
     renderer.setSize(w, h, false)
@@ -256,10 +223,9 @@ export async function arrancar() {
     antes = ahora
     const vivo = !FIJO && !reducido
     if (vivo) tiempo += dt
-    // world and wheels
+    // world and cast
     const z = (tiempo * d.velocidad) % d.periodo
     vias.position.z = z
-    for (const r of ruedas) r.rotation.x -= vivo ? (dt * d.velocidad) / (d.radio ?? 0.45) : 0
     if (vivo) {
       camion.rotation.z = 0.004 * Math.sin(tiempo * 1.9) + 0.002 * Math.sin(tiempo * 4.3)
       camion.rotation.x = 0.0025 * Math.sin(tiempo * 1.3 + 1)
@@ -275,11 +241,6 @@ export async function arrancar() {
     ;[a0, a1].forEach((k, i) => { if (k >= 0 && postes[i]) postes[i].position.copy(posPostes[k]).setZ(posPostes[k].z + z) })
     // traffic
     for (const a of autos) {
-      if (a.mismo) { // keep 18 m behind the screen truck when it is in the same lane
-        const dz = a.z - pantalla.position.z
-        const misma = Math.abs(pantalla.position.x - a.x) < 2.2
-        a.v = misma && dz > 0 && dz < 18 + 6 ? 0 : a.vQuiere
-      }
       if (vivo) a.z -= a.v * dt
       if (a.mismo ? a.z < -420 : a.z > 140) reciclar(a, false)
       M.makeTranslation(a.x, 0, a.z)
@@ -288,11 +249,10 @@ export async function arrancar() {
     }
     for (const f of flotas) for (const im of f) im.instanceMatrix.needsUpdate = true
     // Native scrolling drives the rail; damping is frame-rate independent.
-    progreso += (avance() - progreso) * (1 - Math.exp(-dt * 7))
+    const tope = alcance === cortes.length ? keys.length - 1 : alcance
+    progreso += (Math.min(avance(), tope) - progreso) * (1 - Math.exp(-dt * 7))
     riel(progreso)
-    flecos.visible = actual !== 3
-    // stop 4's cab lamps fade in and out with the move (0.6 s)
-    const ganA = actual === 3 ? 1 : 0
+    const ganA = actual === 0 || actual === 2 ? 1 : 0
     if (lamparasGan !== ganA) {
       lamparasGan = FIJO || reducido ? ganA : ganA > lamparasGan ? Math.min(ganA, lamparasGan + dt / 0.6) : Math.max(ganA, lamparasGan - dt / 0.6)
       for (const l of lamparas) l.intensity = l.userData.base * lamparasGan
@@ -306,7 +266,7 @@ export async function arrancar() {
       frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
       if (!cajasRotulo.some((b) => frustum.intersectsBox(cajaR.copy(b).translate(vias.position)))) {
         letreroVisto = actual
-        texRotulo.offset.y = 1 - (actual + 1) * FILA
+        texRotulo.offset.y = 1 - (filaRotulo[actual] + 1) * FILA
       }
     }
     const r0 = performance.now()
@@ -330,7 +290,12 @@ export async function arrancar() {
       canvas.classList.add('listo')
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
-      resto().catch((e) => console.error('[vivo] streamed parts', e))
+    } else {
+      if (actual === alcance) prepararSiguiente()
+      if (!repartoPedido) {
+        repartoPedido = true
+        cargarReparto().catch((e) => console.error('[vivo] reparto', e))
+      }
     }
     requestAnimationFrame(cuadro)
   }
@@ -338,48 +303,32 @@ export async function arrancar() {
   await renderer.compileAsync(scene, cam)
   requestAnimationFrame(cuadro)
 
-  // ---- after the first frame: cast, then cars and signs, then the video. Each part compiles its shaders before it shows.
-  async function resto() {
-    const listo = async (o: Object3D) => { await renderer.compileAsync(o, cam, scene) }
+  async function cargarReparto() {
     const reparto = await cargar('/vivo/reparto.glb')
-    vidrios(reparto.scene)
-    ocluirCabina(reparto.scene) // the seats and the cast arrive here, after the first frame
-    for (const c of reparto.animations) { // one mixer per rig: the four rigs share bone names
-      const rig = reparto.scene.getObjectByName(`${c.name}_v5_rig`)
-      if (!rig) continue
-      const mz = new AnimationMixer(rig)
-      const a = mz.clipAction(c)
-      if (/diego/i.test(c.name)) a.setLoop(LoopPingPong, Infinity) // his sip clip seams 87 cm at f240 (exportar.log)
-      a.play()
-      mezclas.push(mz)
-    }
-    const enCamion = reparto.scene.getObjectByName('camion') // the rigs riding the truck hang from an empty of that name
+    const { grupo, animaciones } = montarReparto(reparto)
     await listo(reparto.scene)
-    if (enCamion) for (const h of [...enCamion.children]) camion.add(h)
-    for (const h of [...reparto.scene.children]) if (h !== enCamion) raiz.add(h)
+    inicial.grupo.removeFromParent()
+    camion.add(grupo)
+    mezclas.splice(0, mezclas.length, ...animaciones)
     medida.clips = reparto.animations.map((c) => c.name)
     medida.fases.reparto = performance.now()
+    medida.cargado = true
+  }
 
-    // the wheels and the roof rack, load and net: neither is on screen at stop 1 (0.68 MB off the first frame, TTFF cap 4 s). Same
-    // `camion` empty as reparto.glb. The rack group merges like the fringe; each wheel merges under its own pivot.
-    const extras = await cargar('/vivo/camion_extras.glb')
-    const xCamion = extras.scene.getObjectByName('camion')
-    if (xCamion) {
-      extras.scene.updateMatrixWorld(true)
-      const techo = new Group()
-      const nuevas: Object3D[] = []
-      for (const h of [...xCamion.children]) { if (/^rueda\d/i.test(h.name)) nuevas.push(h); else techo.add(h) }
-      xCamion.add(techo)
-      const pivs = nuevas.map(pivote)
-      rigidos.add(techo)
-      pivs.forEach((p) => rigidos.add(p))
-      for (const g of [techo, ...pivs]) fusionar(g, (o) => rigidos.has(o))
-      await listo(extras.scene) // built apart from the truck, shown only once its shaders are compiled
-      for (const h of [...xCamion.children]) camion.add(h)
-      ruedas.push(...pivs)
+  async function cargarExterior() {
+    const exterior = await Promise.all(['carroceria', 'carga'].map((n) => cargar(`/vivo/parada-${n}.glb`)))
+    for (const g of exterior) {
+      const parte = g.scene.getObjectByName('camion')!
+      vidrios(parte)
+      fusionar(parte, () => false)
+      ocluirCabina(parte)
+      await listo(g.scene)
     }
-    medida.fases.extras = performance.now()
+    for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
+    medida.fases.exterior = performance.now()
+  }
 
+  async function cargarCamino() {
     const [coches, portico, arco, atlas] = await Promise.all([
       Promise.all(['basic', 'high', 'short', 'taxi'].map((m) => cargar(`/vivo/coche_${m}.glb`))),
       cargar('/vivo/portico_b.glb'), cargar('/vivo/arco_c.glb'), textura('/vivo/letreros.png'),
@@ -418,7 +367,7 @@ export async function arrancar() {
     for (const g of rotulos) { g.computeBoundingBox(); cajasRotulo.push(g.boundingBox!) }
     const rotulo = new Mesh(mergeGeometries(rotulos)!, mRotulo)
     rotulo.renderOrder = 1
-    atlas.offset.y = 1 - (letreroVisto + 1) * FILA
+    atlas.offset.y = 1 - (filaRotulo[letreroVisto] + 1) * FILA
     carteles.add(rotulo)
     texRotulo = atlas
     // traffic: one InstancedMesh per car model and merged material; the tint goes in the instance colour
@@ -453,11 +402,6 @@ export async function arrancar() {
     medida.autos = autos.length
     medida.fases.coches = performance.now()
 
-    video.src = '/vivo/pantalla.mp4'
-    if (SIN) { /* no video */ } else if (!FIJO && !reducido) await video.play().then(() => (medida.video = true)).catch(() => {})
-    else video.load()
-    medida.fases.video = performance.now()
-    medida.cargado = true
   }
 
   const azar = (i: number) => (Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1

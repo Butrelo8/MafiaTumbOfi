@@ -58,7 +58,7 @@ async function medir() {
         completar(anterior, Number(e.redirectResponse.encodedDataLength ?? bytesRegistrados(anterior)), e.timestamp)
         activas.delete(e.requestId)
       }
-      const solicitud = { id: ++secuencia, requestId: e.requestId, url: e.request.url, method: e.request.method, status: null, partes: [] }
+      const solicitud = { id: ++secuencia, requestId: e.requestId, url: e.request.url, method: e.request.method, inicio: e.timestamp, status: null, partes: [] }
       solicitudes.push(solicitud)
       activas.set(e.requestId, solicitud)
     })
@@ -117,7 +117,6 @@ async function medir() {
       }
     }
     await calma()
-    const resultado = separarSolicitudes(solicitudes, corte)
     const gestosMedidos = []
     for (let i = 1; i <= +gestos; i++) {
       const inicio = solicitudes.length
@@ -126,11 +125,13 @@ async function medir() {
       gestosMedidos.push({ numero: i, bytes: separarSolicitudes(solicitudes.slice(inicio), Infinity).entrada })
     }
 
+    const resultado = separarSolicitudes(solicitudes, corte)
     const entradaPasa = resultado.entrada <= LIMITE_ENTRADA
     console.log(`entry_bytes=${resultado.entrada} after_bytes=${resultado.despues} limit=${LIMITE_ENTRADA} ${entradaPasa ? 'pass' : 'fail'}`)
-    console.log('bytes_total  entry_bytes  after_bytes  request')
+    console.log('bytes_total  entry_bytes  after_bytes  start_ms_from_first_frame  request')
     for (const s of resultado.filas) {
-      console.log(`${String(s.total).padStart(11)} ${String(s.entrada).padStart(12)} ${String(s.despues).padStart(12)}  ${s.method} ${s.url}`)
+      const inicio = Math.round((s.inicio - corte) * 1000)
+      console.log(`${String(s.total).padStart(11)} ${String(s.entrada).padStart(12)} ${String(s.despues).padStart(12)} ${String(inicio).padStart(26)}  ${s.method} ${s.url}`)
     }
     let falla = !entradaPasa
     for (const { numero, bytes } of gestosMedidos) {
