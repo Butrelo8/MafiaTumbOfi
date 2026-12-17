@@ -1,12 +1,12 @@
 ---
 title: Scene 2 Caja, our own social stickers that peel
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: [05]
-closed_as:
-gist:
+closed_as: dropped
+gist: superseded by ticket 19's four-stop redesign
 ---
 
 ## Question
@@ -30,3 +30,7 @@ Respect the page-first rule.
 ```sh
 bun test && bun run build
 ```
+
+## Resolution
+
+superseded by ticket 19's four-stop redesign
