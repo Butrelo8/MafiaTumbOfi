@@ -19,6 +19,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
+import { roadside, roadsidePeriod } from './vivoRoadside'
 
 interface Datos {
   camaras: Parada[]; banda: Parada[]; camion: { min: V3; max: V3 }; cabina: { min: V3; max: V3 }; parabrisas: number
@@ -118,6 +119,7 @@ export async function arrancar() {
   // ---- the world: road3 as built, moved under the truck and wrapped every period as ruta.py does
   const vias = new Group()
   scene.add(vias)
+  let verge: Group | undefined
   vias.add(mundoHorneado(horno))
   scene.add(charcoFaros(horno[2]))
   // pole sweep on the truck: a real light only at the two poles nearest the cab, following the world
@@ -259,6 +261,7 @@ export async function arrancar() {
     // world and wheels
     const z = (tiempo * d.velocidad) % d.periodo
     vias.position.z = z
+    if (verge) verge.position.z = (tiempo * d.velocidad) % roadsidePeriod
     for (const r of ruedas) r.rotation.x -= vivo ? (dt * d.velocidad) / (d.radio ?? 0.45) : 0
     if (vivo) {
       camion.rotation.z = 0.004 * Math.sin(tiempo * 1.9) + 0.002 * Math.sin(tiempo * 4.3)
@@ -330,6 +333,8 @@ export async function arrancar() {
       canvas.classList.add('listo')
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
+      verge = roadside()
+      scene.add(verge)
       resto().catch((e) => console.error('[vivo] streamed parts', e))
     }
     requestAnimationFrame(cuadro)

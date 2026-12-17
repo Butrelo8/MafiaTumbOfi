@@ -1,0 +1,51 @@
+// A four-road-period verge: its phase wraps independently of the 192 m baked road.
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SRGBColorSpace, TextureLoader } from 'three'
+
+const PERIODO = 768
+
+// The quads face across the road; y in the drawing is height, z runs along the road.
+function panel(rects: number[][]) {
+  const positions: number[] = [], indices: number[] = []
+  for (const [z0, z1, y0, y1] of rects) {
+    const n = positions.length / 3
+    positions.push(0, y0, z0, 0, y0, z1, 0, y1, z1, 0, y1, z0)
+    indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
+  }
+  return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex(indices)
+}
+
+export function roadside() {
+  const group = new Group(), matrix = new Matrix4()
+  const make = (rects: number[][], color: number, points: [number, number][]) => {
+    const mesh = new InstancedMesh(panel(rects), new MeshBasicMaterial({ color, side: DoubleSide }), points.length)
+    points.forEach(([x, y], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, -y)))
+    mesh.instanceMatrix.needsUpdate = true
+    group.add(mesh)
+  }
+  const posts: [number, number][] = [], fences: [number, number][] = []
+  // Cover both ends of the 768 m wrap, including the full visible distance at either phase.
+  for (let k = -1; k <= 2; k++) for (let i = 0; i < 64; i++) for (const side of [-1, 1]) {
+    const y = k * PERIODO + i * 12
+    if ((i + (side > 0 ? 3 : 0)) % 17 !== 0) posts.push([side > 0 ? 5.8 : -5.5, y])
+    if ((i + (side > 0 ? 7 : 2)) % 13 > 1) fences.push([side > 0 ? 12 : -13, y])
+  }
+  make([[-.09, .09, 0, 1.05]], 0xaaa69a, posts)
+  make([[-.095, .095, .72, .88]], 0xe8c487, posts)
+  make([[-.06, .06, 0, 1.25], [-6, 6, .4, .45], [-6, 6, .95, 1]], 0x665c4b, fences)
+
+  // One pre-painted, transparent strip: the shop is always beyond the fence, in front of the treeline.
+  new TextureLoader().load('/vivo/llantera.webp', (map) => {
+    map.colorSpace = SRGBColorSpace
+    const material = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
+    const geo = panel([[-22, 22, 0, 11]])
+    geo.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2))
+    for (let k = -1; k <= 2; k++) {
+      const shop = new Mesh(geo, material)
+      shop.position.set(39, 0, -(100 + k * PERIODO))
+      group.add(shop)
+    }
+  })
+  return group
+}
+
+export const roadsidePeriod = PERIODO
