@@ -1,12 +1,12 @@
 ---
 title: Scenes 3 and 5, the screen truck's videos and tour dates
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: dropped
+gist: screen truck stop dropped by owner; dates move to stop 3 (ticket 19)
 ---
 
 ## Question
@@ -33,3 +33,7 @@ Respect the page-first rule: the thumbnails and the dates file load after first 
 ```sh
 bun test && bun run build
 ```
+
+## Resolution
+
+screen truck stop dropped by owner; dates move to stop 3 (ticket 19)
