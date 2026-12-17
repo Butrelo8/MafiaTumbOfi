@@ -52,3 +52,26 @@ waterfall and that no screen video, opening video, legacy scene GLB or full rack
 On a phone, scroll immediately and check that the camera holds until the roof cut is ready. Check the Stop 1
 portrait and landscape framing before and after the cast swap, the roof sticker and donut in Stop 2, and the
 windshield and rear B views. Mobile transfer, decode/frame times, transition clipping and screenshots are unverified.
+
+### Integration check (2026-12-17, branch `cc/incognitodrone`, merged with 26 and 15)
+
+Measured on `wrangler dev` serving the built `/escena/`, Chromium on SwiftShader, 390x844 phone profile, 9 Mbps / 40 ms
+(`scripts/medir-peso.mjs`; full table `assets/merge-check/medir-peso-390.txt`). Before today the entry was 2,901,241.
+
+```
+entry_bytes=1691387  after_bytes=5962080  limit=3000000  pass   (first scroll gesture: 841975 of 1048576, pass)
+before the first frame: parada-cabina.glb 565111, parada-brazos.glb 730079, draco decoder+wrapper 75866,
+                        vivoSecciones.js 171109, road webps (arboles x2, suelo, ancho, faros) ~ 98 k, fonts 28886
+at the first frame (+12 ms): reparto.glb 3473576 (full cast), parada-carroceria.glb 902671, parada-carga.glb 726375, llantera.webp 17483
+on the first scroll (stop 2 reached): coche_*.glb x4, portico_b.glb, arco_c.glb, letreros.png (842 k)
+never requested: escena.glb, camion_extras.glb, mundo.glb, any .mp4
+```
+
+Order matches the done-check: cab, arms and road before the marker; cast, exterior and roof cargo stream while Stop 1 is
+visible; traffic and signs only on approach to Stop 2. Screenshots (`assets/merge-check/`): `{390,1440}-1-parada1-antes.jpg`
+(arms only), `-2-parada1-despues.jpg` (full cast), `-3-parada2-techo.jpg`, `-4-parada3-marcha-N.jpg`. No console errors at
+either size. In SwiftShader the exterior cut was in 74 s (390) / 100 s (1440) after navigation and the traffic cut 220 s /
+294 s, because software GL compiles the 1 M-triangle scene slowly; that says nothing about a phone's decode time.
+
+Not verified: real-phone decode and hold time (the rail waits at Stop 2 until the traffic cut is in, 842 kB is about 0.75 s
+on this link), Stop 1 framing (owner visual check), Safari/HEVC. Ticket stays open for the owner's Stop 1 check.

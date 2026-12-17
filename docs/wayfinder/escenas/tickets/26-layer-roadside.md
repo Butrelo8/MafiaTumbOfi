@@ -30,3 +30,26 @@ Implemented a separate 768 m moving verge: opaque instanced reflector posts and 
 The shop WebP is 17,300 bytes on disk; streamed desktop and phone bytes, compressed script overhead, frame rate and visual results have not been measured. The mothership should run `medir-peso` on desktop and phone and compare against the baseline, then capture the four ticket 19 cameras in both crops and inspect motion through a full 768 m wrap: the posts must pass quickly, gaps must change across 192 m periods without a wrap seam, and the shop must read as distant. Owner visual approval remains open.
 
 `bun test` passed (154 tests) in the main checkout and this worktree; the worktree `bun run build` passed with the main checkout's dependencies linked into it. The main checkout build could not write `.astro/content.d.ts` because that checkout is read-only in the sandbox. No browser, screenshots or network-byte measurements were run here.
+
+### Integration check (2026-12-17, branch `cc/incognitodrone`, merged after 22)
+
+Merge note: in `vivoSecciones.ts` the verge is created at the first frame and its phase is set next to the road's; the old
+wheel-spin line from the pre-22 loop no longer exists on the live route.
+
+```
+streamed bytes added: llantera.webp 17483 (phone, measured: after the first frame, start +0 ms)
+                      vivoRoadside.ts 1294 B minified / 812 B gzip inside vivoSecciones.js (desktop and phone ship the same file)
+desktop: same asset, same 17483 B (not separately measured; the page has no desktop-only roadside asset)
+verge-only render, phase 100 vs 868 (768 m apart): 390 -> 0 of 329160 px differ, 1440 -> 29 of 1296000 px differ (threshold 8/255)
+verge-only render, phase 100 vs 292 (192 m apart):  390 -> 152 px differ, 1440 -> 2104 px differ (gaps are staggered across the old period)
+```
+
+Screenshots (`assets/merge-check/`): `{390,1440}-8-carretera-marcha-0..5.jpg` (Stop 3 camera, truck hidden, six frames of
+natural driving: posts pass), `-9-llantera-lejos.jpg` / `-9-llantera-cerca.jpg` (shop forced to 70 m / 20 m ahead; at 390
+the shop is outside the portrait frustum, only posts and fence show), `-10-verge-fase{100,868,292}.png`. Script
+`assets/merge-check/carretera.mjs`, diff `costura.py`. The seam test forces the verge phase; it proves the 768 m wrap
+repeats exactly, not how it feels in motion.
+
+Reading the frames: the shop reads as a flat painted strip in the fog on the right, in front of the treeline, with the
+fence in front of it; the posts are thin, pale and unlit (MeshBasicMaterial), one near post at the right edge looks bright
+against the night. Whether that is "quick, distant, right" is the owner's call. Ticket stays open.

@@ -48,3 +48,29 @@ must be integrated before checking the plate. The mothership should capture 1440
 verify plate legibility, tail-light pulses, pointer/touch activation, sound on/off and the `/wa` plus `wa_click` requests;
 run `scripts/medir-peso.mjs` on the integrated phone entry and verify it stays at or below 3,000,000 bytes. Browser and
 network interaction were not tested in this worktree. Ticket remains open until these checks pass.
+
+### Integration check (2026-12-17, branch `cc/incognitodrone`, merged after 22 and 26)
+
+The rail on this branch reaches the stop 4 B camera (`19-stop4-trasera-b`), so no debug camera was needed. Two fixes were
+needed to pass the checks:
+- The tail-light material (`web_luz_calavera`) lives in `parada-carroceria.glb`, which streams after the first frame, so
+  `placaWhatsApp()` found no lights at start-up and the hover flash did nothing. It now looks the material up on the first
+  flash, and `cargarExterior()` marks it `userData.solo` before the static merge (otherwise the merge folds it into the
+  body's shared emissive material and a flash would drive the whole body).
+- "CONTRATAR" at 78 px bold overflowed the plate's frame (C and R cut by the border); the three lines now pass a 440 px
+  `maxWidth` to `fillText`.
+
+```
+tap on the plate (390 touch, 1440 mouse), sound off: popup /wa/5212283538827?text=... , POST /e {"id":"wa_click"} x1, AudioContext created: 0
+same tap, sound on:                                   popup /wa/..., wa_click x1, AudioContext created: 1
+tap beside the plate:                                 no popup, no event
+hover flash (1440, every write to emissiveIntensity logged): 10.8 @653 ms, 3.6 @773, 10.8 @893, 3.6 @1013 = two 120 ms pulses (baseline 3.6)
+horn: synthesized (two oscillators), 0 audio bytes downloaded
+entry_bytes with this branch merged: 1691387 (limit 3000000), see 22
+```
+
+Screenshots: `assets/merge-check/{390,1440}-7-placa-parada4B.jpg`; script `assets/merge-check/placa.mjs`,
+data `placa-{390,1440}.json`. At 1440 the plate reads clearly. At 390 "CONTRATAR" reads (about 13 px high) while "MAFIA
+TUMBADA" and "WHATSAPP" are 6-7 px and do not. The plate's look (cream field, sans lettering) is not the owner-picked
+Veracruz plate of `docs/design/references.md` (placa rows, round 2) and is not traced in `DESIGN.md`: owner decision.
+Ticket stays open for the owner's visual check.
