@@ -62,6 +62,10 @@ for (const a of A.getRoot().listAnimations()) {
   }
 }
 console.log('cast movido', dy, dz, 'nodos', movidos.size)
+// ticket 20 (owner 2026-12-17): the G63's own interior stays; the Tripo seats, console and roof pod of the 6x6 must not come through
+// the swap (they hang under the old `camion`, which is dropped above). Fail the build if any node of theirs is still in.
+const tripo = A.getRoot().listNodes().filter((n) => /^(tripo_asiento|tripo_consola|u_consola_techo)/.test(n.getName()))
+if (tripo.length) throw new Error(`Tripo console or seat still in escena: ${tripo.map((n) => n.getName()).join(', ')}`)
 await A.transform(unpartition()) // the merge adds a second buffer; a GLB takes one
 for (const e of A.getRoot().listExtensionsUsed()) if (/draco/i.test(e.extensionName)) e.dispose() // written plain: vivo-optimizar re-encodes
 await io.write(join(sal, 'escena.glb'), A)
