@@ -1,12 +1,12 @@
 ---
 title: The Cycles apertura clip replaces the grey previz
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: [01]
-closed_as:
-gist:
+closed_as: dropped
+gist: "Owner 2026-12-17: no; the opening scene will be redone."
 ---
 
 ## Question
@@ -27,3 +27,7 @@ before the content paints.
 ```sh
 bun run build
 ```
+
+## Resolution
+
+Owner 2026-12-17: no; the opening scene will be redone.

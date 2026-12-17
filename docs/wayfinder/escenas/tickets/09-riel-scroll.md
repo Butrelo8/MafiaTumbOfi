@@ -41,6 +41,8 @@ The preview now has six native section anchors, skip links and reduced-motion st
 segment uses the v3 control points. The later positions and gantry timing still need visual review against plan v2, and the former
 member-shot controls are not yet restored. Status remains open.
 
+Owner 2026-12-17: the band-member camera buttons are dropped, not restored.
+
 The ticket 01 snap Chromium could not run in this sandbox (snap cannot track the application process). An exploratory run of the
 same script against `/escena/` in Playwright Chromium, on the preceding build and while a capture was running, gave these medians;
 they are not comparable to ticket 01 and do not establish the performance requirement:
