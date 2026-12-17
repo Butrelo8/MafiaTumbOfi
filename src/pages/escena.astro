@@ -2,6 +2,8 @@
 // The live scene preview. The sections share the four camera stops in vivoSecciones.ts.
 import '@fontsource/archivo/400.css'
 import '@fontsource/archivo/600.css'
+import Boton from '../components/Boton.astro'
+import { bandSocialUrls } from '../data/socials'
 const paradas = [
   ['cabina', 'Música', 1], ['caja', 'Redes', 2], ['gira', 'Dónde andamos', 5], ['placa', 'Contratación', 6],
 ] as const
@@ -16,7 +18,7 @@ const paradas = [
   <style>
     :root {
       --bg: oklch(7% 0 0); --text: oklch(95% 0.008 85); --muted: oklch(82% 0.008 85);
-      --gold: oklch(78% 0.15 85); --focus-ring: oklch(78% 0.15 85 / 0.7); --panel: oklch(7% 0 0 / 0.72);
+      --gold: oklch(78% 0.15 85); --ink: #f2eee6; --gold-deep: #8b6c36; --cap: #26221b; --dur-press: 120ms; --dur-state: 250ms; --ease-out: ease-out; --focus-ring: oklch(78% 0.15 85 / 0.7); --panel: oklch(7% 0 0 / 0.72);
     }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 16px/1.5 'Archivo', system-ui, sans-serif; overflow-x: clip; }
     #lienzo, #respaldo { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; object-fit: cover; }
@@ -30,7 +32,10 @@ const paradas = [
     nav button[aria-current='true'] { background: var(--gold); color: oklch(12% 0 0); }
     nav button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
     h1 { position: fixed; z-index: 2; left: 16px; top: 12px; margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
-    #creditos { position: fixed; z-index: 2; right: 16px; top: 12px; margin: 0; max-width: 46ch; font-size: 11px; color: var(--muted); text-align: right; }
+    #acciones { position: fixed; z-index: 3; top: 12px; right: 16px; display: flex; gap: 8px; }
+    #acciones a, #acciones button { min-height: 44px; padding: 0 12px; background: var(--panel); color: var(--text); border: 1px solid var(--gold); }
+    #acciones a:focus-visible, #acciones button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    #creditos { position: fixed; z-index: 2; right: 16px; top: 68px; margin: 0; max-width: 46ch; font-size: 11px; color: var(--muted); text-align: right; }
     #creditos a { color: inherit; }
     main { position: relative; z-index: 2; pointer-events: none; }
     section { min-height: 100dvh; box-sizing: border-box; padding: 4rem 1rem 8rem; }
@@ -51,6 +56,7 @@ const paradas = [
 </head>
 <body>
   <h1>Mafia Tumbada · en vivo</h1>
+  <header id="acciones"><button id="sonido" type="button" aria-pressed="false">Sonido</button><a href={bandSocialUrls.whatsapp} target="_blank" rel="noopener noreferrer">Contratar</a></header>
   <img id="respaldo" src="/prototipo/parada-1.webp" alt="" aria-hidden="true" />
   <canvas id="lienzo" role="img" aria-label="La troca de Mafia Tumbada rodando de noche por la carretera, con la banda adentro"></canvas>
   <main>
@@ -58,6 +64,7 @@ const paradas = [
       <section id={id} tabindex="-1" aria-labelledby={id + '-titulo'}>
         <h2 id={id + '-titulo'}>{label}</h2>
         {id === 'gira' && <p class="fechas">Sin fechas anunciadas</p>}
+        {id === 'placa' && <Boton href={bandSocialUrls.whatsapp} id="placa-whatsapp" target="_blank">Escribir por WhatsApp</Boton>}
         <a href={i < paradas.length - 1 ? '#' + paradas[i + 1][0] : '#fin'}>Saltar escena</a>
         <picture class="still">
           <source media="(prefers-reduced-motion: reduce)" srcset={'/prototipo/parada-' + still + '.webp'} />
@@ -74,9 +81,16 @@ const paradas = [
   </nav>
   <p id="creditos">Autos low-poly de Quaternius (CC0).</p>
   <script>
-    import { trackPageview } from '../lib/clickEvents'
+    import { trackClicks, trackPageview } from '../lib/clickEvents'
+    import { bocina } from '../scripts/bocina'
     import { trasPintar } from '../lib/trasPintar'
     trackPageview(document)
+    trackClicks(document)
+    document.getElementById('sonido')?.addEventListener('click', (e) => {
+      const button = e.currentTarget as HTMLButtonElement
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
+    })
+    document.getElementById('placa-whatsapp')?.addEventListener('click', bocina)
     const sections = [...document.querySelectorAll('main section')]
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('#escenas button')]
     buttons.forEach((button, i) => button.addEventListener('click', () => {

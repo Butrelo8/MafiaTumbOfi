@@ -14,6 +14,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
 import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
 import { roadside, roadsidePeriod } from './vivoRoadside'
+import { placaWhatsApp } from './placaWhatsApp'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -66,6 +67,7 @@ export async function arrancar() {
   const raiz = cabina.scene
   scene.add(raiz)
   const camion = raiz.getObjectByName('camion')!
+  placaWhatsApp(camion, cam, canvas)
   vidrios(raiz)
 
   // live lights that travel with the truck: two headlamps, the cab dome (vivo.json gives world positions)

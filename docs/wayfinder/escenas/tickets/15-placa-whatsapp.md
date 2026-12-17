@@ -36,3 +36,15 @@ Plan v2 §2, scene 6 row (now stop 4). Respect the page-first rule. Keep the pho
 ```sh
 bun test && bun run build
 ```
+
+## Resolution
+
+Implemented a separate rear plate on the bumper, pointer activation, two tail-light pulses, a synthesized opt-in horn,
+the WhatsApp Tecla, fixed Contratar and sound controls, and click tracking through `/e`. The plate uses the existing `/wa`
+route. No audio file is downloaded. The scene module is isolated for the parallel rail changes.
+
+Pending integration and verification: the current branch still has the old six-stop rail, so the selected stop 4 B camera
+must be integrated before checking the plate. The mothership should capture 1440 and 390 screenshots at that camera and
+verify plate legibility, tail-light pulses, pointer/touch activation, sound on/off and the `/wa` plus `wa_click` requests;
+run `scripts/medir-peso.mjs` on the integrated phone entry and verify it stays at or below 3,000,000 bytes. Browser and
+network interaction were not tested in this worktree. Ticket remains open until these checks pass.
