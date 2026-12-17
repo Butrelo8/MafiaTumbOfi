@@ -65,12 +65,14 @@ tap on the plate (390 touch, 1440 mouse), sound off: popup /wa/5212283538827?tex
 same tap, sound on:                                   popup /wa/..., wa_click x1, AudioContext created: 1
 tap beside the plate:                                 no popup, no event
 hover flash (1440, every write to emissiveIntensity logged): 10.8 @653 ms, 3.6 @773, 10.8 @893, 3.6 @1013 = two 120 ms pulses (baseline 3.6)
+on screen (luces.mjs + luces.py, value pinned at 3.6 / 10.8 / 3.6, lamp's brightest 300 px, mean RGB): both lamps 217,142,124 -> 217,181,166 -> 217,142,124
 horn: synthesized (two oscillators), 0 audio bytes downloaded
 entry_bytes with this branch merged: 1691387 (limit 3000000), see 22
 ```
 
-Screenshots: `assets/merge-check/{390,1440}-7-placa-parada4B.jpg`; script `assets/merge-check/placa.mjs`,
-data `placa-{390,1440}.json`. At 1440 the plate reads clearly. At 390 "CONTRATAR" reads (about 13 px high) while "MAFIA
+Screenshots: `assets/merge-check/{390,1440}-7-placa-parada4B.jpg`, `1440-11-luces-{base-a,flash,base-b}.png`; scripts
+`assets/merge-check/placa.mjs`, `luces.mjs`, `luces.py`; data `placa-{390,1440}.json`. Whole-box pixel diffs were useless (truck sway
+changes more pixels than the flash), hence the lamp colour test. At 1440 the plate reads clearly. At 390 "CONTRATAR" reads (about 13 px high) while "MAFIA
 TUMBADA" and "WHATSAPP" are 6-7 px and do not. The plate's look (cream field, sans lettering) is not the owner-picked
 Veracruz plate of `docs/design/references.md` (placa rows, round 2) and is not traced in `DESIGN.md`: owner decision.
 Ticket stays open for the owner's visual check.

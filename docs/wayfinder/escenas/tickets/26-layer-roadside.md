@@ -47,8 +47,9 @@ verge-only render, phase 100 vs 292 (192 m apart):  390 -> 152 px differ, 1440 -
 Screenshots (`assets/merge-check/`): `{390,1440}-8-carretera-marcha-0..5.jpg` (Stop 3 camera, truck hidden, six frames of
 natural driving: posts pass), `-9-llantera-lejos.jpg` / `-9-llantera-cerca.jpg` (shop forced to 70 m / 20 m ahead; at 390
 the shop is outside the portrait frustum, only posts and fence show), `-10-verge-fase{100,868,292}.png`. Script
-`assets/merge-check/carretera.mjs`, diff `costura.py`. The seam test forces the verge phase; it proves the 768 m wrap
-repeats exactly, not how it feels in motion.
+`assets/merge-check/carretera.mjs`, diff `costura.py`. The verge's phase is independent of the road's 192 m wrap, and its own wrap falls on every fourth road wrap, where it repeats
+exactly (0 differing pixels at 390, 29 at 1440). The road's own 192 m wrap was not measured; it predates these tickets. The seam
+test forces the verge phase; it shows the 768 m wrap repeats exactly, not how it feels in motion.
 
 Reading the frames: the shop reads as a flat painted strip in the fog on the right, in front of the treeline, with the
 fence in front of it; the posts are thin, pale and unlit (MeshBasicMaterial), one near post at the right edge looks bright

@@ -67,6 +67,10 @@ on the first scroll (stop 2 reached): coche_*.glb x4, portico_b.glb, arco_c.glb,
 never requested: escena.glb, camion_extras.glb, mundo.glb, any .mp4
 ```
 
+The 1,691,387 B entry counts everything fetched before the first frame (HTML, JS 171 kB, fonts, Draco decoder, road webps and the
+cab and arm GLBs). The scene files alone (cab + arms GLB, road textures, scene JSON) are the 1,395,024 B counted above, against this
+ticket's own P <= 1.5 MB opening-asset target; ticket 21's 3,000,000 cap applies to the entry figure.
+
 Order matches the done-check: cab, arms and road before the marker; cast, exterior and roof cargo stream while Stop 1 is
 visible; traffic and signs only on approach to Stop 2. Screenshots (`assets/merge-check/`): `{390,1440}-1-parada1-antes.jpg`
 (arms only), `-2-parada1-despues.jpg` (full cast), `-3-parada2-techo.jpg`, `-4-parada3-marcha-N.jpg`. No console errors at
