@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256" viewBox="0 0 1024 256">
+<defs><radialGradient id="g"><stop stop-color="#e9ad64" stop-opacity=".35"/><stop offset="1" stop-color="#e9ad64" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="525" cy="154" rx="400" ry="95" fill="url(#g)"/>
+<path fill="#292722" d="M215 212V113l52-42h460l48 42v99z"/><path fill="#514132" d="M200 115l59-52h477l55 52-8 7-54-35H274l-55 35z"/>
+<path fill="#151c1b" d="M272 123h182v89H272z M493 123h132v89H493z M657 123h80v89h-80z"/>
+<path fill="#7d6039" d="M285 130h154v10H285z M507 131h104v7H507z M668 132h57v54h-57z"/>
+<path fill="#c7a367" d="M257 91h487v17H257z"/><path fill="#40362a" d="M261 94h479v11H261z"/>
+<text x="500" y="103" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" letter-spacing="5" fill="#f4d28c">LLANTERA</text>
+<g fill="#141413" stroke="#49423a" stroke-width="5"><circle cx="247" cy="192" r="21"/><circle cx="247" cy="192" r="8"/><circle cx="760" cy="193" r="20"/><circle cx="760" cy="193" r="7"/><circle cx="792" cy="199" r="15"/><circle cx="792" cy="199" r="5"/></g>
+<path stroke="#eac988" stroke-width="4" d="M296 118h52 M550 118h52 M688 118h33"/>
+<path fill="#a08057" opacity=".35" d="M250 212h500l95 20H174z"/>
+</svg>

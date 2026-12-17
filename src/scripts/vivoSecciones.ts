@@ -13,6 +13,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
 import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
+import { roadside, roadsidePeriod } from './vivoRoadside'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -94,6 +95,7 @@ export async function arrancar() {
   // ---- the world: road3 as built, moved under the truck and wrapped every period as ruta.py does
   const vias = new Group()
   scene.add(vias)
+  let verge: Group | undefined
   vias.add(mundoHorneado(horno))
   scene.add(charcoFaros(horno[2]))
   // pole sweep on the truck: a real light only at the two poles nearest the cab, following the world
@@ -226,6 +228,7 @@ export async function arrancar() {
     // world and cast
     const z = (tiempo * d.velocidad) % d.periodo
     vias.position.z = z
+    if (verge) verge.position.z = (tiempo * d.velocidad) % roadsidePeriod
     if (vivo) {
       camion.rotation.z = 0.004 * Math.sin(tiempo * 1.9) + 0.002 * Math.sin(tiempo * 4.3)
       camion.rotation.x = 0.0025 * Math.sin(tiempo * 1.3 + 1)
@@ -290,6 +293,8 @@ export async function arrancar() {
       canvas.classList.add('listo')
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
+      verge = roadside()
+      scene.add(verge)
     } else {
       if (actual === alcance) prepararSiguiente()
       if (!repartoPedido) {
