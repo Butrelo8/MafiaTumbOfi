@@ -1,12 +1,12 @@
 ---
 title: Scroll drives the ride, the camera rail between the six stops
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: [01]
-closed_as:
-gist:
+closed_as: dropped
+gist: superseded by ticket 19's four-stop redesign
 ---
 
 ## Question
@@ -79,3 +79,5 @@ rendering and does not judge pixels. Reduced motion was checked as above.
 camera compositions, the v3 move, and sign visibility/timing against plan v2. The ticket 01 snap-Chromium LCP/TTFF comparison
 also remains outstanding: the exploratory figures above are not comparable. The former member-shot controls remain hidden;
 the owner needs to decide their treatment alongside the scene-4 rail. Keep status open for review.
+
+superseded by ticket 19's four-stop redesign
