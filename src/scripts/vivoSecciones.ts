@@ -16,6 +16,7 @@ import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
 import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
+import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -110,7 +111,7 @@ export async function arrancar() {
   // put this 40 cd light at road level beside the cab: it was the beige of the seats and roof at stop 1. The lamps sit where
   // blender/mundo.py farolas() instances them: x 1.0, every 64 m from y -384, plus luz_poste's own (3.95, 8, 8.75).
   const posPostes = Array.from({ length: 18 }, (_, i) => b2t([4.95, -384 + 64 * i + 8, 8.75]))
-  const postes = posPostes.slice(0, 2).map(() => new PointLight(0xffc98a, 40, 26, 2))
+  const postes = (SIN_LUCES ? [] : posPostes.slice(0, 2)).map(() => new PointLight(0xffbd70, 85, 20, 2))
   postes.forEach((p) => scene.add(p))
 
   const rigidos = new Set<Object3D>([raiz, camion, vias])
@@ -133,6 +134,7 @@ export async function arrancar() {
   for (const m of flecoPartes) flecos.attach(m)
   rigidos.add(flecos)
   if (luzCab) console.info('[vivo] baked cabin meshes', hornearCabina(raiz, luzCab, TELEFONO, OCLUSION)) // the baked cabin light (ticket 23), before the static meshes merge
+  const barrido = SIN_LUCES ? barridoCabina(raiz) : null
   for (const g of rigidos) fusionar(g, (o) => rigidos.has(o))
   UNI_CABINA.uOcl.value = OCLUSION
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
@@ -228,6 +230,7 @@ export async function arrancar() {
   addEventListener('resize', ajustar)
   ajustar()
   const sonda: number[] = []
+  let barridoActivo = true, barridoGan = 1
 
   function cuadro(ahora: number) {
     const dt = Math.min(0.05, (ahora - antes) / 1000)
@@ -253,6 +256,12 @@ export async function arrancar() {
       if (a0 < 0 || di < Math.abs(posPostes[a0].z + z)) { a1 = a0; a0 = i } else if (a1 < 0 || di < Math.abs(posPostes[a1].z + z)) a1 = i
     }
     ;[a0, a1].forEach((k, i) => { if (k >= 0 && postes[i]) postes[i].position.copy(posPostes[k]).setZ(posPostes[k].z + z) })
+    if (barrido && a0 >= 0) {
+      const paso = barridoPoste(posPostes[a0].z + z + 1)
+      barridoGan = atenuarBarrido(barridoGan, barridoActivo, dt)
+      barrido.uPaso.value = paso.x
+      barrido.uFuerza.value = paso.fuerza * barridoGan
+    }
     // traffic
     for (const a of autos) {
       if (vivo) a.z -= a.v * dt
@@ -295,6 +304,7 @@ export async function arrancar() {
       if (med > 20 && !FIJO) {
         dpr = Math.min(dpr, 1); renderer.setPixelRatio(dpr); ajustar(); medida.dpr = dpr
         postes.forEach((p) => (p.visible = false))
+        barridoActivo = false
         medida.sondeo += ' -> dpr 1, sin postes'
       }
     }
@@ -482,6 +492,31 @@ function charcoFaros(t: Texture) {
   const p = new Mesh(quad([[-8.5, -12, 0.02], [12.5, -12, 0.02], [12.5, 44, 0.02], [-8.5, 44, 0.02]], [[0, 0], [1, 0], [1, 1], [0, 1]]), m)
   p.renderOrder = 1
   return p
+}
+
+/** A strip of amber radiance over the baked dash, in world coordinates. No texture or extra draw call. */
+function barridoCabina(g: Object3D) {
+  const u = { uPaso: { value: 0 }, uFuerza: { value: 0 } }
+  const vistos = new Set<Material>()
+  g.traverse((o) => {
+    const m = (o as Mesh).material as MeshBasicMaterial | undefined
+    if (!(o as Mesh).isMesh || !o.userData.solo || !m?.isMeshBasicMaterial || vistos.has(m)) return
+    vistos.add(m)
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, u)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBarrido;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvBarrido = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBarrido;\nuniform float uPaso, uFuerza;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  float dash = smoothstep(0.82, 0.92, vBarrido.x) * (1.0 - smoothstep(2.52, 2.62, vBarrido.x));
+  dash *= smoothstep(1.05, 1.15, vBarrido.y) * (1.0 - smoothstep(1.55, 1.65, vBarrido.y));
+  dash *= smoothstep(-1.45, -1.35, vBarrido.z) * (1.0 - smoothstep(-0.65, -0.55, vBarrido.z));
+  float franja = 1.0 - smoothstep(0.04, 0.22, abs(vBarrido.x - uPaso));
+  diffuseColor.rgb += vec3(0.28, 0.12, 0.035) * dash * franja * uFuerza;`)
+    }
+    m.customProgramCacheKey = () => 'barrido-cabina'
+  })
+  return u
 }
 
 const OCLUSION = 0.3, TABLERO = 0.25
