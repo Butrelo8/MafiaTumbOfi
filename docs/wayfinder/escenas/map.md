@@ -80,6 +80,7 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Land the roof net settled by physics (cc/youdrone) and rebuild](tickets/05-red-fisica.md): roof net by physics built end to end and on the vivo preview (medir all zero, 0.070 mm per 10 steps, camion_extras +13.8 KB, draw calls unchanged); merge to main waits for the owner's OK
 - [Land Héctor's D cap (cc/clowndrone) and check it against the roof](tickets/06-gorra-hector.md): cap rebuilt from the owner's photo (v3 photo-simple) and in the seated cast on the vivo preview; +2 draw calls max, reparto.glb +71.8 KB, 0 errors; merge to main waits for the owner's OK
 - [Licences for the manager's figure and the Tripo terms](tickets/07-licencias.md): owner #71: keep the risk until go-live; owner accepts it for production
+- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; the six stops are being cut to fewer, closer stops built around the console
 
 ## Not yet specified
 
