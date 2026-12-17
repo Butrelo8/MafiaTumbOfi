@@ -1,12 +1,12 @@
 ---
 title: Scene 4 Costado, windows that lower, name plates and poses
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: [04, 07]
-closed_as:
-gist:
+closed_as: dropped
+gist: superseded by ticket 19's four-stop redesign
 ---
 
 ## Question
@@ -31,3 +31,7 @@ Respect the page-first rule.
 ```sh
 bun test && bun run build
 ```
+
+## Resolution
+
+superseded by ticket 19's four-stop redesign
