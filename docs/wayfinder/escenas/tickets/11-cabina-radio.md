@@ -1,12 +1,12 @@
 ---
 title: Scene 1 Cabina, the radio, cassette, dash key and glovebox
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: [04]
-closed_as:
-gist:
+closed_as: dropped
+gist: superseded by ticket 19's four-stop redesign
 ---
 
 ## Question
@@ -31,3 +31,7 @@ in plan v2 §3. Respect the page-first rule.
 ```sh
 bun test && bun run build
 ```
+
+## Resolution
+
+superseded by ticket 19's four-stop redesign
