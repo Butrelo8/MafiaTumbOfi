@@ -23,3 +23,69 @@ Cost: 8–12 h; D 0.25 / P 0.15 MB within the cabin atlas, low risk (`docs/wayfi
 
 - Record the Combined bake output files and their byte sizes; confirm the phone cabin uses unlit materials.
 - visual: owner checks the dial spill, sleeve edge and console shadows.
+
+## Resolution
+
+**Deviation:** `tmp/vivo/vivo-montado.blend` could not be rebuilt. `blender/vivo_secciones_montar.py` needs the Brabus 6×6
+model (`blender/assets/camion/`, untracked) and the Poly Haven asphalt textures (gone from `cc-out/mto-world`), and its cab
+is the old 6×6, not the shipped G63. The bake therefore imports the shipped per-stop cuts (`public/vivo/parada-cabina.glb`,
+`parada-carroceria.glb` for occluders, `parada-brazos.glb` and `reparto.glb` for the cast) with the stops from ticket 19's
+`cameras.json`. Blender's glTF importer keeps vertex count and order, so the bake keys to the shipped meshes.
+
+**Method.** `blender/vivo_bake.py … cabina [spp]` (Cycles OPTIX, Blender 5.2.2; 192 spp for the committed files, about
+2.5 min):
+
+- The cabin has no UVs (flat `web_*` materials on vertex colours), so the bake is per vertex into a `Horno` attribute. A
+  deterministic edge-split (`subdividir`, edges over 0.10 m, same rules in Python and in `src/lib/vivoHorno.ts`, fixture
+  `src/lib/vivoHorno.subdiv.json`) gives the big headliner and seat faces enough vertices to carry the spill gradient.
+- Static cab: `Combined` (direct, indirect, diffuse, emit) with a warm dome point light at the roof, a cool area light at
+  the screen, and the cast absent, so hands and bodies are not in the static pass. Only vertices a rail camera sees (62° cone,
+  front-facing, unoccluded; stop 1, stop 3 and the old rail's first keys) are kept.
+- Cast (Héctor, manager, Alejandro, Diego): `Diffuse` light only (direct + indirect) at the first animation frame, multiplied
+  by the texture in the page, so the moving arms keep their texture and carry the roof spill and the radio light.
+- `scripts/vivo-horno-empaquetar.py <npz> <dir> 0.2 4 0.22 0.3` packs gzip streams (varint-delta indices, luma and chroma
+  planes; phone 7/6 bits, desktop 8/6) and sets exposure per tier, a per-rider level and a flat fill for the cast.
+
+**Page** (`src/scripts/vivoSecciones.ts`, plus the new `src/lib/vivoHorno.ts`):
+
+- Phone (`SIN_LUCES`): baked cab triangles move to an unlit `MeshBasicMaterial` with vertex colours; unseen triangles of
+  a baked mesh take their mean baked colour, unlit. The dome, the dashboard light and the face lamps are not created, and the
+  cast uses `MeshBasicMaterial` (texture × baked arm light, one flat factor per rig, floor of 0.03 on albedo for the
+  environment sheen that an unlit material loses).
+- Desktop: the bake enters as emissive radiance through a `horno` attribute; live specular, the dome and the moving hands'
+  lights stay.
+- A mesh whose vertex count differs from the bake keeps live lighting. `RoomEnvironment` stays on the scene on phones for the
+  exterior body, which this ticket does not bake.
+
+**Files and sizes** (`public/vivo/`):
+
+| file | bytes | when it loads |
+| --- | --- | --- |
+| `cabina-horno-d.bin` (desktop, cab only) | 60,506 | entry |
+| `cabina-horno-p.bin` (phone: cab + opening arms) | 56,777 | entry |
+| `cabina-horno-reparto-p.bin` (phone: full cast) | 103,644 | after the first frame |
+
+Entry stays under ticket 21's 90 KB bake allowance (`cabina-horno-p.bin`). Desktop adds 0.06 MB against the 0.25 MB budget;
+phone adds 0.057 MB entry plus 0.104 MB after first frame against 0.15 MB.
+
+**Measured:** `node scripts/medir-peso.mjs http://127.0.0.1:4392/escena/` (phone) on the final build reports
+`entry_bytes=1842122 after_bytes=6048901 limit=3000000 pass`; `cabina-horno-p.bin` is 57,016 bytes on the wire in the entry and
+`cabina-horno-reparto-p.bin` 103,884 after the first frame. `bun test` 162 pass, 0 fail; `bun run build` completes.
+
+**Stop 1 stills** (`docs/wayfinder/escenas/assets/23-bake/`): `parada1-1440.png`, `parada1-390.png`, shot with
+`scripts/vivo-horno-tomas.mjs` (`?f=0&sinpantalla`, GPU Chrome). Mean L* per region against the live-lit page at the same
+frame (L* live → baked):
+
+| 1440 desktop | roof | console | display | vents | right seat | left door | cap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| live → baked | 22.3 → 28.1 | 13.7 → 20.7 | 40.2 → 44.5 | 5.5 → 27.1 | 30.6 → 36.4 | 22.7 → 25.1 | 25.2 → 25.5 |
+
+| 390 phone | roof top | roof front | console | seats | cap | display |
+| --- | --- | --- | --- | --- | --- | --- |
+| live → baked | 46.4 → 24.6 | 34.8 → 28.2 | 13.7→10.3 | 6.7 → 8.9 | 25.6 → 25.5 | 41.7 → 59.4 |
+
+Known gaps: desktop vents read bright (27 against 5.5) because the baked warm radiance lands on the vent bezels, which
+the live page left dark; the phone roof is darker than live in its upper half and the phone dial is brighter. Both are
+exposure calls (`vivo-horno-empaquetar.py` arguments), no re-bake needed.
+
+visual: owner checks the dial spill, sleeve edge and console shadows.

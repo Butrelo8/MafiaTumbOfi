@@ -1,0 +1,224 @@
+// The cabin's baked light (ticket 23): per-vertex colours from blender/vivo_bake.py `cabina`, packed by scripts/vivo-horno-empaquetar.py
+// (format in its docstring). A mesh whose vertex count differs from the one baked is skipped, so a re-cut GLB falls back to live light.
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Material, type Object3D, type SkinnedMesh } from 'three'
+
+export interface Malla { v: number; w: number; l: number; idx: Uint32Array; rgb: Float32Array; resto?: [number, number, number] }
+export type Horno = Map<string, Malla>
+
+/** Decodes the unzipped payload. rgb is linear, three floats per baked vertex. */
+export function decodificarHorno(bytes: Uint8Array): Horno {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const lh = dv.getUint32(0, true)
+  const cab = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + lh))) as { gain: number; l: number; mesh: { k: string; v: number; w: number; n: number; r?: [number, number, number] }[] }
+  const salida: Horno = new Map()
+  let p = 4 + lh
+  const lin = (g: number) => cab.gain * Math.pow(Math.min(1, Math.max(0, g / 255)), 2.2)
+  for (const { k, v, w, n, r } of cab.mesh) {
+    const idx = new Uint32Array(n)
+    let acc = 0
+    for (let i = 0; i < n; i++) {
+      let x = 0, s = 0, b: number
+      do { b = bytes[p++]; x |= (b & 0x7f) << s; s += 7 } while (b & 0x80)
+      idx[i] = acc += x
+    }
+    const rgb = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) {
+      const g = bytes[p + i], dr = bytes[p + n + i] - 128, db = bytes[p + 2 * n + i] - 128
+      rgb[i * 3] = lin(g + dr); rgb[i * 3 + 1] = lin(g); rgb[i * 3 + 2] = lin(g + db)
+    }
+    p += 3 * n
+    salida.set(k, { v, w, l: cab.l, idx, rgb, resto: r })
+  }
+  return salida
+}
+
+/** Fetches and unzips a payload; null if it is missing or the browser has no DecompressionStream (the page then lights the cabin live). */
+export async function leerHorno(url: string): Promise<Horno | null> {
+  try {
+    const r = await fetch(url)
+    if (!r.ok || typeof DecompressionStream === 'undefined') return null
+    return decodificarHorno(new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
+  } catch { return null }
+}
+
+
+export interface Malla3 { pos: Float32Array; nor: Float32Array; col: Float32Array; tri: ArrayLike<number> }
+
+/** Edge-based midpoint refinement, the same rules as `subdividir` in blender/vivo_bake.py (the bake numbers its new vertices this way, so
+ * the page must too; src/lib/vivoHorno.subdiv.json is its output on a fixture): every edge longer than `largo` splits at its midpoint, new ids follow the sorted (low, high) edge keys of each pass, and a
+ * triangle is cut by how many of its edges split. A big flat face then has vertices to carry a gradient (the roof's spill). */
+export function subdividir(g: Malla3, largo: number): Malla3 {
+  let { pos, nor, col, tri } = g
+  for (let pase = 0; pase < 8; pase++) {
+    const n = pos.length / 3
+    const claves = new Set<number>()
+    const clave = (a: number, b: number) => (a < b ? a * n + b : b * n + a)
+    for (let t = 0; t < tri.length; t += 3) for (let k = 0; k < 3; k++) claves.add(clave(tri[t + k], tri[t + (k + 1) % 3]))
+    const largas: number[] = []
+    for (const c of [...claves].sort((x, y) => x - y)) {
+      const a = Math.floor(c / n), b = c - a * n
+      const dx = pos[a * 3] - pos[b * 3], dy = pos[a * 3 + 1] - pos[b * 3 + 1], dz = pos[a * 3 + 2] - pos[b * 3 + 2]
+      if (Math.sqrt(dx * dx + dy * dy + dz * dz) > largo) largas.push(c)
+    }
+    if (!largas.length) break
+    const medio = new Map<number, number>()
+    const np = new Float32Array((n + largas.length) * 3), nn = new Float32Array(np.length), nc = new Float32Array(np.length)
+    np.set(pos); nn.set(nor); nc.set(col)
+    largas.forEach((c, i) => {
+      const a = Math.floor(c / n), b = c - a * n, o = (n + i) * 3
+      medio.set(c, n + i)
+      for (let k = 0; k < 3; k++) { np[o + k] = (pos[a * 3 + k] + pos[b * 3 + k]) / 2; nn[o + k] = nor[a * 3 + k] + nor[b * 3 + k]; nc[o + k] = (col[a * 3 + k] + col[b * 3 + k]) / 2 }
+      const l = Math.hypot(nn[o], nn[o + 1], nn[o + 2]) || 1
+      for (let k = 0; k < 3; k++) nn[o + k] /= l
+    })
+    const salida: number[] = []
+    for (let t = 0; t < tri.length; t += 3) {
+      const v0 = tri[t], v1 = tri[t + 1], v2 = tri[t + 2]
+      const m01 = medio.get(clave(v0, v1)) ?? -1, m12 = medio.get(clave(v1, v2)) ?? -1, m20 = medio.get(clave(v2, v0)) ?? -1
+      const k = +(m01 >= 0) + +(m12 >= 0) + +(m20 >= 0)
+      const add = (...v: number[]) => salida.push(...v)
+      if (k === 0) add(v0, v1, v2)
+      else if (k === 3) add(v0, m01, m20, m01, v1, m12, m20, m12, v2, m01, m12, m20)
+      else if (k === 1) {
+        if (m01 >= 0) add(v0, m01, v2, m01, v1, v2)
+        else if (m12 >= 0) add(v1, m12, v0, m12, v2, v0)
+        else add(v2, m20, v1, m20, v0, v1)
+      } else { // two split: rotate to (a, b, c) with the unsplit edge a-b, c the shared vertex; the quad (a, b, mbc, mca) is cut from its lower-id corner
+        const [a, bb, c, mbc, mca] = m01 < 0 ? [v0, v1, v2, m12, m20] : m12 < 0 ? [v1, v2, v0, m20, m01] : [v2, v0, v1, m01, m12]
+        add(mbc, c, mca)
+        if (a < bb) add(a, bb, mbc, a, mbc, mca)
+        else add(a, bb, mca, bb, mbc, mca)
+      }
+    }
+    pos = np; nor = nn; col = nc; tri = salida
+  }
+  return { pos, nor, col, tri }
+}
+
+/** A geometry holding only the triangles `tris` (indices into the source's triangle list), vertices compacted; `viejo[i]` is the source vertex of new vertex i. */
+function subgeometria(g: BufferGeometry, tris: number[]) {
+  const ind = g.index!.array
+  const nuevo = new Int32Array(g.attributes.position.count).fill(-1)
+  const viejo: number[] = []
+  const index = new Uint32Array(tris.length * 3)
+  tris.forEach((t, i) => {
+    for (let k = 0; k < 3; k++) {
+      const v = ind[t * 3 + k]
+      if (nuevo[v] < 0) { nuevo[v] = viejo.length; viejo.push(v) }
+      index[i * 3 + k] = nuevo[v]
+    }
+  })
+  const s = new BufferGeometry()
+  for (const nombre of ['position', 'normal', 'color', 'uv']) {
+    const a = g.attributes[nombre]
+    if (!a) continue
+    const out = new Float32Array(viejo.length * a.itemSize)
+    viejo.forEach((v, i) => { for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(v, c) })
+    s.setAttribute(nombre, new BufferAttribute(out, a.itemSize))
+  }
+  s.setIndex(new BufferAttribute(index, 1))
+  return { geo: s, viejo }
+}
+
+/** Desktop: the baked radiance goes in as emissive and the live diffuse is zeroed, so the lights keep only their highlights on the trim.
+ * `oclusion` scales the colour the highlights tint with (a metal's reflectance), the page's cab occlusion that three's lights lack. */
+export function materialHorno(m: MeshStandardMaterial, oclusion: number) {
+  const c = m.clone()
+  c.userData.horno = true
+  c.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 horno;\nvarying vec3 vHorno;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHorno = horno;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHorno;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb *= ${oclusion.toFixed(3)};`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vHorno;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse = vec3(0.0);\nreflectedLight.indirectDiffuse = vec3(0.0);')
+  }
+  c.customProgramCacheKey = () => 'horno'
+  return c
+}
+
+/** Static cabin: for every baked g63 mesh under `g`, the triangles whose three vertices were baked move to a new mesh whose colours are the
+ * bake (phone: an unlit MeshBasicMaterial; desktop: `materialHorno`); the mesh keeps the rest. Returns how many meshes were swapped. */
+export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclusion = 0.3) {
+  const propios = new Map<Material, Material>()
+  let hechas = 0
+  const mallas: Mesh[] = []
+  g.traverse((o) => { if ((o as Mesh).isMesh) mallas.push(o as Mesh) })
+  for (const m of mallas) {
+    const h = horno.get('cabina/' + m.name)
+    const mat = m.material as MeshStandardMaterial
+    if (!h || Array.isArray(mat) || !m.geometry.index || m.geometry.attributes.position.count !== h.v) continue
+    // the bake's vertex ids are those of the mesh refined by `subdividir` (same rules in the bake); a count that differs means another cut
+    const src = m.geometry, nv = src.attributes.position.count
+    const col0 = src.attributes.color
+    const f = (a: typeof src.attributes.position | undefined) => { const o = new Float32Array(nv * 3); if (a) for (let i = 0; i < nv; i++) for (let c = 0; c < 3; c++) o[i * 3 + c] = a.getComponent(i, c); return o }
+    const fino = subdividir({ pos: f(src.attributes.position), nor: f(src.attributes.normal), col: f(col0), tri: src.index!.array }, h.l)
+    if (fino.pos.length / 3 !== h.w) continue
+    const completa = new BufferGeometry()
+    completa.setAttribute('position', new BufferAttribute(fino.pos, 3))
+    completa.setAttribute('normal', new BufferAttribute(fino.nor, 3))
+    if (col0) completa.setAttribute('color', new BufferAttribute(fino.col, 3))
+    completa.setIndex(new BufferAttribute(Uint32Array.from(fino.tri), 1))
+    const rank = new Int32Array(h.w).fill(-1)
+    h.idx.forEach((v, k) => { rank[v] = k })
+    const ind = completa.index!.array, dentro: number[] = [], fuera: number[] = []
+    for (let t = 0; t < ind.length / 3; t++) (rank[ind[t * 3]] >= 0 && rank[ind[t * 3 + 1]] >= 0 && rank[ind[t * 3 + 2]] >= 0 ? dentro : fuera).push(t)
+    if (!dentro.length) continue
+    const { geo, viejo } = subgeometria(completa, dentro)
+    const col = new Float32Array(viejo.length * 3)
+    viejo.forEach((v, i) => col.set(h.rgb.subarray(rank[v] * 3, rank[v] * 3 + 3), i * 3))
+    let material: Material
+    if (telefono) {
+      geo.deleteAttribute('color'); geo.setAttribute('color', new BufferAttribute(col, 3))
+      if (!propios.has(mat)) propios.set(mat, Object.assign(new MeshBasicMaterial({ vertexColors: true, side: mat.side }), { name: mat.name }))
+      material = propios.get(mat)!
+    } else {
+      geo.setAttribute('horno', new BufferAttribute(col, 3))
+      if (!propios.has(mat)) propios.set(mat, materialHorno(mat, oclusion))
+      material = propios.get(mat)!
+    }
+    const nueva = new Mesh(geo, material)
+    nueva.name = m.name; nueva.userData = { ...m.userData, solo: true } // solo: the page's merge would drop the bake's attributes
+    m.parent!.add(nueva)
+    if (fuera.length) {
+      m.geometry = subgeometria(completa, fuera).geo
+      if (telefono) { // what no rail camera sees stays unlit too, in the mesh's mean baked colour (lit by nothing it would be black)
+        const mean = [0, 0, 0]
+        for (let i = 0; i < h.rgb.length; i++) mean[i % 3] += h.rgb[i] / (h.rgb.length / 3)
+        m.material = new MeshBasicMaterial({ color: new Color(mean[0], mean[1], mean[2]), side: mat.side, name: mat.name })
+        m.geometry.deleteAttribute('color')
+      }
+    } else m.removeFromParent()
+    hechas++
+  }
+  return hechas
+}
+
+const BRILLO_MIN = '0.03'
+
+/** Phone cast: unlit, the texture times the baked light. Arms and hands carry their bake, the rest of a body one flat factor, each rig under its own
+ * payload key (`tag/rig`). Skinned meshes without a payload (the cap's decals) take their rig's flat factor. */
+export function hornearReparto(g: Object3D, horno: Horno, tag: string) {
+  g.traverse((o) => {
+    const m = o as SkinnedMesh
+    const mat = m.material as MeshStandardMaterial
+    if (!m.isSkinnedMesh || Array.isArray(mat)) return
+    const rig = /^[a-z]+_v5/.exec(m.name)?.[0]
+    const h = rig && horno.get(`${tag}/${rig}`)
+    if (!h || !h.resto) return
+    const n = m.geometry.attributes.position.count
+    const propio = m.name === rig
+    if (propio && n !== h.v) return
+    const col = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) col.set(h.resto, i * 3)
+    if (propio) h.idx.forEach((v, k) => col.set(h.rgb.subarray(k * 3, k * 3 + 3), v * 3))
+    m.geometry.setAttribute('color', new BufferAttribute(col, 3))
+    const sin = new MeshBasicMaterial({
+      map: mat.map, vertexColors: true, side: mat.side, transparent: mat.transparent, alphaTest: mat.alphaTest, depthWrite: mat.depthWrite,
+      polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits, name: mat.name,
+    })
+    // the live page's environment gave near-black textures (a cap's crown) a dim sheen that an unlit material loses: lift the albedo's floor
+    sin.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb += ${BRILLO_MIN};`) }
+    m.material = sin
+  })
+}

@@ -1,0 +1,98 @@
+import { describe, expect, test } from 'bun:test'
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh } from 'three'
+import { decodificarHorno, hornearCabina, hornearReparto, subdividir } from './vivoHorno'
+import fixture from './vivoHorno.subdiv.json'
+
+// the layout scripts/vivo-horno-empaquetar.py writes: u32 header length, JSON, then per mesh varint index deltas and the G, R-G, B-G planes
+function empaquetar(gain: number, mallas: { k: string; v: number; idx: number[]; g: number[]; dr: number[]; db: number[]; r?: number[] }[]) {
+  const cab = new TextEncoder().encode(JSON.stringify({ gain, bits: [8, 8], l: 99, mesh: mallas.map((m) => ({ k: m.k, v: m.v, w: m.v, n: m.idx.length, r: m.r })) }))
+  const cuerpo: number[] = []
+  for (const m of mallas) {
+    let prev = 0
+    for (const i of m.idx) { let d = i - prev; prev = i; while (d >= 0x80) { cuerpo.push((d & 0x7f) | 0x80); d >>= 7 } cuerpo.push(d) }
+    cuerpo.push(...m.g, ...m.dr.map((x) => x + 128), ...m.db.map((x) => x + 128))
+  }
+  const out = new Uint8Array(4 + cab.length + cuerpo.length)
+  new DataView(out.buffer).setUint32(0, cab.length, true)
+  out.set(cab, 4); out.set(cuerpo, 4 + cab.length)
+  return out
+}
+
+describe('baked cabin light', () => {
+  test('refinement matches the bake\'s (blender/vivo_bake.py) output on the fixture', () => {
+    const f = fixture
+    const out = subdividir({ pos: Float32Array.from(f.pos.flat()), nor: Float32Array.from(f.pos.map(() => [0, 0, 1]).flat()), col: Float32Array.from(f.col.flat()), tri: f.tri.flat() }, f.largo)
+    expect(out.pos.length / 3).toBe(f.out_pos.length)
+    expect(Array.from(out.pos)).toEqual(f.out_pos.flat())
+    // triangle order differs (the bake groups them by case); as sets of triples, up to rotation, they are the same
+    const triples = (a: ArrayLike<number>) => { const o: string[] = []; for (let i = 0; i < a.length; i += 3) { const t = [a[i], a[i + 1], a[i + 2]], m = t.indexOf(Math.min(...t)); o.push([t[m], t[(m + 1) % 3], t[(m + 2) % 3]].join()) } return o.sort() }
+    expect(triples(out.tri)).toEqual(triples(f.out_tri.flat()))
+    expect(Array.from(out.col).map((x) => +x.toFixed(5))).toEqual(f.out_col.flat().map((x) => +x.toFixed(5)))
+  })
+
+  test('decodes varint indices and gamma planes to linear colours', () => {
+    const h = decodificarHorno(empaquetar(4, [{ k: 'cabina/g63_plastico', v: 400, idx: [3, 130, 400 - 1], g: [255, 0, 128], dr: [0, 0, 0], db: [0, 0, 0] }]))
+    const m = h.get('cabina/g63_plastico')!
+    expect([...m.idx]).toEqual([3, 130, 399])
+    expect(m.rgb[0]).toBeCloseTo(4, 5)
+    expect(m.rgb[3]).toBe(0)
+    expect(m.rgb[6]).toBeCloseTo(4 * Math.pow(128 / 255, 2.2), 5)
+    expect(m.rgb[7]).toBeCloseTo(m.rgb[6], 6) // no chroma offset: r = g = b
+  })
+
+  // two triangles over four vertices; vertices 0-2 are baked, so the first triangle moves out and the second stays
+  const malla = () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]), 3))
+    geo.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3))
+    geo.setAttribute('color', new BufferAttribute(new Float32Array(12).fill(0.5), 3))
+    geo.setIndex([0, 1, 2, 2, 1, 3])
+    const m = new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, name: 'web_plastico' }))
+    m.name = 'g63_plastico'
+    const g = new Group()
+    g.add(m)
+    return { g, m }
+  }
+  const payload = (v: number) => decodificarHorno(empaquetar(1, [{ k: 'cabina/g63_plastico', v, idx: [0, 1, 2], g: [255, 255, 255], dr: [0, 0, 0], db: [0, 0, 0] }]))
+
+  test('phone: the baked triangles become an unlit mesh, the rest stays', () => {
+    const { g, m } = malla()
+    expect(hornearCabina(g, payload(4), true)).toBe(1)
+    const nueva = g.children.find((c) => c !== m) as Mesh
+    expect(nueva.material).toBeInstanceOf(MeshBasicMaterial)
+    expect(nueva.geometry.index!.count).toBe(3)
+    expect(nueva.geometry.attributes.position.count).toBe(3)
+    expect(nueva.geometry.attributes.color.getX(0)).toBeCloseTo(1, 5)
+    expect(m.geometry.index!.count).toBe(3)
+  })
+
+  test('desktop: the bake travels as `horno` and the material is the lit one with its diffuse cut', () => {
+    const { g, m } = malla()
+    hornearCabina(g, payload(4), false)
+    const nueva = g.children.find((c) => c !== m) as Mesh
+    expect(nueva.material).toBeInstanceOf(MeshStandardMaterial)
+    expect((nueva.material as MeshStandardMaterial).userData.horno).toBe(true)
+    expect(nueva.geometry.attributes.horno.count).toBe(3)
+    expect(nueva.geometry.attributes.color.getX(0)).toBeCloseTo(0.5, 5) // the albedo stays
+  })
+
+  test('a re-cut mesh (different vertex count) keeps its live light', () => {
+    const { g, m } = malla()
+    expect(hornearCabina(g, payload(5), true)).toBe(0)
+    expect(g.children).toEqual([m])
+    expect(m.geometry.index!.count).toBe(6)
+  })
+
+  test('phone cast: the texture times the bake on the arms, one flat factor elsewhere', () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(9), 3))
+    const body = new SkinnedMesh(geo, new MeshStandardMaterial())
+    body.name = 'hector_v5'
+    const h = decodificarHorno(empaquetar(2, [{ k: 'reparto/hector_v5', v: 3, idx: [1], g: [255], dr: [0], db: [0], r: [0.25, 0.25, 0.25] }]))
+    hornearReparto(body, h, 'reparto')
+    expect(body.material).toBeInstanceOf(MeshBasicMaterial)
+    const c = geo.attributes.color
+    expect(c.getX(0)).toBeCloseTo(0.25, 5)
+    expect(c.getX(1)).toBeCloseTo(2, 5)
+  })
+})

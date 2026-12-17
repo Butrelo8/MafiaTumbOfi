@@ -12,6 +12,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
+import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
 import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
@@ -46,6 +47,7 @@ export async function arrancar() {
   const textura = (u: string) => tex.loadAsync(u).then((t) => { t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t })
   const descargas = Promise.all([
     fetch('/vivo/vivo.json').then((r) => r.json() as Promise<Datos>), cargar('/vivo/parada-cabina.glb'), cargar('/vivo/parada-brazos.glb'),
+    leerHorno(`/vivo/cabina-horno-${TELEFONO ? 'p' : 'd'}.bin`), // the cabin's baked light (ticket 23); null = light it live
     ...['suelo', 'ancho', 'faros', 'arboles_der', 'arboles_izq'].map((n) => textura(`/vivo/${n}.webp`)),
   ])
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: FIJO })
@@ -62,7 +64,8 @@ export async function arrancar() {
   scene.environmentIntensity = 0.12
   const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
 
-  const [d, cabina, brazos, ...horno] = await descargas
+  const [d, cabina, brazos, luzCab, ...horno] = await descargas
+  const SIN_LUCES = TELEFONO && !!luzCab // phones with the bake: the cabin is unlit, so no dome, dial light or face lamps to pay for
 
   const raiz = cabina.scene
   scene.add(raiz)
@@ -78,13 +81,15 @@ export async function arrancar() {
     s.position.copy(local(f.pos)); s.target.position.copy(local(f.mira))
     camion.add(s, s.target)
   }
-  const domo = new PointLight(0xffb070, 0.6, 2.5, 2)
-  domo.position.copy(local([1.72, 0.2, d.domoZ ?? 2.05]))
-  camion.add(domo)
+  if (!SIN_LUCES) {
+    const domo = new PointLight(0xffb070, 0.6, 2.5, 2)
+    domo.position.copy(local([1.72, 0.2, d.domoZ ?? 2.05]))
+    camion.add(domo)
+  }
   // stop 4's cab lamps (Cycles: utileria.luz_costado 'cabina', moved 0.3 m in front of each face, owner 19:11; moved
   // again with the faces to the owner's placement 2026-11-19): live only while
   // stop 4 is the stop, faded with the move. Intensities in LAMPARAS (front row, rear row)
-  const lamparas = [[1.33, 1.035], [2.08, 0.991], [1.33, -0.02], [2.111, -0.002]].map(([x, y], k) => {
+  const lamparas = (SIN_LUCES ? [] : [[1.33, 1.035], [2.08, 0.991], [1.33, -0.02], [2.111, -0.002]]).map(([x, y], k) => {
     const l = new PointLight(0xffbf80, 0, 1.6, 2)
     l.position.copy(local([x, y, d.lamparasZ ?? 2.12]))
     l.userData.base = LAMPARAS[k < 2 ? 0 : 1]
@@ -113,9 +118,11 @@ export async function arrancar() {
   // beige cab at stop 1, L* 20 against Cycles' 7.8). The truck comes as whole-truck meshes per material and the seats arrive
   // with the cast, so the occlusion is per fragment (ocluirCabina): inside the cab box the diffuse colour is scaled down. The
   // dash gets Cycles' cool screen light (luz_tablero, colour 0.55 0.75 1.0).
-  const tablero = new PointLight(new Color(0.55, 0.75, 1), TABLERO, 1.4, 2)
-  tablero.position.copy(local([1.72, 1.0, 1.5]))
-  camion.add(tablero)
+  if (!SIN_LUCES) {
+    const tablero = new PointLight(new Color(0.55, 0.75, 1), TABLERO, 1.4, 2)
+    tablero.position.copy(local([1.72, 1.0, 1.5]))
+    camion.add(tablero)
+  }
   // The windshield fringe keeps its own merged group under the truck.
   const flecos = new Group()
   camion.add(flecos)
@@ -125,6 +132,7 @@ export async function arrancar() {
   raiz.traverse((o) => { if (flecoMats.test(((o as Mesh).material as Material | undefined)?.name ?? '')) flecoPartes.push(o as Mesh) })
   for (const m of flecoPartes) flecos.attach(m)
   rigidos.add(flecos)
+  if (luzCab) console.info('[vivo] baked cabin meshes', hornearCabina(raiz, luzCab, TELEFONO, OCLUSION)) // the baked cabin light (ticket 23), before the static meshes merge
   for (const g of rigidos) fusionar(g, (o) => rigidos.has(o))
   UNI_CABINA.uOcl.value = OCLUSION
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
@@ -167,9 +175,10 @@ export async function arrancar() {
   // Prepare each cut once, and attach it only after compiling its materials.
   const mezclas: AnimationMixer[] = []
   const listo = (o: Object3D) => renderer.compileAsync(o, cam, scene)
-  const montarReparto = (g: GLTF) => {
+  const montarReparto = (g: GLTF, luz: typeof luzCab, tag: string) => {
     const grupo = g.scene.getObjectByName('camion')!
     vidrios(grupo)
+    if (SIN_LUCES && luz) hornearReparto(grupo, luz, tag) // phones: the arms carry their baked light, nothing else lights the cast
     ocluirCabina(grupo)
     const animaciones = g.animations.map((c) => {
       const mz = new AnimationMixer(grupo.getObjectByName(`${c.name}_v5_rig`)!)
@@ -180,7 +189,7 @@ export async function arrancar() {
     })
     return { grupo, animaciones }
   }
-  const inicial = montarReparto(brazos)
+  const inicial = montarReparto(brazos, luzCab, 'brazos')
   camion.add(inicial.grupo)
   mezclas.push(...inicial.animaciones)
   const filaRotulo = [0, 1, 4, 5]
@@ -311,8 +320,8 @@ export async function arrancar() {
   requestAnimationFrame(cuadro)
 
   async function cargarReparto() {
-    const reparto = await cargar('/vivo/reparto.glb')
-    const { grupo, animaciones } = montarReparto(reparto)
+    const [reparto, luzRep] = await Promise.all([cargar('/vivo/reparto.glb'), SIN_LUCES ? leerHorno('/vivo/cabina-horno-reparto-p.bin') : null])
+    const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
     await listo(reparto.scene)
     inicial.grupo.removeFromParent()
     camion.add(grupo)
@@ -493,7 +502,7 @@ function ocluirCabina(g: Object3D) {
   const u = UNI_CABINA
   g.traverse((o) => {
     const m = (o as Mesh).material as Material | undefined
-    if (!(o as Mesh).isMesh || !m || Array.isArray(m) || !(m as MeshStandardMaterial).isMeshStandardMaterial) return
+    if (!(o as Mesh).isMesh || !m || Array.isArray(m) || !(m as MeshStandardMaterial).isMeshStandardMaterial || m.userData.horno) return
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCab;')
