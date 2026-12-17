@@ -24,3 +24,9 @@ node scripts/medir-peso.mjs "$PREVIEW_URL"
 ```
 
 - Mobile output reports entry bytes through the first live frame and exits nonzero above 3,000,000 bytes.
+
+## Resolution
+
+`scripts/medir-peso.mjs` now totals Chromium's encoded request bytes and splits them at the first `html[data-listo="1"]` marker. The mobile entry limit is 3,000,000 decimal bytes; its sorted request table shows entry and after-frame bytes separately. The URL and optional gesture-count arguments remain available.
+
+Run the preview measurement with `node scripts/medir-peso.mjs "$PREVIEW_URL"`; run the byte-splitting unit test with `node --test tests/medir-peso.test.mjs`. The real browser measurement is left for the mothership environment.
