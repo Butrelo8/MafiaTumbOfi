@@ -8,6 +8,7 @@ import type { Forma } from '../lib/formas'
 
 interface Props {
   href?: string
+  target?: string
   lleno?: boolean
   icono?: Forma
   id?: string
@@ -17,11 +18,11 @@ interface Props {
   discreto?: boolean
   evento?: string // Plausible custom event (main's whatsapp_* names); the click counter /e reads the href, not this
 }
-const { href, lleno = false, icono, id, flecha = true, clase, oculto = false, discreto = false, evento } = Astro.props
+const { href, target, lleno = false, icono, id, flecha = true, clase, oculto = false, discreto = false, evento } = Astro.props
 const Etiqueta = href ? 'a' : 'button'
 ---
 
-<Etiqueta class:list={['boton', { lleno, discreto }, clase]} href={href} id={id} type={href ? undefined : 'button'} hidden={oculto} data-plausible-event={evento}>
+<Etiqueta class:list={['boton', { lleno, discreto }, clase]} href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined} id={id} type={href ? undefined : 'button'} hidden={oculto} data-plausible-event={evento}>
   <span class="tapa">
     {icono && <Icono nombre={icono} />}
     {!href && <span class="anillo" aria-hidden="true" hidden />}

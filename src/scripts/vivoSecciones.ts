@@ -19,6 +19,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
+import { placaWhatsApp } from './placaWhatsApp'
 
 interface Datos {
   camaras: Parada[]; banda: Parada[]; camion: { min: V3; max: V3 }; cabina: { min: V3; max: V3 }; parabrisas: number
@@ -88,6 +89,7 @@ export async function arrancar() {
     piv.attach(r)
     return piv
   }
+  placaWhatsApp(camion, cam, canvas)
   const pantallaBase = pantalla.position.clone()
   vidrios(raiz)
 
