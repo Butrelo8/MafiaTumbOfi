@@ -1,12 +1,12 @@
 ---
 title: Measure a baked stop in Mac WebKit and on iPhone
 type: task
-status: open
+status: closed
 assignee:
 gate: owner
 blocked_by: [22, 23]
-closed_as:
-gist:
+closed_as: done
+gist: Mac WebKit yes (entry 1,886,223 B, median 17 ms at 390); owner iPhone 2026-12-18: 'is good for now'; scroll hitches go to ticket 35
 ---
 
 ## Question
@@ -87,3 +87,5 @@ Caveats:
   is expected to answer on production (not verified).
 - Images: `/escena/` has 9 `img`/`picture` elements (the `#respaldo` still and the per-stop stills). They were set to
   `visibility:hidden` before every screenshot, so the screenshots show only the live canvas and the page's own UI.
+
+Mac WebKit yes (entry 1,886,223 B, median 17 ms at 390); owner iPhone 2026-12-18: 'is good for now'; scroll hitches go to ticket 35

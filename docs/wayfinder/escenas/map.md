@@ -84,6 +84,7 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Licences for the manager's figure and the Tripo terms](tickets/07-licencias.md): owner #71: keep the risk until go-live; owner accepts it for production
 - [Use the G63's own interior as modelled; no Tripo consoles](tickets/20-tripo-consoles-g63.md): "Owner 2026-12-17: the G63's own interior stays as modelled; the Tripo consoles are out. Shipped escena.glb has none; the interior is 127,448 tris, no textures, about 0.4 MB of the 1.71 MB."
 - [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): medir-peso splits at first frame; /escena/ entry 2.90 MB, pass (53f03e6)
+- [Measure a baked stop in Mac WebKit and on iPhone](tickets/28-measure-baked-stop.md): Mac WebKit yes (entry 1,886,223 B, median 17 ms at 390); owner iPhone 2026-12-18: 'is good for now'; scroll hitches go to ticket 35
 - [A/B meshopt against Draco on the stop cuts](tickets/30-meshopt-ab.md): Draco kept: meshopt larger on every cut, raw 11.8 vs 6.4 MB, gzip -9 9.0 vs 5.6 MB; bake keyed to vertex order (cc/maincharacterbit c7ea7f4)
 
 ## Not yet specified
