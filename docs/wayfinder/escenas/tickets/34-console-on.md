@@ -127,3 +127,24 @@ screenshots           pending; Chromium unavailable in this worktree
 ```
 
 The verifier must capture `34-390.png` and `34-1440.png` as specified above, then record the crop L* values, cover/title visibility, recovered console details and amber sweep.
+
+### Sonnet verification of the refit (2026-12-18, `cc/rektbit` 27dd9cc; Windows Chrome GPU shots, `servir-dist` on 4420)
+
+Result: **fail**. The quad is still not on the display. Shots: `E:\Cursor Projects\MTO-rektbit\docs\wayfinder\escenas\assets\34-consola\34-390.png`, `34-1440.png` (replaced the previous pair).
+
+- The dark navy panel is a rotated parallelogram, bigger than the display. It overhangs the display's left edge (behind Héctor's shoulder) and its lower-left corner crosses over the left vent as a dark triangle (visible at 1440). The display's real glass shows to the right of it.
+- Title reads "UTIFRESA" (the "PUT" is hidden by the shoulder/overhang); the cover image is not visible at either width.
+- Vent rims, the centre switch block, the knob and the console edge are visible and readable at 1440 except where the triangle crosses the left vent; at 390 the vents are small but separable.
+- Amber sweep not checked (the capture script freezes the frame). The capture script reports one 404 at each width (not identified, same as before).
+
+```text
+console / display crop L*, ticket-23 shot -> this build (scripts/comparar-luz.py; ticket-23 shot first; boxes as in the Resolution)
+  390   console 3.4 -> 5.8 (-2.4)    display 65.6 -> 16.8 (+48.8)
+  1440  console 20.3 -> 20.8 (-0.5)  display 51.8 -> 19.7 (+32.1)
+previous (27dd9cc's parent, fb03c2a) shots, same boxes
+  390   console 3.4 -> 9.2   display 65.6 -> 49.5
+  1440  console 20.3 -> 14.4  display 51.8 -> 39.8
+medir-peso 390 phone: entry_bytes=1841297 (cap 3000000) after_bytes=7347456  pass
+```
+
+The display crop now reads L* 17-20 because the navy panel (not the glass) fills it, so the display number measures the panel; the console crop at 1440 recovered (20.8, ticket 23: 20.3) because the panel moved off it. The quad refit does not pass the "quad stays within the display" check: it needs the quad's corners inset inside the glass outline in screen space, not just inside the mesh's bounding box.
