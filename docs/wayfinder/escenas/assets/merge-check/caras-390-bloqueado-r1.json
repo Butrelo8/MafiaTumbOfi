@@ -1,0 +1,99 @@
+{
+ "url": "http://127.0.0.1:8813/escena/",
+ "ancho": "390",
+ "formato": "bloqueado",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: net::ERR_FAILED"
+ ],
+ "avisos": [
+  "info: [vivo] baked cabin meshes 8",
+  "info: [vivo] first frame 1398 ms; load 1298",
+  "warning: [vivo] caras: KTX2 failed, using WebP TypeError: Failed to fetch\n    at Tr.load (http://127.0.0.1:8813/_astro/vivoSecciones.CzbjbuHE.js:40:58294)\n    at bx.load (http://127.0.0.1:8813/_astro/vivoSecciones.CzbjbuHE.js:3947:68685)\n    at http://127.0.0.1:8813/_astro/vivoSecciones.CzbjbuHE.js:40:57097\n"
+ ],
+ "peticiones": [
+  {
+   "url": "/_astro/vivoSecciones.CzbjbuHE.js",
+   "bytes": 158809,
+   "inicio_ms_tras_primer_frame": -1330
+  },
+  {
+   "url": "/vivo/cabina-horno-reparto-p.bin",
+   "bytes": 103836,
+   "inicio_ms_tras_primer_frame": 1026
+  },
+  {
+   "url": "/_astro/vivoCaras.DB2rCzx8.js",
+   "bytes": 23448,
+   "inicio_ms_tras_primer_frame": 1026
+  },
+  {
+   "url": "/vivo/reparto-ktx2.glb",
+   "bytes": 0,
+   "inicio_ms_tras_primer_frame": 1144
+  },
+  {
+   "url": "/vivo/reparto.glb",
+   "bytes": 3473570,
+   "inicio_ms_tras_primer_frame": 1154
+  }
+ ],
+ "primerFrame_ms": 2431,
+ "cargado_ms": 2977,
+ "marca": {
+  "inicio": 2896.3,
+  "duracion_ms": 2.7,
+  "detail": [
+   {
+    "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "base_gorra",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   }
+  ]
+ },
+ "frames": {
+  "ventana_max_ms": 133.4,
+  "ventana_top3_ms": [
+   133.4,
+   66.7,
+   33.4
+  ],
+  "ventana_mayores_de_50": 2,
+  "ventana_mayor_en_ms_tras_marca": -46,
+  "mediana_calma_ms": null,
+  "abarca_ms": 16.6,
+  "siguiente_ms": 66.7,
+  "siguiente2_ms": null,
+  "mediana_previa_ms": 16.7,
+  "mas_larga_en_ventana_ms": 16.6
+ },
+ "fases": {
+  "exterior": 2730.800000011921,
+  "reparto": 2899.100000023842
+ },
+ "ttff": 1397.800000011921,
+ "tris": 1061076
+}

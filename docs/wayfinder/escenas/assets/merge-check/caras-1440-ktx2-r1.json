@@ -1,0 +1,122 @@
+{
+ "url": "http://127.0.0.1:8813/escena/",
+ "ancho": "1440",
+ "formato": "ktx2",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "avisos": [
+  "info: [vivo] baked cabin meshes 8",
+  "info: [vivo] first frame 1917 ms; load 1815"
+ ],
+ "peticiones": [
+  {
+   "url": "/_astro/vivoSecciones.CzbjbuHE.js",
+   "bytes": 158809,
+   "inicio_ms_tras_primer_frame": -1846
+  },
+  {
+   "url": "/_astro/vivoCaras.DB2rCzx8.js",
+   "bytes": 23448,
+   "inicio_ms_tras_primer_frame": 32
+  },
+  {
+   "url": "/vivo/reparto-ktx2.glb",
+   "bytes": 0,
+   "inicio_ms_tras_primer_frame": 835
+  },
+  {
+   "url": "/_astro/basis_transcoder.o4Hde_L7.js",
+   "bytes": 14844,
+   "inicio_ms_tras_primer_frame": 1115
+  },
+  {
+   "url": "/_astro/basis_transcoder.VXdx5NbI.wasm",
+   "bytes": 229701,
+   "inicio_ms_tras_primer_frame": 1116
+  }
+ ],
+ "primerFrame_ms": 1955,
+ "cargado_ms": 3916,
+ "marca": {
+  "inicio": 3722.5,
+  "duracion_ms": 0.6,
+  "detail": [
+   {
+    "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+    "format": 37808,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 10
+   },
+   {
+    "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+    "format": 37808,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 10
+   },
+   {
+    "name": "base_gorra",
+    "format": 37808,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 10
+   },
+   {
+    "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+    "format": 37808,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 10
+   }
+  ]
+ },
+ "frames": {
+  "grandes_tras_marca": [
+   [
+    2363,
+    2383.3
+   ],
+   [
+    6296,
+    3933.1
+   ],
+   [
+    8046,
+    1733.3
+   ],
+   [
+    8213,
+    166.7
+   ]
+  ],
+  "ventana_max_ms": 3933.1,
+  "ventana_top3_ms": [
+   3933.1,
+   2383.3,
+   1733.3
+  ],
+  "ventana_mayores_de_50": 4,
+  "ventana_mayor_en_ms_tras_marca": 6296,
+  "mediana_calma_ms": 2850,
+  "abarca_ms": 2383.3,
+  "siguiente_ms": 3933.1,
+  "siguiente2_ms": 16.7,
+  "mediana_previa_ms": 16.7,
+  "mas_larga_en_ventana_ms": 2383.3
+ },
+ "largas_tras_marca": [
+  [
+   5835,
+   469
+  ]
+ ],
+ "frames_tras_marca": 20,
+ "fases": {
+  "exterior": 3021.600000023842,
+  "reparto": 3723.199999988079
+ },
+ "ttff": 1916.5,
+ "tris": 1045548
+}

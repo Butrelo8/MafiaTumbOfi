@@ -38,3 +38,26 @@ The two desktop pole lights follow the existing pole positions, with a warmer, t
 3. Run `node scripts/medir-peso.mjs <scene-url>` on the final integrated build and record phone entry bytes against the 3,000,000-byte cap.
 
 The strip position, brightness, desktop tuning, shader compilation and real-device performance remain visually and operationally unverified.
+
+### Merge-check measurements (2026-12-17, SwiftShader, DPR 1, build of 854f233 served with `scripts/servir-dist.mjs`)
+
+Scripts and raw data: `assets/merge-check/barrido.mjs`, `comparar-barrido.py`, `barrido-*.json`, `390-25-*.png`, `1440-25-*.png`.
+
+```text
+Sweep interval        64 m / 19.2 m/s = 3.333 s (desktop stepped run: 0.96 m per 0.05 s step -> 3.333 s)
+                      phone stepped run: strip hands over to the next pole after 64.32 m of travel
+Phone strip bytes     0 (procedural shader)
+Phone entry bytes     1,846,329  (medir-peso /escena/, 0 gestures; limit 3,000,000; last 1,883,189)
+Dash lift vs between-passes shot (390, mean RGB change in the dash crop, strength 0 = base bake)
+  left   dY +3.0   centre dR +23.7 dG +15.2 dB +8.2 (dY +15.7)   right dY +0.5   between 0.0
+Low-fps fade, 390     probe: median 483 ms -> "dpr 1, sin postes"; uFuerza falls monotonically 1 -> 0 in 9.1 s
+                      wall (about 19 frames of 0.48 s at the 0.05 s dt cap) and stays 0 for the next 402 samples
+                      (64.6 m of travel); the shot after the fade equals the between-passes shot
+Low-fps fade, 1440    probe: median 4033 ms -> both pole lights invisible and they stay off
+Console               no shader or program errors; one 404 on every run (also in the WebP control and before
+                      this ticket; not identified) and SwiftShader's KHR_parallel_shader_compile warning
+```
+
+Shots: `E:\Cursor Projects\MTO-speedrundrone\docs\wayfinder\escenas\assets\merge-check\` (`390-25-izq|centro|der|entre.png`, `390-25-dash-tira.png` crops the dash of all four, `390-25-lento-despues.png`, `1440-25-t000...t132.png` every 12 steps, `1440-25-lento-despues.png`). In the strip the amber stays inside the dashboard box and does not reach the riders.
+
+Not verified: how the two retuned desktop lights read (frames exist; no brightness numbers), real-device frame time, and the owner check that it reads as passing streetlights. Ready for the owner's look; not closed.

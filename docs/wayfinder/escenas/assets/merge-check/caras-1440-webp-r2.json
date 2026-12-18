@@ -1,0 +1,116 @@
+{
+ "url": "http://127.0.0.1:8813/escena/?caras=webp",
+ "ancho": "1440",
+ "formato": "webp",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "avisos": [
+  "info: [vivo] baked cabin meshes 8",
+  "info: [vivo] first frame 2144 ms; load 2040"
+ ],
+ "peticiones": [
+  {
+   "url": "/_astro/vivoSecciones.CzbjbuHE.js",
+   "bytes": 158809,
+   "inicio_ms_tras_primer_frame": -2077
+  },
+  {
+   "url": "/_astro/vivoCaras.DB2rCzx8.js",
+   "bytes": 23448,
+   "inicio_ms_tras_primer_frame": 22
+  },
+  {
+   "url": "/vivo/reparto.glb",
+   "bytes": 3473570,
+   "inicio_ms_tras_primer_frame": 5583
+  }
+ ],
+ "primerFrame_ms": 7659,
+ "cargado_ms": 9099,
+ "marca": {
+  "inicio": 8747.4,
+  "duracion_ms": 3.7,
+  "detail": [
+   {
+    "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "base_gorra",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   }
+  ]
+ },
+ "frames": {
+  "grandes_tras_marca": [
+   [
+    334,
+    333.4
+   ],
+   [
+    1184,
+    733.2
+   ],
+   [
+    3284,
+    2100
+   ],
+   [
+    5201,
+    1916.6
+   ],
+   [
+    7100,
+    1899.9
+   ]
+  ],
+  "ventana_max_ms": 2100,
+  "ventana_top3_ms": [
+   2100,
+   1916.6,
+   1899.9
+  ],
+  "ventana_mayores_de_50": 5,
+  "ventana_mayor_en_ms_tras_marca": 3284,
+  "mediana_calma_ms": 1933.3,
+  "abarca_ms": 16.6,
+  "siguiente_ms": 333.4,
+  "siguiente2_ms": 16.6,
+  "mediana_previa_ms": 33.3,
+  "mas_larga_en_ventana_ms": 333.4
+ },
+ "largas_tras_marca": [
+  [
+   4,
+   337
+  ]
+ ],
+ "frames_tras_marca": 20,
+ "fases": {
+  "exterior": 8181.5,
+  "reparto": 8751.299999952316
+ },
+ "ttff": 2143.899999976158,
+ "tris": 1045548
+}

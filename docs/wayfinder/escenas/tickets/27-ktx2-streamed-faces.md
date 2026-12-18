@@ -134,3 +134,52 @@ WebP      /escena/?f=0&caras=webp
 
 Upload hitch, encoded transfer through the first frame, browser fallback and visual parity are unverified.
 Keep the ticket open for the owner comparison. If texture detail drops, restore WebP as the default.
+
+### Merge-check measurements (2026-12-17, SwiftShader, DPR 1, build of 854f233)
+
+Scripts and raw data: `assets/merge-check/caras.mjs`, `comparar-caras.py`, `caras-*-{ktx2,webp,bc7}-r1..r5.json`, `caras-*-fijo.json`, `caras-comparacion.json`. Software GL: the frame numbers are CPU rasterising, not a GPU hitch.
+
+```text
+Transfer (CDP, 390)           WebP        KTX2
+cast GLB                      3,473,570   4,137,022   (+663,452)
+Basis wasm (brotli/raw)             -     229,701 / 527,565; Basis js 14,844 / 13,951 raw
+lazy vivoCaras chunk             23,448      23,448   (both controls)
+Cast GLB request start, run 1      +2.3 s       +3.9 s   (after the first frame in every run)
+Phone entry bytes (medir-peso)           1,846,329 for the plain page (KTX2 path); limit 3,000,000
+
+Upload call, vivo:caras-upload (CPU wall ms, 5 cold runs each)
+                 median (min-max)
+390   WebP     2.6 (2.3-8.3)      KTX2   0.6 (0.5-0.8)
+1440  WebP     3.1 (2.3-3.7)      KTX2   1.0 (0.6-1.2)       BC7 target, 3 runs: 0.7 (0.4-0.8)
+GPU format of the four maps: KTX2 ASTC 4x4 (37808) on SwiftShader, BC7 (36492) with ASTC/ETC/S3TC hidden; WebP RGBA8 (1023)
+
+Longest frame in the 10 s after the marker, per run (ms)
+390   WebP  2333 1583 1367 1000 933      KTX2  1050 1050 1600 933 1083     steady frame: 750 either format
+1440  WebP  3850 2100 3667 3533 3933     KTX2  3933 7633 5967 4217 4233    steady frame: 1900-2900
+Long tasks after the marker, longest per run
+390   WebP  97 84 455 86 60              KTX2  100 444 86 432 102
+1440  WebP  237 337 208 311 178          KTX2  469 7630 5967 172 104         BC7: 297 3929 838
+```
+
+The upload call is cheaper with KTX2 (about 1 ms against 2.6-3.1 ms), but the frame interval around it cannot tell the two apart here: steady frames take 0.75 s at 390 and 1.9-2.9 s at 1440 under SwiftShader, so a 1-8 s frame is one to three steady frames. The two 1440 KTX2 runs with 6-7.6 s long tasks (WebP never above 0.34 s) are the only signal; software ASTC/BC7 decoding is the likely cause but this was not isolated. The visible hitch on a real GPU is unmeasured.
+
+Same-framing crops (`encuadrarCara`, `?f=0`, `#lienzo` at DPR 1, WebP against KTX2; top third of the figure = cap and hair, the rest = skin):
+
+```text
+              SSIM all   SSIM cap  SSIM skin   PSNR dB    p99 |diff|
+1440 manager   0.9986    0.9988    0.9986      49.3       2.3
+1440 hector    0.9989    0.9996    0.9987      51.3       1.7
+1440 alejandro 0.9994    0.9995    0.9993      55.4       1.3
+1440 diego     0.9986    0.9988    0.9985      53.0       1.3
+390  manager   0.9982    0.9988    0.9979      45.8       4.0
+390  hector    0.9987    0.9998    0.9982      47.5       3.0
+390  alejandro 0.9993    0.9994    0.9993      49.4       2.0
+390  diego     0.9990    0.9993    0.9988      47.9       2.0
+BC7 at 1440 matches ASTC within 0.2 dB.
+```
+
+Side-by-side crops with a x4 difference panel: `assets/merge-check/{1440,390}-27-comparacion-ktx2-<member>.png`. The pixel difference is at most 4 levels at p99; whether the owner sees any loss in cap stitching or skin is the visual check and is still open.
+
+Fallbacks (each 1 run per width): with every compressed-texture extension hidden the cast arrives as WebP (all four maps format 1023, upload 2.4 ms at 390, 4.1 ms at 1440, no `reparto-ktx2.glb` request); with `reparto-ktx2.glb` aborted the console logs `[vivo] caras: KTX2 failed, using WebP` and the WebP cast swaps in (upload 2.7 / 6.0 ms). No new errors in either.
+
+Not verified: GPU hitch on real hardware, Safari/iOS (no ASTC or BC7 path tested on a real GPU), owner comparison. Ready for the owner's look; not closed.

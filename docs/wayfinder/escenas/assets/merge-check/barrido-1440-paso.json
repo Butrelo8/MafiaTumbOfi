@@ -1,0 +1,3679 @@
+{
+ "ancho": "1440",
+ "modo": "paso",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "avisos": [
+  "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+ ],
+ "vivo": {
+  "telefono": false,
+  "calls": 59,
+  "tris": 527387
+ },
+ "escena": {
+  "velocidad": 19.2,
+  "periodo": 192
+ },
+ "filas": [
+  {
+   "pasoEsc": 9.61,
+   "z": 14.122,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 6.12
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -57.88
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 0,
+   "foto": "t000"
+  },
+  {
+   "pasoEsc": 77.2,
+   "z": 15.082,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 7.08
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -56.92
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 1
+  },
+  {
+   "pasoEsc": 77.29,
+   "z": 16.042,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 8.04
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -55.96
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 2
+  },
+  {
+   "pasoEsc": 77.37,
+   "z": 17.002,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 9
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -55
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 3
+  },
+  {
+   "pasoEsc": 77.46,
+   "z": 17.962,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 9.96
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -54.04
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 4
+  },
+  {
+   "pasoEsc": 77.56,
+   "z": 18.922,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 10.92
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -53.08
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 5
+  },
+  {
+   "pasoEsc": 77.65,
+   "z": 19.882,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 11.88
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -52.12
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 6
+  },
+  {
+   "pasoEsc": 77.73,
+   "z": 20.842,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 12.84
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -51.16
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 7
+  },
+  {
+   "pasoEsc": 77.81,
+   "z": 21.802,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 13.8
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -50.2
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 8
+  },
+  {
+   "pasoEsc": 77.89,
+   "z": 22.762,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 14.76
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -49.24
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 9
+  },
+  {
+   "pasoEsc": 77.97,
+   "z": 23.722,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 15.72
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -48.28
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 10
+  },
+  {
+   "pasoEsc": 78.06,
+   "z": 24.682,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 16.68
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -47.32
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 11
+  },
+  {
+   "pasoEsc": 78.15,
+   "z": 25.642,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 17.64
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -46.36
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 12,
+   "foto": "t012"
+  },
+  {
+   "pasoEsc": 128.17,
+   "z": 26.602,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 18.6
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -45.4
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 13
+  },
+  {
+   "pasoEsc": 128.25,
+   "z": 27.562,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 19.56
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -44.44
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 14
+  },
+  {
+   "pasoEsc": 128.34,
+   "z": 28.522,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 20.52
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -43.48
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 15
+  },
+  {
+   "pasoEsc": 128.42,
+   "z": 29.482,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 21.48
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -42.52
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 16
+  },
+  {
+   "pasoEsc": 128.49,
+   "z": 30.442,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 22.44
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -41.56
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 17
+  },
+  {
+   "pasoEsc": 128.57,
+   "z": 31.402,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 23.4
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -40.6
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 18
+  },
+  {
+   "pasoEsc": 128.66,
+   "z": 32.362,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 24.36
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -39.64
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 19
+  },
+  {
+   "pasoEsc": 128.74,
+   "z": 33.322,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 25.32
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -38.68
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 20
+  },
+  {
+   "pasoEsc": 128.83,
+   "z": 34.282,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 26.28
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -37.72
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 21
+  },
+  {
+   "pasoEsc": 128.91,
+   "z": 35.242,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 27.24
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -36.76
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 22
+  },
+  {
+   "pasoEsc": 128.99,
+   "z": 36.202,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 28.2
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -35.8
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 23
+  },
+  {
+   "pasoEsc": 129.07,
+   "z": 37.162,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 29.16
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -34.84
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 24,
+   "foto": "t024"
+  },
+  {
+   "pasoEsc": 178.16,
+   "z": 38.122,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 30.12
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -33.88
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 25
+  },
+  {
+   "pasoEsc": 178.24,
+   "z": 39.082,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 31.08
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -32.92
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 26
+  },
+  {
+   "pasoEsc": 178.32,
+   "z": 40.042,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -31.96
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 32.04
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 27
+  },
+  {
+   "pasoEsc": 178.41,
+   "z": 41.002,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -31
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 33
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 28
+  },
+  {
+   "pasoEsc": 178.48,
+   "z": 41.962,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -30.04
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 33.96
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 29
+  },
+  {
+   "pasoEsc": 178.56,
+   "z": 42.922,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -29.08
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 34.92
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 30
+  },
+  {
+   "pasoEsc": 178.64,
+   "z": 43.882,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -28.12
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 35.88
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 31
+  },
+  {
+   "pasoEsc": 178.72,
+   "z": 44.842,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -27.16
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 36.84
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 32
+  },
+  {
+   "pasoEsc": 178.8,
+   "z": 45.802,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -26.2
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 37.8
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 33
+  },
+  {
+   "pasoEsc": 178.88,
+   "z": 46.762,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -25.24
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 38.76
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 34
+  },
+  {
+   "pasoEsc": 178.96,
+   "z": 47.722,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -24.28
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 39.72
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 35
+  },
+  {
+   "pasoEsc": 179.04,
+   "z": 48.682,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -23.32
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 40.68
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 36,
+   "foto": "t036"
+  },
+  {
+   "pasoEsc": 229.17,
+   "z": 49.642,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -22.36
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 41.64
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 37
+  },
+  {
+   "pasoEsc": 229.24,
+   "z": 50.602,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -21.4
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 42.6
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 38
+  },
+  {
+   "pasoEsc": 229.32,
+   "z": 51.562,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -20.44
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 43.56
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 39
+  },
+  {
+   "pasoEsc": 229.4,
+   "z": 52.522,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -19.48
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 44.52
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 40
+  },
+  {
+   "pasoEsc": 229.48,
+   "z": 53.482,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -18.52
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 45.48
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 41
+  },
+  {
+   "pasoEsc": 229.56,
+   "z": 54.442,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -17.56
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 46.44
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 42
+  },
+  {
+   "pasoEsc": 229.64,
+   "z": 55.402,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -16.6
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 47.4
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 43
+  },
+  {
+   "pasoEsc": 229.73,
+   "z": 56.362,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -15.64
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 48.36
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 44
+  },
+  {
+   "pasoEsc": 229.81,
+   "z": 57.322,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -14.68
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 49.32
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 45
+  },
+  {
+   "pasoEsc": 229.89,
+   "z": 58.282,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -13.72
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 50.28
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 46
+  },
+  {
+   "pasoEsc": 229.97,
+   "z": 59.242,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -12.76
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 51.24
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 47
+  },
+  {
+   "pasoEsc": 230.07,
+   "z": 60.202,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -11.8
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 52.2
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 48,
+   "foto": "t048"
+  },
+  {
+   "pasoEsc": 280.04,
+   "z": 61.162,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -10.84
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 53.16
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 49
+  },
+  {
+   "pasoEsc": 280.13,
+   "z": 62.122,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -9.88
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 54.12
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 50
+  },
+  {
+   "pasoEsc": 280.21,
+   "z": 63.082,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -8.92
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 55.08
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 51
+  },
+  {
+   "pasoEsc": 280.3,
+   "z": 64.042,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -7.96
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 56.04
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 52
+  },
+  {
+   "pasoEsc": 280.38,
+   "z": 65.002,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -7
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 57
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 53
+  },
+  {
+   "pasoEsc": 280.48,
+   "z": 65.962,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -6.04
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 57.96
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 54
+  },
+  {
+   "pasoEsc": 280.57,
+   "z": 66.922,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -5.08
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 58.92
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 55
+  },
+  {
+   "pasoEsc": 280.66,
+   "z": 67.882,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -4.12
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 59.88
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 56
+  },
+  {
+   "pasoEsc": 280.74,
+   "z": 68.842,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -3.16
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 60.84
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 57
+  },
+  {
+   "pasoEsc": 280.82,
+   "z": 69.802,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -2.2
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 61.8
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 58
+  },
+  {
+   "pasoEsc": 280.9,
+   "z": 70.762,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -1.24
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 62.76
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 59
+  },
+  {
+   "pasoEsc": 280.98,
+   "z": 71.722,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -0.28
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 63.72
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 60,
+   "foto": "t060"
+  },
+  {
+   "pasoEsc": 331.3,
+   "z": 72.682,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 0.68
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -63.32
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 61
+  },
+  {
+   "pasoEsc": 331.38,
+   "z": 73.642,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 1.64
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -62.36
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 62
+  },
+  {
+   "pasoEsc": 331.46,
+   "z": 74.602,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 2.6
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -61.4
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 63
+  },
+  {
+   "pasoEsc": 331.54,
+   "z": 75.562,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 3.56
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -60.44
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 64
+  },
+  {
+   "pasoEsc": 331.62,
+   "z": 76.522,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 4.52
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -59.48
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 65
+  },
+  {
+   "pasoEsc": 331.7,
+   "z": 77.482,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 5.48
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -58.52
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 66
+  },
+  {
+   "pasoEsc": 331.77,
+   "z": 78.442,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 6.44
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -57.56
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 67
+  },
+  {
+   "pasoEsc": 331.86,
+   "z": 79.402,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 7.4
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -56.6
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 68
+  },
+  {
+   "pasoEsc": 331.94,
+   "z": 80.362,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 8.36
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -55.64
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 69
+  },
+  {
+   "pasoEsc": 332.02,
+   "z": 81.322,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 9.32
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -54.68
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 70
+  },
+  {
+   "pasoEsc": 332.1,
+   "z": 82.282,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 10.28
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -53.72
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 71
+  },
+  {
+   "pasoEsc": 332.17,
+   "z": 83.242,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 11.24
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -52.76
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 72,
+   "foto": "t072"
+  },
+  {
+   "pasoEsc": 381.47,
+   "z": 84.202,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 12.2
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -51.8
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 73
+  },
+  {
+   "pasoEsc": 381.54,
+   "z": 85.162,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 13.16
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -50.84
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 74
+  },
+  {
+   "pasoEsc": 381.62,
+   "z": 86.122,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 14.12
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -49.88
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 75
+  },
+  {
+   "pasoEsc": 381.7,
+   "z": 87.082,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 15.08
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -48.92
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 76
+  },
+  {
+   "pasoEsc": 381.79,
+   "z": 88.042,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 16.04
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -47.96
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 77
+  },
+  {
+   "pasoEsc": 381.87,
+   "z": 89.002,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 17
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -47
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 78
+  },
+  {
+   "pasoEsc": 381.95,
+   "z": 89.962,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 17.96
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -46.04
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 79
+  },
+  {
+   "pasoEsc": 382.04,
+   "z": 90.922,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 18.92
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -45.08
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 80
+  },
+  {
+   "pasoEsc": 382.12,
+   "z": 91.882,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 19.88
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -44.12
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 81
+  },
+  {
+   "pasoEsc": 382.21,
+   "z": 92.842,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 20.84
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -43.16
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 82
+  },
+  {
+   "pasoEsc": 382.29,
+   "z": 93.802,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 21.8
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -42.2
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 83
+  },
+  {
+   "pasoEsc": 382.37,
+   "z": 94.762,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 22.76
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -41.24
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 84,
+   "foto": "t084"
+  },
+  {
+   "pasoEsc": 432.55,
+   "z": 95.722,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 23.72
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -40.28
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 85
+  },
+  {
+   "pasoEsc": 432.63,
+   "z": 96.682,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 24.68
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -39.32
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 86
+  },
+  {
+   "pasoEsc": 432.71,
+   "z": 97.642,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 25.64
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -38.36
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 87
+  },
+  {
+   "pasoEsc": 432.79,
+   "z": 98.602,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 26.6
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -37.4
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 88
+  },
+  {
+   "pasoEsc": 432.88,
+   "z": 99.562,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 27.56
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -36.44
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 89
+  },
+  {
+   "pasoEsc": 432.96,
+   "z": 100.522,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 28.52
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -35.48
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 90
+  },
+  {
+   "pasoEsc": 433.04,
+   "z": 101.482,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 29.48
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -34.52
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 91
+  },
+  {
+   "pasoEsc": 433.11,
+   "z": 102.442,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 30.44
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -33.56
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 92
+  },
+  {
+   "pasoEsc": 433.19,
+   "z": 103.402,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 31.4
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -32.6
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 93
+  },
+  {
+   "pasoEsc": 433.27,
+   "z": 104.362,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -31.64
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 32.36
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 94
+  },
+  {
+   "pasoEsc": 433.35,
+   "z": 105.322,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -30.68
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 33.32
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 95
+  },
+  {
+   "pasoEsc": 433.43,
+   "z": 106.282,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -29.72
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 34.28
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 96,
+   "foto": "t096"
+  },
+  {
+   "pasoEsc": 483.16,
+   "z": 107.242,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -28.76
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 35.24
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 97
+  },
+  {
+   "pasoEsc": 483.24,
+   "z": 108.202,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -27.8
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 36.2
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 98
+  },
+  {
+   "pasoEsc": 483.32,
+   "z": 109.162,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -26.84
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 37.16
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 99
+  },
+  {
+   "pasoEsc": 483.4,
+   "z": 110.122,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -25.88
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 38.12
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 100
+  },
+  {
+   "pasoEsc": 483.48,
+   "z": 111.082,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -24.92
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 39.08
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 101
+  },
+  {
+   "pasoEsc": 483.56,
+   "z": 112.042,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -23.96
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 40.04
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 102
+  },
+  {
+   "pasoEsc": 483.64,
+   "z": 113.002,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -23
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 41
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 103
+  },
+  {
+   "pasoEsc": 483.71,
+   "z": 113.962,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -22.04
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 41.96
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 104
+  },
+  {
+   "pasoEsc": 483.79,
+   "z": 114.922,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -21.08
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 42.92
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 105
+  },
+  {
+   "pasoEsc": 483.87,
+   "z": 115.882,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -20.12
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 43.88
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 106
+  },
+  {
+   "pasoEsc": 483.94,
+   "z": 116.842,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -19.16
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 44.84
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 107
+  },
+  {
+   "pasoEsc": 484.03,
+   "z": 117.802,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -18.2
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 45.8
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 108,
+   "foto": "t108"
+  },
+  {
+   "pasoEsc": 532.82,
+   "z": 118.762,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -17.24
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 46.76
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 109
+  },
+  {
+   "pasoEsc": 532.9,
+   "z": 119.722,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -16.28
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 47.72
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 110
+  },
+  {
+   "pasoEsc": 532.98,
+   "z": 120.682,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -15.32
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 48.68
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 111
+  },
+  {
+   "pasoEsc": 533.06,
+   "z": 121.642,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -14.36
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 49.64
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 112
+  },
+  {
+   "pasoEsc": 533.16,
+   "z": 122.602,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -13.4
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 50.6
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 113
+  },
+  {
+   "pasoEsc": 533.25,
+   "z": 123.562,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -12.44
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 51.56
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 114
+  },
+  {
+   "pasoEsc": 533.33,
+   "z": 124.522,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -11.48
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 52.52
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 115
+  },
+  {
+   "pasoEsc": 533.4,
+   "z": 125.482,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -10.52
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 53.48
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 116
+  },
+  {
+   "pasoEsc": 533.48,
+   "z": 126.442,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -9.56
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 54.44
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 117
+  },
+  {
+   "pasoEsc": 533.56,
+   "z": 127.402,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -8.6
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 55.4
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 118
+  },
+  {
+   "pasoEsc": 533.65,
+   "z": 128.362,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -7.64
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 56.36
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 119
+  },
+  {
+   "pasoEsc": 533.73,
+   "z": 129.322,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -6.68
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 57.32
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 120,
+   "foto": "t120"
+  },
+  {
+   "pasoEsc": 583.45,
+   "z": 130.282,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -5.72
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 58.28
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 121
+  },
+  {
+   "pasoEsc": 583.53,
+   "z": 131.242,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -4.76
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 59.24
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 122
+  },
+  {
+   "pasoEsc": 583.62,
+   "z": 132.202,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -3.8
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 60.2
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 123
+  },
+  {
+   "pasoEsc": 583.7,
+   "z": 133.162,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -2.84
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 61.16
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 124
+  },
+  {
+   "pasoEsc": 583.78,
+   "z": 134.122,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -1.88
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 62.12
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 125
+  },
+  {
+   "pasoEsc": 583.86,
+   "z": 135.082,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -0.92
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 63.08
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 126
+  },
+  {
+   "pasoEsc": 583.94,
+   "z": 136.042,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 0.04
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -63.96
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 127
+  },
+  {
+   "pasoEsc": 584.02,
+   "z": 137.002,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 1
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -63
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 128
+  },
+  {
+   "pasoEsc": 584.1,
+   "z": 137.962,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 1.96
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -62.04
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 129
+  },
+  {
+   "pasoEsc": 584.18,
+   "z": 138.922,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 2.92
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -61.08
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 130
+  },
+  {
+   "pasoEsc": 584.26,
+   "z": 139.882,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 3.88
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -60.12
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 131
+  },
+  {
+   "pasoEsc": 584.34,
+   "z": 140.842,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 4.84
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -59.16
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 132,
+   "foto": "t132"
+  },
+  {
+   "pasoEsc": 634.85,
+   "z": 141.802,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 5.8
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -58.2
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 133
+  },
+  {
+   "pasoEsc": 634.94,
+   "z": 142.762,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 6.76
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -57.24
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 134
+  },
+  {
+   "pasoEsc": 635.01,
+   "z": 143.722,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 7.72
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -56.28
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 135
+  },
+  {
+   "pasoEsc": 635.09,
+   "z": 144.682,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 8.68
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -55.32
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 136
+  },
+  {
+   "pasoEsc": 635.17,
+   "z": 145.642,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 9.64
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -54.36
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 137
+  },
+  {
+   "pasoEsc": 635.26,
+   "z": 146.602,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 10.6
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -53.4
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 138
+  },
+  {
+   "pasoEsc": 635.33,
+   "z": 147.562,
+   "uPaso": null,
+   "uFuerza": null,
+   "luces": [
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": 11.56
+    },
+    {
+     "visible": true,
+     "i": 85,
+     "d": 20,
+     "x": 4.95,
+     "z": -52.44
+    }
+   ],
+   "dpr": 1,
+   "sondeo": "harness: sonda apagada",
+   "cargado": true,
+   "paso": 139
+  }
+ ],
+ "saltos": [],
+ "intervalo_s": null,
+ "pasadas_en_paso": [],
+ "intervalo_pasadas_s": null,
+ "metros_por_paso": 0.96,
+ "intervalo_por_z_s": 3.333
+}

@@ -1,0 +1,112 @@
+{
+ "url": "http://127.0.0.1:8813/escena/?caras=webp",
+ "ancho": "1440",
+ "formato": "webp",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "avisos": [
+  "info: [vivo] baked cabin meshes 8",
+  "info: [vivo] first frame 2190 ms; load 2083"
+ ],
+ "peticiones": [
+  {
+   "url": "/_astro/vivoSecciones.CzbjbuHE.js",
+   "bytes": 158809,
+   "inicio_ms_tras_primer_frame": -2113
+  },
+  {
+   "url": "/_astro/vivoCaras.DB2rCzx8.js",
+   "bytes": 23448,
+   "inicio_ms_tras_primer_frame": 23
+  },
+  {
+   "url": "/vivo/reparto.glb",
+   "bytes": 0,
+   "inicio_ms_tras_primer_frame": 524
+  }
+ ],
+ "primerFrame_ms": 2656,
+ "cargado_ms": 3631,
+ "marca": {
+  "inicio": 3362.7,
+  "duracion_ms": 3.3,
+  "detail": [
+   {
+    "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "base_gorra",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   }
+  ]
+ },
+ "frames": {
+  "grandes_tras_marca": [
+   [
+    236,
+    233.3
+   ],
+   [
+    2536,
+    2166.6
+   ],
+   [
+    6386,
+    3849.9
+   ],
+   [
+    8236,
+    1833.3
+   ]
+  ],
+  "ventana_max_ms": 3849.9,
+  "ventana_top3_ms": [
+   3849.9,
+   2166.6,
+   1833.3
+  ],
+  "ventana_mayores_de_50": 4,
+  "ventana_mayor_en_ms_tras_marca": 6386,
+  "mediana_calma_ms": 2099.9,
+  "abarca_ms": 16.7,
+  "siguiente_ms": 233.3,
+  "siguiente2_ms": 16.7,
+  "mediana_previa_ms": 33.3,
+  "mas_larga_en_ventana_ms": 233.3
+ },
+ "largas_tras_marca": [
+  [
+   5,
+   237
+  ]
+ ],
+ "frames_tras_marca": 20,
+ "fases": {
+  "exterior": 2910.300000011921,
+  "reparto": 3366
+ },
+ "ttff": 2189.900000035763,
+ "tris": 1036548
+}

@@ -1,0 +1,177 @@
+{
+ "url": "http://127.0.0.1:8813/escena/?caras=webp",
+ "ancho": "390",
+ "formato": "webp",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "avisos": [
+  "info: [vivo] baked cabin meshes 8",
+  "info: [vivo] first frame 1331 ms; load 1224"
+ ],
+ "peticiones": [
+  {
+   "url": "/_astro/vivoSecciones.CzbjbuHE.js",
+   "bytes": 158809,
+   "inicio_ms_tras_primer_frame": -1260
+  },
+  {
+   "url": "/vivo/cabina-horno-reparto-p.bin",
+   "bytes": 103836,
+   "inicio_ms_tras_primer_frame": 35
+  },
+  {
+   "url": "/_astro/vivoCaras.DB2rCzx8.js",
+   "bytes": 23448,
+   "inicio_ms_tras_primer_frame": 35
+  },
+  {
+   "url": "/vivo/reparto.glb",
+   "bytes": 3473570,
+   "inicio_ms_tras_primer_frame": 2269
+  }
+ ],
+ "primerFrame_ms": 3523,
+ "cargado_ms": 4213,
+ "marca": {
+  "inicio": 4083.7,
+  "duracion_ms": 2.3,
+  "detail": [
+   {
+    "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "base_gorra",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   },
+   {
+    "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+    "format": 1023,
+    "width": 512,
+    "height": 512,
+    "mipmaps": 0
+   }
+  ]
+ },
+ "frames": {
+  "grandes_tras_marca": [
+   [
+    52,
+    50
+   ],
+   [
+    419,
+    150
+   ],
+   [
+    569,
+    150
+   ],
+   [
+    719,
+    150
+   ],
+   [
+    869,
+    150
+   ],
+   [
+    1002,
+    133.3
+   ],
+   [
+    1169,
+    166.7
+   ],
+   [
+    2102,
+    933.2
+   ],
+   [
+    2636,
+    533.4
+   ],
+   [
+    3169,
+    533.3
+   ],
+   [
+    3702,
+    533.3
+   ],
+   [
+    4252,
+    550
+   ],
+   [
+    4769,
+    499.9
+   ],
+   [
+    5702,
+    933.3
+   ],
+   [
+    6419,
+    716.6
+   ],
+   [
+    7135,
+    716.7
+   ],
+   [
+    7869,
+    733.3
+   ],
+   [
+    8635,
+    766.6
+   ],
+   [
+    9352,
+    716.6
+   ]
+  ],
+  "ventana_max_ms": 933.3,
+  "ventana_top3_ms": [
+   933.3,
+   933.2,
+   766.6
+  ],
+  "ventana_mayores_de_50": 19,
+  "ventana_mayor_en_ms_tras_marca": 5702,
+  "mediana_calma_ms": 733.3,
+  "abarca_ms": 16.8,
+  "siguiente_ms": 50,
+  "siguiente2_ms": 16.6,
+  "mediana_previa_ms": 16.7,
+  "mas_larga_en_ventana_ms": 16.8
+ },
+ "largas_tras_marca": [
+  [
+   3,
+   60
+  ]
+ ],
+ "frames_tras_marca": 90,
+ "fases": {
+  "exterior": 3759.800000011921,
+  "reparto": 4086
+ },
+ "ttff": 1330.6000000238419,
+ "tris": 1061072
+}

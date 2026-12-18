@@ -1,0 +1,94 @@
+{
+ "url": "http://127.0.0.1:8822/escena/?f=0",
+ "ancho": "390",
+ "version": "sinmapa",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: net::ERR_FAILED",
+  "[vivo] night environment TypeError: Failed to fetch\n    at ws.load (http://127.0.0.1:8822/_astro/vivoSecciones.vv2FyBMb.js:40:56519)\n    at cg.load (http://127.0.0.1:8822/_astro/vivoSecciones.vv2FyBMb.js:40:59503)\n    at cg.load (http://127.0.0.1:8822/_astro/vivoSecciones.vv2FyBMb.js:3952:2226)\n    "
+ ],
+ "avisos": [
+  "info: [vivo] baked cabin meshes 8",
+  "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "info: [vivo] first frame 842 ms; load 719"
+ ],
+ "primerFrame_ms": 887,
+ "cargado_ms": 3694,
+ "env": null,
+ "ttff": 841.6000000000931,
+ "rafs_totales": 50,
+ "tris": 1061076,
+ "dpr": 1,
+ "sondeo": "",
+ "escena_environment": false,
+ "intensidad": 0.12,
+ "mediana_intervalo_ms": 16.7,
+ "peticiones": [
+  {
+   "url": "/_astro/vivoSecciones.vv2FyBMb.js",
+   "estado": 200,
+   "bytes": 143828,
+   "inicio_ms_tras_primer_frame": -752
+  },
+  {
+   "url": "/vivo/parada-cabina.glb",
+   "estado": 200,
+   "bytes": 565153,
+   "inicio_ms_tras_primer_frame": -717
+  },
+  {
+   "url": "/vivo/parada-brazos.glb",
+   "estado": 200,
+   "bytes": 730121,
+   "inicio_ms_tras_primer_frame": -717
+  },
+  {
+   "url": "/vivo/cabina-horno-p.bin",
+   "estado": 200,
+   "bytes": 57016,
+   "inicio_ms_tras_primer_frame": -716
+  },
+  {
+   "url": "/vivo/dikhololo-night-256.hdr",
+   "bytes": 0,
+   "inicio_ms_tras_primer_frame": 3
+  },
+  {
+   "url": "/vivo/parada-carroceria.glb",
+   "estado": 200,
+   "bytes": 902713,
+   "inicio_ms_tras_primer_frame": 14
+  },
+  {
+   "url": "/vivo/parada-carga.glb",
+   "estado": 200,
+   "bytes": 726417,
+   "inicio_ms_tras_primer_frame": 14
+  },
+  {
+   "url": "/vivo/cabina-horno-reparto-p.bin",
+   "estado": 200,
+   "bytes": 103884,
+   "inicio_ms_tras_primer_frame": 15
+  },
+  {
+   "url": "/vivo/reparto-ktx2.glb",
+   "estado": 200,
+   "bytes": 4137070,
+   "inicio_ms_tras_primer_frame": 71
+  }
+ ],
+ "hdr_recurso": {
+  "inicio": 844.6,
+  "fin": 860.8,
+  "transfer": 0,
+  "cuerpo": 0
+ },
+ "hdr": {
+  "url": "/vivo/dikhololo-night-256.hdr",
+  "bytes": 0,
+  "inicio_ms_tras_primer_frame": 3
+ },
+ "hdr_inicio_ms_tras_primer_frame": 3,
+ "hdr_fin_a_env_ms": null
+}
