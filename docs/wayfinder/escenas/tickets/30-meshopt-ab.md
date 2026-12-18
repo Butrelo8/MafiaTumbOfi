@@ -1,12 +1,12 @@
 ---
 title: A/B meshopt against Draco on the stop cuts
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: decided
+gist: Draco kept: meshopt larger on every cut, raw 11.8 vs 6.4 MB, gzip -9 9.0 vs 5.6 MB; bake keyed to vertex order (cc/maincharacterbit c7ea7f4)
 ---
 
 ## Question
@@ -29,3 +29,7 @@ Cost: 2–4 h, neutral fps, lower hitch risk (`docs/wayfinder/escenas/assets/19-
 ```sh
 bun test && bun run build
 ```
+
+## Resolution
+
+Draco kept: meshopt larger on every cut, raw 11.8 vs 6.4 MB, gzip -9 9.0 vs 5.6 MB; bake keyed to vertex order (cc/maincharacterbit c7ea7f4)
