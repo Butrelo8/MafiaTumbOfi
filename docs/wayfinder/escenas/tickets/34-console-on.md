@@ -6,7 +6,7 @@ assignee:
 gate:
 blocked_by: []
 closed_as:
-gist: Local dash bake lift and streamed release artwork; screenshots pending
+gist: Local dash bake lift and screen-aligned release artwork; screenshots pending
 ---
 
 ## Question
@@ -28,7 +28,7 @@ bun test && bun run build
 
 The phone bake now adds **0.006 scene-linear RGB** to visible vertices of `g63_aluminio` and `g63_plastico` inside a smooth ellipsoid around the display. The screen itself is excluded, so this lift is intended to recover detail around the vents, controls and console edge without raising the display bake. The bake reports how many vertices receive the lift.
 
-After the first live frame, the page loads the first release in `src/data/catalog.json` (`PUTIFRESA`, `/music/putifresa.webp`) and draws its cover and title on a small unlit quad fitted to `g63_pantalla`. The existing cover is 28,088 bytes on disk; actual transfer is to be measured after-frame. The ticket 25 amber sweep setup is unchanged; the release surface is attached after that shader is set up.
+After the first live frame, the page loads the first release in `src/data/catalog.json` (`PUTIFRESA`, `/music/putifresa.webp`) and draws its cover and title on a small unlit quad aligned to the camera-facing plane of `g63_pantalla`. The screen mesh is tilted, so the fit uses its principal local axes rather than assuming a world-aligned face. The existing cover is 28,088 bytes on disk; actual transfer is to be measured after-frame. The ticket 25 amber sweep setup is unchanged; the release surface is attached after that shader is set up.
 
 **Checks run:** `bun test` passes (167 tests); `bun run build` passes with `vite.cacheDir` in the worktree's ignored `tmp/vite` directory. Python source syntax parses. The Python bake-helper unit test could not run here: `uv` could not write its default cache, and its worktree cache could not fetch NumPy because DNS/network access is blocked. Blender bake output, the browser render, L* readings, transfer bytes and the owner's visual check are **not verified here**.
 
@@ -66,7 +66,7 @@ CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe' \
 ANCHOS=390,1440 \
 node.exe scripts/vivo-horno-tomas.mjs \
   http://127.0.0.1:4390/escena/ \
-  'E:\Cursor Projects\MTO-tweakingbit\docs\wayfinder\escenas\assets\34-consola' 34
+  'E:\Cursor Projects\MTO-rektbit\docs\wayfinder\escenas\assets\34-consola' 34
 ```
 
 Compare the console and display crops to ticket 23's screenshots. Boxes are `(x0,y0,x1,y1)` in screenshot pixels; the 390 capture is 1170 × 2532 because its device scale factor is 3:
@@ -85,7 +85,9 @@ UV_CACHE_DIR="$PWD/tmp/uv-cache" uv run -q --with numpy --with pillow python -I 
 node scripts/medir-peso.mjs http://127.0.0.1:4390/escena/
 ```
 
-Ticket 23 did not record the original pixel boxes, so these fixed crops give repeatable before/after L* readings but cannot reproduce its historical means exactly. Sonnet should record the two crop means, confirm the cover/title is legible at both widths and that the amber sweep still crosses the dash, then leave the ticket open for the owner's visual check.
+Ticket 23 did not record the original pixel boxes, so these fixed crops give repeatable before/after L* readings but cannot reproduce its historical means exactly.
+
+**Pending visual verification:** On a workstation with Windows Chrome, capture Stop 1 at 390×844 with DPR 3 and 1440×900. Save the files as `34-390.png` (1170×2532) and `34-1440.png` (1440×900) in `docs/wayfinder/escenas/assets/34-consola/`. Confirm that the quad stays within the display, the full cover and title are visible, the vents/knob remain clear, and ticket 25's amber sweep still crosses the dash. Record both L* comparisons and the visual result below. Chromium was unavailable for this worktree run, so those two screenshots remain for the verifier.
 
 ### Sonnet verification (2026-12-18, `cc/tweakingbit` fb03c2a; Blender 5.2.2 OptiX bake, Windows Chrome GPU shots)
 
@@ -109,6 +111,19 @@ Read the L* numbers with care: in the new shots a dark navy panel (the release s
 - The amber sweep was not checked (the capture script freezes the frame).
 - A 404 is reported at both widths by the capture script (not identified; `/music/putifresa.webp` exists and is in `dist/`).
 
-Needs Codex: refit the quad to `g63_pantalla` (position, size, depth), then re-shoot. The bake lift does not need rework.
+Codex refit the quad to `g63_pantalla`; the bake lift did not need rework. The follow-up screenshots remain pending.
 
 Weight (`scripts/medir-peso.mjs`, 390 phone, `servir-dist`): `entry_bytes=1840644` (cap 3000000), `after_bytes=7347735`; `/music/putifresa.webp` arrives after the first frame, 28,313 B transferred. Pass on weight.
+
+### Codex refit (2026-12-18, `cc/rektbit`)
+
+`geometriaPantalla` now fits the release quad to the screen mesh's principal local axes, puts it 2 mm in front of the camera-facing surface, and keeps it inset within the `g63_pantalla` bounds. The bake lift and bake payloads were left unchanged. The bounds test uses a tilted mesh named `g63_pantalla`, asserts all three quad bounds stay inside its bounds, and checks that the quad follows the camera to either side.
+
+```text
+bun test              PASS; 167 tests, 0 fail; 2,629 expect() calls
+bun run build         PASS; 3 static pages
+Vite cache            tmp/vite (inside this worktree)
+screenshots           pending; Chromium unavailable in this worktree
+```
+
+The verifier must capture `34-390.png` and `34-1440.png` as specified above, then record the crop L* values, cover/title visibility, recovered console details and amber sweep.
