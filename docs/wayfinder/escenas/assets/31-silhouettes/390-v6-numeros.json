@@ -1,0 +1,28 @@
+{
+ "vista": "390",
+ "etiqueta": "v6",
+ "px": 329160,
+ "mascara_primero_px": 86240,
+ "mascara_completo_px": 86964,
+ "iou_mascaras": 0.9765,
+ "solo_en_primero_px": 669,
+ "solo_en_completo_px": 1393,
+ "diff_medio_en_union": 6.7,
+ "diff_p95_en_union": 20,
+ "diff_fuera_de_union_gt12_px": 416,
+ "piezas_primero": [
+  31135,
+  25519,
+  14685,
+  14501,
+  389
+ ],
+ "piezas_completo": [
+  28284,
+  26053,
+  14872,
+  14760,
+  2584,
+  404
+ ]
+}

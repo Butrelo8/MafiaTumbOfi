@@ -32,35 +32,36 @@ Reference: the streamed cast of `merge-check/390-2-parada1-despues.jpg` is the t
 **Method.**
 
 - `scripts/vivo-cortar.mjs` keeps the arm meshes of `parada-brazos.glb` exactly as before (their per-vertex bake in `cabina-horno-p.bin` is keyed to them) and adds, for Héctor and the manager, the triangles the arm cut leaves out as `<rig>_cuerpo`, and for Diego and Alejandro their whole body. Every `_cuerpo` mesh sits on the same skin as its rider, so all four clips drive it and the later swap happens at the same animation time with the same pose.
-- The bodies are simplified to 10,000 triangles each (`SIL_TRIS`, from about 107,000 to 145,000) with meshoptimizer's attribute-aware simplifier. The atlas UVs weigh in, and the vertices that touch the arms stay locked so body and arms meet edge to edge. Position-only simplification (first attempt) smeared the textures. Cap decals are not in the opening.
-- Phones: `scripts/vivo-cuerpo-horno.mjs` carries the full cast's baked light onto each simplified vertex by position (the match is exact, 0.0001 m, because simplification keeps original vertices) and appends `cuerpo/<rig>` entries to `cabina-horno-p.bin`, copying the existing entries byte for byte. `hornearReparto` reads them for `_cuerpo` meshes. Without it the bodies were lit with one flat factor: the manager's cap was near black and Héctor's grey-blue (first attempt).
-- `tests/vivo-cortes.test.mjs` now expects four clips and six skinned meshes, and its opening-file budget goes from 1,500,000 to 1,800,000 bytes. `vivoHorno.test.ts` has a test for the `_cuerpo` bake. `bun test`: 166 pass, 0 fail; `bun run build` completes.
+- Each body is simplified with meshoptimizer's attribute-aware simplifier (the atlas UVs weigh in; position-only collapse smeared the textures; vertices touching the arms stay locked). Round 2 (Astra's review, "the manager's cap is faceted"): the head (triangles weighted to the Head bone, about 36,000 of 145,000) is simplified apart from the rest, to 6,000 triangles, and the rest of the body to 7,000, with the shared edge locked. Round 1 was 10,000 for everything. Each body is now about 13,000 triangles.
+- That alone did not remove the facets (mean difference 8.4 -> 7.5). The cause was the carried-over light: a Cycles bake is noisy per vertex, and a vertex of a simplified mesh spreads its value over a large triangle. `scripts/vivo-cuerpo-horno.mjs` now averages the baked vertices of the full cast within 12 mm of each simplified vertex (`CUERPO_RADIO`) and writes the result as `cuerpo/<rig>` entries of `cabina-horno-p.bin` (existing entries copied byte for byte). `hornearReparto` reads them for `_cuerpo` meshes. Without any carried light (first attempt) the caps were near black or grey-blue.
+- Cap decals are not in the opening.
+- `tests/vivo-cortes.test.mjs`: four clips and six skinned meshes are expected; the opening-file budget goes from 1,500,000 to 1,900,000 bytes (the measured sum is about 1.86 MB; the 3,000,000 entry cap is unchanged). `vivoHorno.test.ts` has a test for the `_cuerpo` bake. `bun test`: 166 pass, 0 fail; `bun run build` completes.
 - Only `src/lib/vivoHorno.ts` changed in `src/`; `src/scripts/vivoSecciones.ts` is untouched (the mixers already follow `brazos.animations`, and the swap already keeps the animation time).
 
 **Measured** (`apertura.mjs` with `?f`: the animation frozen at t=0, the full cast held back by a route until the first frame is photographed, then released; `apertura-diff.py`; SwiftShader, deviceScaleFactor 1). The cast mask of a frame is its difference from the same frame with the riders hidden.
 
 ```
-                                   390x844      1440x900
-cast mask, first frame (px)          85,958       624,334
-cast mask, streamed frame (px)       86,964       632,172
-mask overlap (IoU)                   0.9735       0.9662
-only in first / only in streamed       658 / 1,664  6,869 / 14,707
-mean / p95 colour difference in mask  8.4 / 26     5.9 / 24
-big connected pieces, first            4 (+1 of 339 px)   3 (+2 of ~1,100 px)
-big connected pieces, streamed         4 (+2 of 404 and 2,584 px)   3 (+5 small)
-phone entry (medir-peso.mjs, wrangler dev)  2,168,627 B, limit 3,000,000, pass
-  before this ticket (audit, same script)   1,846,329 B   (+322,298 B)
-  parada-brazos.glb 730,079 -> 1,133,292 B; cabina-horno-p.bin 56,777 -> 69,933 B
-triangles at first frame (390)       305,311 before -> 321,291 now
+                                      round 1 (10k, flat)      round 2 (head 6k + body 7k, averaged light)
+                                      390         1440         390         1440
+mask overlap (IoU)                    0.9735      0.9662       0.9765      0.9706
+only in first / only in streamed (px) 658/1,664   6,869/14,707 669/1,393   6,680/12,100
+mean / p95 colour difference in mask  8.4 / 26    5.9 / 24     6.7 / 20    4.5 / 20
+big connected pieces, first frame     4 (+1)      3 (+2)       4 (+1)      3 (+2)
+big connected pieces, streamed        4 (+2)      3 (+5)       4 (+2)      3 (+5)
+phone entry (medir-peso.mjs, wrangler dev)  2,168,627 B         2,237,207 B   (limit 3,000,000; before this ticket 1,846,329)
+parada-brazos.glb 730,079 -> 1,133,292 (round 1) -> 1,197,964 B; cabina-horno-p.bin 56,777 -> 69,933 -> 73,840 B
+triangles at first frame (390)        305,311 before -> 333,255 now
 ```
 
-Detached limbs: the three big pieces (1440) and four (390) in the first frame are the riders; the front riders' arms are part of their body piece, so no arm floats free. The old first frame had only arms (`390-1-parada1-antes.jpg`). Both viewports: the first frame has no riders missing; every piece of the streamed frame at that size has its counterpart.
+The manager's cap in round 2: smooth and the right brown at both sizes, with its crown button and brim edge; the streamed frame still has the panel seams and speckle (texture detail the simplified mesh cannot carry). Round 1's faceting is gone.
 
-Screenshots: `E:\Cursor Projects\MTO-stonkdrone\docs\wayfinder\escenas\assets\31-silhouettes\` holds `{390,1440}-v4-primero.png` (first frame), `-completo.png` (streamed), `-sincast.png` (cabin alone) and `-diff.png` (difference x4).
+Detached limbs: the big pieces in the first frame (four at 390, three at 1440) are the riders; the front riders' arms are part of their body piece, so no arm floats free. The old first frame had only arms (`390-1-parada1-antes.jpg`).
 
-Not verified:
+Screenshots, `E:\Cursor Projects\MTO-stonkdrone\docs\wayfinder\escenas\assets\31-silhouettes\`: `{390,1440}-v6-primero.png` (first frame), `-completo.png` (streamed), `-sincast.png` (cabin alone), `-diff.png` (difference x4), `-numeros.json`; `medir-peso-390.txt`.
 
-- Real-phone decode time of the larger GLB, and frame rate; SwiftShader says nothing about either.
-- Motion across the swap: the check is a frozen pose. Under live animation the swap uses `setTime(tiempo)` on both mixers (code reading, not a measurement).
-- Safari/WebKit.
-- visual: owner checks the opening and the swap. Known gaps: the manager's cap in the opening is faceted and loses its seam lines, Héctor's hoodie loses its fur texture, and the cap decals appear only at the swap.
+Left:
+
+- rebuild the simplified Diego from cc/babygirldrone's reparto.glb after it merges (its commit 33b2d92 moves his hands onto his thighs; the opening still has the old pose, so his arms would jump at the swap): run `scripts/vivo-cortar.mjs` then `scripts/vivo-cuerpo-horno.mjs`.
+- Héctor's hoodie loses its fur texture in the opening, and the cap decals appear only at the swap.
+- Not verified: real-phone decode time of the larger GLB and frame rate (SwiftShader says nothing about either); motion across the swap (the check is a frozen pose; under live animation both mixers use the same `setTime(tiempo)`, by code reading); Safari/WebKit.
+- visual: owner checks the opening and the swap.

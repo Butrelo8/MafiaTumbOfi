@@ -16,6 +16,7 @@ const { ALL_EXTENSIONS } = req('@gltf-transform/extensions')
 const draco3d = req('draco3dgltf')
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule() })
 const dir = process.argv[2] ?? 'public/vivo'
+const RADIO = Number(process.env.CUERPO_RADIO ?? 0.012) // metres, the neighbourhood whose baked light is averaged
 
 // ---- the opening payload: header + one byte run per mesh (varint index deltas, then three planes of n bytes)
 const bytes = new Uint8Array(gunzipSync(readFileSync(join(dir, 'cabina-horno-p.bin'))))
@@ -50,18 +51,24 @@ for (const rig of ['alejandro_v5', 'diego_v5', 'hector_v5', 'manager_v5']) {
   const idx = [], rgb = []
   let peor = 0
   for (let i = 0; i < A.length / 3; i++) {
-    let mejor = -1, d2 = Infinity, horneado = -1, d2h = Infinity
+    let mejor = -1, d2 = Infinity, horneado = -1, d2h = Infinity, vecinos = 0
+    const suma = [0, 0, 0]
     const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2]
     for (let j = 0; j < h.v; j++) {
       const dx = B[j * 3] - x, dy = B[j * 3 + 1] - y, dz = B[j * 3 + 2] - z
       const d = dx * dx + dy * dy + dz * dz
       if (d < d2) { d2 = d; mejor = j }
-      if (d < d2h && rango[j] >= 0) { d2h = d; horneado = j }
+      if (rango[j] >= 0) {
+        if (d < d2h) { d2h = d; horneado = j }
+        if (d < RADIO * RADIO) { vecinos++; for (let c = 0; c < 3; c++) suma[c] += h.rgb[rango[j] * 3 + c] }
+      }
     }
     peor = Math.max(peor, d2)
     // a UV seam duplicates a vertex: of the copies within 1 mm, take the one the bake holds
     if (horneado >= 0 && d2h <= d2 + 1e-6) mejor = horneado
-    if (rango[mejor] >= 0) { idx.push(i); rgb.push(...h.rgb.subarray(rango[mejor] * 3, rango[mejor] * 3 + 3)) }
+    // the bake is noisy per vertex (Cycles samples) and a simplified vertex spreads its value over a big triangle: average the baked vertices around it
+    if (vecinos) { idx.push(i); rgb.push(suma[0] / vecinos, suma[1] / vecinos, suma[2] / vecinos) }
+    else if (rango[mejor] >= 0) { idx.push(i); rgb.push(...h.rgb.subarray(rango[mejor] * 3, rango[mejor] * 3 + 3)) }
   }
   // packed as vivo-horno-empaquetar.py does: gamma bytes against the opening's own gain, luma and chroma rounded to the tier's steps
   const n = idx.length, g8 = new Uint8Array(n), dr = new Uint8Array(n), db = new Uint8Array(n)

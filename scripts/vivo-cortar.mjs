@@ -73,21 +73,34 @@ await guardar(carga, 'parada-carga')
 // The opening cast: the animated arms at full detail (their per-vertex bake in cabina-horno-p.bin is keyed to these exact meshes), plus every
 // rider's simplified body under `<rig>_cuerpo` (ticket 31), so the first frame already shows heads, caps, shoulders, torsos and the rear riders.
 // Same skeleton, same clips: when the detailed cast replaces it at the current animation time the pose is identical, only the detail changes.
-// SIL_TRIS = triangles kept per rider body (the full body is ~145 k).
+// SIL_TRIS and SIL_CABEZA = triangles kept per rider body and head (the full body is ~145 k, its head ~36 k).
 await MeshoptSimplifier.ready
-const SIL_TRIS = Number(process.env.SIL_TRIS ?? 10000)
+const SIL_TRIS = Number(process.env.SIL_TRIS ?? 7000) // everything below the head
+const SIL_CABEZA = Number(process.env.SIL_CABEZA ?? 6000) // the head and cap: it is what the front riders show the camera (the manager's cap looked faceted at one uniform budget)
 // Attribute-aware: the atlas UVs weigh in (position-only collapse smears the texture across its seams), and the vertices that touch the
-// full-detail arms (`fijas`, as position keys) stay put, so the body meets the arms edge to edge.
+// full-detail arms (`fijas`, as position keys) stay put, so the body meets the arms edge to edge. The head (triangles weighted >= 0.5 to
+// the Head bone, two vertices of three) is simplified apart from the rest, with the vertices on their shared edge locked.
 const UV_PESO = Number(process.env.SIL_UV ?? 4)
 const clave = (v) => v.join(',')
-const simplificar = (mesh, fijas = new Set()) => {
+const simplificar = (mesh, fijas, hueso) => {
   for (const p of mesh.listPrimitives()) {
-    const pos = p.getAttribute('POSITION'), uv = p.getAttribute('TEXCOORD_0')
-    const P = Float32Array.from(pos.getArray()), A = Float32Array.from(uv.getArray())
-    const bloqueo = new Uint8Array(pos.getCount())
-    for (let i = 0; i < bloqueo.length; i++) bloqueo[i] = fijas.has(clave(pos.getElement(i, []))) ? 1 : 0
-    const [indices] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(p.getIndices().getArray()), P, 3, A, 2, [UV_PESO, UV_PESO], bloqueo, SIL_TRIS * 3, 1)
-    p.setIndices(p.getIndices().clone().setArray(indices))
+    const pos = p.getAttribute('POSITION'), uv = p.getAttribute('TEXCOORD_0'), j = p.getAttribute('JOINTS_0'), w = p.getAttribute('WEIGHTS_0')
+    const P = Float32Array.from(pos.getArray()), A = Float32Array.from(uv.getArray()), I = p.getIndices().getArray()
+    const llaves = Array.from({ length: pos.getCount() }, (_, i) => clave(pos.getElement(i, [])))
+    const enCabeza = (i) => j.getElement(i, []).reduce((sum, bone, k) => sum + (hueso[bone] ? w.getElement(i, [])[k] : 0), 0) >= 0.5
+    const partes = [[], []] // 0: head, 1: rest
+    for (let t = 0; t < I.length; t += 3) partes[[I[t], I[t + 1], I[t + 2]].filter(enCabeza).length >= 2 ? 0 : 1].push(I[t], I[t + 1], I[t + 2])
+    const resto = new Set(partes[1].map((i) => llaves[i]))
+    const bordes = new Set(partes[0].map((i) => llaves[i]).filter((k) => resto.has(k)))
+    const salida = []
+    partes.forEach((idx, k) => {
+      if (!idx.length) return
+      const bloqueo = new Uint8Array(pos.getCount())
+      for (let i = 0; i < bloqueo.length; i++) bloqueo[i] = fijas.has(llaves[i]) || bordes.has(llaves[i]) ? 1 : 0
+      const [indices] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(idx), P, 3, A, 2, [UV_PESO, UV_PESO], bloqueo, (k ? SIL_TRIS : SIL_CABEZA) * 3, 1)
+      salida.push(...indices)
+    })
+    p.setIndices(p.getIndices().clone().setArray(Uint32Array.from(salida)))
     compactPrimitive(p)
   }
 }
@@ -123,7 +136,7 @@ for (const rig of camion(brazos).listChildren()) {
     cuerpo.setName(n.getName() + '_cuerpo')
     const fijas = new Set()
     if (delante) for (const q of n.getMesh().listPrimitives()) for (let i = 0; i < q.getAttribute('POSITION').getCount(); i++) fijas.add(clave(q.getAttribute('POSITION').getElement(i, [])))
-    simplificar(cuerpo.getMesh(), fijas)
+    simplificar(cuerpo.getMesh(), fijas, n.getSkin().listJoints().map((h) => /Head/.test(h.getName())))
   }
 }
 await guardar(brazos, 'parada-brazos')

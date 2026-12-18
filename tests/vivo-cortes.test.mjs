@@ -23,7 +23,7 @@ test('el corte inicial incluye consola y brazos animados dentro del presupuesto 
   assert.deepEqual(mallas, ['alejandro_v5_cuerpo', 'diego_v5_cuerpo', 'hector_v5', 'hector_v5_cuerpo', 'manager_v5', 'manager_v5_cuerpo'])
   const entrada = ['parada-cabina.glb', 'parada-brazos.glb', 'vivo.json',
     'suelo.webp', 'ancho.webp', 'faros.webp', 'arboles_der.webp', 'arboles_izq.webp']
-  assert.ok(entrada.reduce((bytes, file) => bytes + statSync(vivo(file)).size, 0) <= 1_800_000) // 1.5 MB before the opening silhouettes (ticket 31); the entry cap itself is 3 MB (scripts/medir-peso.mjs)
+  assert.ok(entrada.reduce((bytes, file) => bytes + statSync(vivo(file)).size, 0) <= 1_900_000) // 1.5 MB before the opening silhouettes (ticket 31), +0.1 MB for the head and cap detail kept in them; the entry cap itself is 3 MB (scripts/medir-peso.mjs)
 })
 
 test('la carga mantiene sus calcas y la carrocería contiene la trasera', () => {
