@@ -71,3 +71,22 @@ gotchas:
 - Astro `<style>` is scoped, so rows created at runtime (`document.createElement`) get no rule -> wrap those selectors in `:global()`.
 - A script that polls a camera `progreso` with `waitForFunction(fn, null)` never passes the target argument (NaN comparison) and waits the full timeout -> pass the value as the second argument.
 - `mark()` rewrites `aria-current` on every scroll event, and a MutationObserver fires on same-value writes -> compare against the last value before acting.
+
+### Verification run (2026-12-18, Sonnet, worktree of this branch at 12c50c8; SwiftShader, deviceScaleFactor 1)
+
+Result: the 1440 captures and the phone weight are done and pass. Still open: `revisar.sh web` (not run, not asked in this batch) and the owner reading the copy.
+
+```text
+node docs/wayfinder/escenas/assets/merge-check/contenido.mjs http://127.0.0.1:8839/escena/ 1440
+  links (alto px): Escuchar PUTIFRESA en Spotify 52, Escúchanos en Apple Music 44 | Instagram, TikTok, YouTube, Facebook 44 each |
+                   Gira sentence (Instagram link) 44, Contratar 52 | Escribir por WhatsApp 52; every Saltar escena 44
+  plate cue at 1440: hidden on all four stops (cueOculto true), as required for (pointer: coarse) false
+  empty state "Las próximas fechas..." visible with no fechas.json; with the FAKE json: 2 rows (past row dropped)
+    "sáb 9 de ene | FAKE Xalapa, Veracruz · Foro de prueba · 21:30 h | Publicación | Boletos", "sáb 23 de ene | FAKE Veracruz, Veracruz | Publicación", empty state hidden
+  console: 404 /data/fechas.json (expected, file absent) and 404 /e (static server has no Worker); no page errors
+medir-peso (phone, 4G emulation): entry_bytes=1,848,429 (cap 3,000,000) pass; after_bytes=7,328,146; gesture 1 842,269 of 1,048,576 pass, gestures 2-5 0
+  (the Paused note's baseline 1,883,189 is from ticket 15 on another base; this branch's parent was not measured, so the +0.005-0.015 MB delta is not verified)
+```
+
+Images (committed in `docs/wayfinder/escenas/assets/merge-check/`): `1440-36-cabina.jpg`, `1440-36-caja.jpg`, `1440-36-gira.jpg`, `1440-36-placa.jpg`, `1440-36-gira-fechas-FAKE.jpg` (FAKE rows, only to show the list state), data in `contenido-1440.json`. In E: form: `E:\Cursor Projects\MTO-v-cookeddrone\docs\wayfinder\escenas\assets\merge-check\` while the worktree exists, otherwise from the branch.
+Layout notes from the shots: at 1440 stop 2 the Redes panel (top-left) overlaps the upper-left roof case edge and the stop 3 panel sits over the left headrest; both stay readable on the dark panel.
