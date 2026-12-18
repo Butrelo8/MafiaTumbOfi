@@ -9,7 +9,7 @@ import {
 } from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
 import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
@@ -61,6 +61,7 @@ export async function arrancar() {
   // L* -10.6, -2.7, -4.5 against Cycles, from -13.4, -6.8, -11.0 with the old near-black)
   scene.background = new Color(0x3a352e)
   scene.fog = new FogExp2(0x3a352e, 0.016)
+  scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = 0.12
   const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
 
@@ -114,7 +115,7 @@ export async function arrancar() {
   postes.forEach((p) => scene.add(p))
 
   const rigidos = new Set<Object3D>([raiz, camion, vias])
-  // cab light pass: three has no occlusion, so the environment and the hemisphere fill the cab as if it had no roof (the
+  // cab light pass: three has no occlusion, so the room environment and the hemisphere fill the cab as if it had no roof (the
   // beige cab at stop 1, L* 20 against Cycles' 7.8). The truck comes as whole-truck meshes per material and the seats arrive
   // with the cast, so the occlusion is per fragment (ocluirCabina): inside the cab box the diffuse colour is scaled down. The
   // dash gets Cycles' cool screen light (luz_tablero, colour 0.55 0.75 1.0).
@@ -313,12 +314,6 @@ export async function arrancar() {
       canvas.classList.add('listo')
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
-      requestAnimationFrame(() => new HDRLoader().load('/vivo/dikhololo-night-256.hdr', (hdr) => {
-        const pmrem = new PMREMGenerator(renderer)
-        scene.environment = pmrem.fromEquirectangular(hdr).texture
-        hdr.dispose()
-        pmrem.dispose()
-      }, undefined, (e) => console.error('[vivo] night environment', e)))
       verge = roadside()
       scene.add(verge)
     } else {
