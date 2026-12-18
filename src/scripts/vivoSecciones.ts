@@ -2,7 +2,7 @@
 // The console cut opens the rail. The cast and the next sightline stream after the first frame.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Object3D, Vector3, Color, FogExp2, AgXToneMapping, SRGBColorSpace,
-  AnimationMixer, LoopPingPong, CatmullRomCurve3, MeshStandardMaterial, MeshBasicMaterial, SpotLight, PointLight, HemisphereLight,
+  AnimationMixer, LoopPingPong, MeshStandardMaterial, MeshBasicMaterial, SpotLight, PointLight, HemisphereLight,
   PMREMGenerator, Box3, Matrix4, BufferGeometry, BufferAttribute, InstancedMesh, DataTexture, type Material, type Texture, type SkinnedMesh,
   TextureLoader, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, AdditiveBlending, Frustum,
   type InterleavedBufferAttribute,
@@ -11,9 +11,8 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { fovVertical, type Parada, type V3 } from '../lib/vivoRuta'
+import { evaluar, fovVertical, PARADAS, requisitos, type Recurso, type V3 } from '../lib/vivoRuta'
 import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
-import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
@@ -71,7 +70,7 @@ export async function arrancar() {
   const raiz = cabina.scene
   scene.add(raiz)
   const camion = raiz.getObjectByName('camion')!
-  placaWhatsApp(camion, cam, canvas)
+  const placa = placaWhatsApp(camion, cam, canvas, () => actual === 3 && reposo)
   vidrios(raiz)
 
   // live lights that travel with the truck: two headlamps, the cab dome (vivo.json gives world positions)
@@ -140,15 +139,12 @@ export async function arrancar() {
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
 
-  // Match the four owner-picked compositions. The two in-cab views share the opening cut.
-  const keys = [
-    stills['19-stop1-consola-v'], stills['19-stop2-techo-v'],
-    stills['19-stop3-fechas-v'], stills['19-stop4-trasera-b-v'],
-  ] as Parada[]
+  // The rail is a pure function of the scroll position (src/lib/vivoRuta.ts): the four owner-picked cameras held at rest, the move
+  // in the middle half of each section, a cut where the camera would cross the truck. DOM navigation owns aria-current.
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
-  let actual = 0, progreso = 0
+  let actual = 0, progreso = 0, reposo = true
   const mira = new Vector3()
-  let lens = keys[0].lens
+  let lens = PARADAS[0].lens
   const ir = (i: number) => { location.hash = sections[i].id }
   function avance() {
     const y = scrollY
@@ -158,21 +154,20 @@ export async function arrancar() {
     }
     return sections.length - 1
   }
-
-  const curvas = keys.slice(0, -1).map((a, i) => {
-    const puntos = [keys[Math.max(0, i - 1)], a, keys[i + 1], keys[Math.min(keys.length - 1, i + 2)]]
-    return { pos: new CatmullRomCurve3(puntos.map(k => b2t(k.pos))), mira: new CatmullRomCurve3(puntos.map(k => b2t(k.mira))) }
-  })
-  function riel(p: number) {
-    const i = Math.min(keys.length - 2, Math.floor(p)), u = p - i
-    const a = keys[i], b = keys[i + 1]
-    cam.position.copy(curvas[i].pos.getPoint((1 + u) / 3))
-    mira.copy(curvas[i].mira.getPoint((1 + u) / 3))
-    lens = a.lens + (b.lens - a.lens) * u
-    actual = Math.round(p)
-    botones.forEach((button, k) => button.setAttribute('aria-current', String(k === actual)))
+  // What the camera shows: the requested view once everything it needs is on screen, else the last complete stop. Readiness is
+  // per resource and only moves on a successful attach, so a failed download never advances the rail.
+  let fijo = 0, objetivo = 0
+  function riel(p: number, listo: boolean) {
+    const v = evaluar(listo ? p : fijo)
+    if (listo && v.reposo) fijo = v.actual
+    progreso = listo ? p : fijo
+    cam.position.copy(b2t(v.pos))
+    mira.copy(b2t(v.mira))
+    lens = v.lens
+    actual = v.actual
+    reposo = v.reposo
   }
-  riel(progreso)
+  riel(0, true)
 
   // Prepare each cut once, and attach it only after compiling its materials.
   const mezclas: AnimationMixer[] = []
@@ -195,16 +190,18 @@ export async function arrancar() {
   camion.add(inicial.grupo)
   mezclas.push(...inicial.animaciones)
   const filaRotulo = [0, 1, 4, 5]
-  const cortes = [cargarExterior, cargarCamino]
-  let alcance = 0, preparando = false
-  function prepararSiguiente() {
-    if (alcance >= cortes.length || preparando) return
-    preparando = true
-    cortes[alcance]().catch((e) => console.error('[vivo] corte', alcance + 2, e)).finally(() => {
-      alcance++
-      preparando = false
-    })
+  // Each streamed resource is 'no' (not asked), 'curso', 'listo' (attached and compiled) or 'fallo'. A failure clears the in-flight
+  // state and is not retried per frame: it is retried when the viewer navigates or enters a new stop (see reintentar).
+  const estado: Record<Recurso, 'no' | 'curso' | 'listo' | 'fallo'> = { exterior: 'no', camino: 'no', reparto: 'no' }
+  const cargadores: Record<Recurso, () => Promise<void>> = { exterior: cargarExterior, camino: cargarCamino, reparto: cargarReparto }
+  function pedir(r: Recurso) {
+    if (estado[r] !== 'no') return
+    estado[r] = 'curso'
+    cargadores[r]().then(() => { estado[r] = 'listo' }, (e) => { console.error('[vivo]', r, e); estado[r] = 'fallo' })
   }
+  const reintentar = () => { for (const r of Object.keys(estado) as Recurso[]) if (estado[r] === 'fallo') estado[r] = 'no' }
+  addEventListener('hashchange', reintentar)
+  const alcance = () => +(estado.exterior === 'listo') + +(estado.camino === 'listo') // legacy diagnostic: cuts streamed in
   const autos: { x: number; z: number; v: number; vQuiere: number; mismo: boolean; modelo: number; hueco: number }[] = []
   const flotas: InstancedMesh[][] = [] // per car model, one InstancedMesh per merged material
   const M = new Matrix4(), GIRO = new Matrix4().makeRotationY(Math.PI)
@@ -218,10 +215,10 @@ export async function arrancar() {
   // ---- loop
   const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, cargado: false,
     fases: {} as Record<string, number>, dpr, telefono: TELEFONO, sondeo: '',
-    clips: brazos.animations.map((c) => c.name), autos: 0, escena: scene, lamparas, cam, mira,
-    estado: () => ({ progreso, objetivo: avance(), actual, alcance, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
+    clips: brazos.animations.map((c) => c.name), autos: 0, escena: scene, lamparas, cam, mira, mezclas,
+    estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
-  let antes = performance.now(), tiempo = 0, primero = true, repartoPedido = false
+  let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
   function ajustar() {
     const w = innerWidth, h = innerHeight
     renderer.setSize(w, h, false)
@@ -271,19 +268,28 @@ export async function arrancar() {
       for (const im of flotas[a.modelo]) im.setMatrixAt(a.hueco, M)
     }
     for (const f of flotas) for (const im of f) im.instanceMatrix.needsUpdate = true
-    // Native scrolling drives the rail; damping is frame-rate independent.
-    const tope = alcance === cortes.length ? keys.length - 1 : alcance
-    progreso += (Math.min(avance(), tope) - progreso) * (1 - Math.exp(-dt * 7))
-    riel(progreso)
+    // Native scrolling drives the rail, directly: no damping, so a jump never flies through the sections in between
+    objetivo = avance()
+    const quiere = Math.round(objetivo)
+    if (quiere !== quiereAntes) { quiereAntes = quiere; reintentar() }
+    if (!primero) {
+      // downloads follow the requested position, not the displayed one: the exterior and the cast start after the first frame,
+      // the road at the roof or beyond, or whenever the requested view needs it
+      pedir('exterior'); pedir('reparto')
+      if (objetivo >= 0.5) pedir('camino')
+      for (const r of requisitos(objetivo)) pedir(r)
+    }
+    riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo'))
     const ganA = actual === 0 || actual === 2 ? 1 : 0
     if (lamparasGan !== ganA) {
       lamparasGan = FIJO || reducido ? ganA : ganA > lamparasGan ? Math.min(ganA, lamparasGan + dt / 0.6) : Math.max(ganA, lamparasGan - dt / 0.6)
       for (const l of lamparas) l.intensity = l.userData.base * lamparasGan
     }
     const aspecto = cam.aspect
-    cam.fov = aspecto >= 1 ? fovVertical(lens, aspecto) : (2 * Math.atan(Math.tan(0.75 * Math.atan(18 / lens)) / aspecto) * 180) / Math.PI
+    cam.fov = fovVertical(lens, aspecto)
     cam.updateProjectionMatrix()
     cam.lookAt(mira)
+    placa.revisar()
     if (texRotulo && letreroVisto !== actual) {
       cam.updateMatrixWorld()
       frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
@@ -316,12 +322,6 @@ export async function arrancar() {
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
       verge = roadside()
       scene.add(verge)
-    } else {
-      if (actual === alcance) prepararSiguiente()
-      if (!repartoPedido) {
-        repartoPedido = true
-        cargarReparto().catch((e) => console.error('[vivo] reparto', e))
-      }
     }
     requestAnimationFrame(cuadro)
   }
@@ -359,6 +359,7 @@ export async function arrancar() {
   }
 
   async function cargarCamino() {
+    autos.length = flotas.length = cajasRotulo.length = 0 // a retry after a failed attach starts clean
     const [coches, portico, arco, atlas] = await Promise.all([
       Promise.all(['basic', 'high', 'short', 'taxi'].map((m) => cargar(`/vivo/coche_${m}.glb`))),
       cargar('/vivo/portico_b.glb'), cargar('/vivo/arco_c.glb'), textura('/vivo/letreros.png'),

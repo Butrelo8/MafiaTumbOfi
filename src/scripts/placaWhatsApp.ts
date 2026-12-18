@@ -1,7 +1,8 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three'
 
-/** Rear plate and its pointer target travel with the truck; the DOM link owns navigation and tracking. */
-export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: HTMLCanvasElement) {
+/** Rear plate and its pointer target travel with the truck; the DOM link owns navigation and tracking. `elegible` says the camera
+ * rests on rear B: outside it the plate neither flashes nor books. The returned `revisar` runs each frame to drop a stale hover. */
+export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: HTMLCanvasElement, elegible: () => boolean) {
   // the Veracruz face from blender/placa_veracruz.py (1024x512 WebP, rounded corners transparent); the plate joins the truck once it loads
   const placa = new Mesh(new PlaneGeometry(.58, .29), new MeshBasicMaterial({ side: DoubleSide, toneMapped: false, transparent: true, alphaTest: .5 }))
   placa.name = 'placa_whatsapp'; placa.userData.solo = true
@@ -28,7 +29,7 @@ export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: 
   }
   const rayo = new Raycaster(), punto = new Vector2()
   const toca = (e: PointerEvent) => {
-    if ((e.target as Element | null)?.closest('a, button')) return false
+    if (!elegible() || !placa.parent || (e.target as Element | null)?.closest('a, button')) return false
     const r = canvas.getBoundingClientRect()
     punto.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2)
     rayo.setFromCamera(punto, cam)
@@ -50,4 +51,9 @@ export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: 
     inicio = null
   })
   window.addEventListener('pointercancel', () => { inicio = null })
+  return { revisar() { // each frame: leaving rear B clears the hover, the cursor and a press that began there
+    if (elegible() && placa.parent) return
+    encima = false; inicio = null
+    if (canvas.style.cursor) canvas.style.cursor = ''
+  } }
 }
