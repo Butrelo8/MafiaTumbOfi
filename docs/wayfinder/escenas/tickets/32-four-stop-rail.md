@@ -82,3 +82,35 @@ PW=/mnt/e/tmp/pw-vivo/node_modules/playwright-core node scripts/probar-riel-scro
 ```
 
 The luma search harness was temporary (a `window.__forzar` pose override, removed again before the build above). To redo the search, re-add `(window as any).__forzar ?? evaluar(...)` in `riel`, build, and drive it as the scratch `explorar.mjs` did; do not commit the override. Screenshots for the first commit are overwritten by the latest partial run in `E:\tmp\mto-32\`.
+
+### Verification run (2026-12-18, Sonnet, worktree of this branch at 494e61c; SwiftShader, deviceScaleFactor 1)
+
+Result: `encuadre` FAIL (one cut side), `jinetes` PASS. No code changed; `bun test` 99 pass, `bun run build` ok, `comprobar-riel-glb.ts` 0 intersections, minimum clearance with sway 0.1198 m.
+
+```text
+encuadre: framing asserts pass at 390 and 1440 (camera, look-at, lens, horizontal fov, all 4 stops)
+canvas luma of every cut side (limit < 0.16), leg-side:   390 antes/despues      1440 antes/despues
+  leg 0 (salida0 / entrada0)                               .079 / .067            .109 / .076
+  leg 1 (salida1 / entrada1)                               .080 / .113            .103 / .166  FAIL
+  leg 2 (salida2 / entrada2)                               .077 / .082            .104 / .052
+only entrada1 at 1440 fails. The two listed angles, applied to the ORIGINAL entrada1 look-at [1.72,1.1,1.85] as a yaw/pitch delta
+(same convention as the search harness), neither passes at 1440:
+  yaw -15 pitch -60 (mira 1.922,0.572,0.661): 1440 .160 (not < .16), 390 .138
+  yaw -30 pitch -90 (mira 1.800,-0.041,0.410): 1440 .164, 390 .112
+kept the committed pose (mira 1.72,0.2,0.457: 1440 .166, 390 .113); nothing else tried.
+In corte-1440-1-despues.png the brightness is the cast itself (cream sneakers, skin, a pink/white item at the left edge) at the frame's
+lower half; at 1440 the 62 degree horizontal lens sees them whatever the look-at. Next move for Codex: lower the threshold for this
+side or move the entrada1 position, not only its look-at.
+
+jinetes (triangles of the posed skinned riders, 12 clip samples, 7,669,597 triangle samples, 7 meshes): PASS
+  leg      needs    nearest rider triangle
+  sale 0   .085 m   .199 m
+  entra 0  .087 m   2.122 m
+  sale 1   .087 m   1.175 m
+  entra 1  .074 m   .159 m
+  sale 2   .077 m   .105 m
+  entra 2  .094 m   1.910 m
+(the triangle minima equal the old vertex bounds, so the pose does not need rework)
+```
+
+Screenshots: `E:\tmp\mto-32\reposo-390-0..3.png`, `reposo-1440-0..3.png`, `corte-<w>-<leg>-antes|despues.png` (this run, committed pose).
