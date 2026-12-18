@@ -16,6 +16,7 @@ import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
+import { agregarSuelo } from '../lib/vivoSuelo'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -357,6 +358,7 @@ export async function arrancar() {
       await listo(g.scene)
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
+    agregarSuelo(camion)
     medida.fases.exterior = performance.now()
   }
 

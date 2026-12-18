@@ -56,4 +56,10 @@ Camera only: this branch has ticket 32's rail and the portrait stop-4 pose, not 
 medir-peso phone entry  entry_bytes=1847968 (cap 3000000), pass
 ```
 
-The tire/shadow done-check ("both tires and ground contact in frame at 390") cannot be judged until the geometry of `cc/chefskisbit` is on top of this branch. Screenshots: `E:\tmp\mto-v32\reposo-390-3.png`, `reposo-1440-3.png`.
+The geometry is now included on this branch; the remaining rear B visual check is listed in the resolution below.
+
+### Resolution (rear B grounding, 2026-12-18)
+
+Added procedural rear tires at the `rueda0` and `rueda1` transforms from `camion_extras.glb`, with simple rims and a radial-gradient contact shadow. They attach after the exterior cut; their `userData.solo` markers keep them out of static merging. The ticket 33 portrait pose remains `[1.72, -4.5, 1.5]`, look-at `[1.72, -2.0, 1.0]`, lens 28 mm; the landscape camera is unchanged. Vite's cache is under this worktree at `tmp/vite-cache`.
+
+The verifier must run `scripts/probar-riel-scroll.mjs` against the built scene with `SOLO` unset, covering all six modes: `abierta`, `retenidos`, `fallos`, `horno`, `encuadre` and `jinetes`. Then inspect the `encuadre` captures `reposo-390-3.png` and `reposo-1440-3.png`: at **390×844** and **1440×900**, confirm both rear tires and the contact shadow are in frame, the Veracruz plate is readable, and the page and console have no errors. Chromium is unavailable in this worktree, so those browser and visual checks remain pending.
