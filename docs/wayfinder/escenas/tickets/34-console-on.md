@@ -1,12 +1,12 @@
 ---
 title: Make the console look switched on
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist: Local dash bake lift and screen-aligned release artwork; screenshots pending
+closed_as: done
+gist: Local dash bake lift and visible screen-aligned release artwork verified
 ---
 
 ## Question
@@ -181,3 +181,20 @@ build             bun run build: PASS; 3 pages
 ```
 
 Shots: `docs/wayfinder/escenas/assets/34-consola/34-390.png`, `34-1440.png`. The static server's `/e` analytics route returned 404 during capture; no page exception stopped the runs.
+
+### Codex final verification (2026-12-18, `cc/bigbrainbit`)
+
+The release surface was absent because the static-mesh merge consumed `g63_pantalla`; `cargarPantallaRelease` then returned without attaching the image. The glass is now marked `userData.solo` before the merge. The quad fit projects the complete glass outline, raycasts a subdivided surface onto the actual curved mesh, and checks the visible area against the scene before choosing its size. The cover texture loaded successfully. Bake code and baked payloads were not changed.
+
+```text
+screenshots       PASS; 34-390.png 1170×2532 (390×844, DPR 3), 34-1440.png 1440×900
+visual            PASS; cover and title on g63_pantalla at both sizes; quad stays on glass; vents and knob remain clear
+projected corners PASS; bun test: 168 tests, 0 fail, 2,624 expect() calls
+bun run build     PASS; 3 static pages
+console L*        ticket 23 -> this build: 390 3.4 -> 6.0; 1440 20.3 -> 21.4
+display L*        ticket 23 -> this build: 390 65.6 -> 46.4; 1440 51.8 -> 38.6 (release artwork in crop)
+medir-peso        entry_bytes=1841756 (cap 3000000), after_bytes=7347547; gesture 1=842269 (cap 1048576), pass
+cover request     /music/putifresa.webp, 28313 B transferred after the first frame
+```
+
+The display crop now measures the release artwork rather than blank glass. The phone console crop rises by 2.6 L*. The frozen screenshots do not verify ticket 25's moving amber sweep. The capture script still reports one 404 per size for the static server's `/e` analytics route.

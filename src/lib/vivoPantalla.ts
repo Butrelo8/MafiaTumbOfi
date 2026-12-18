@@ -1,47 +1,14 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, Plane, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three'
 import catalog from '../data/catalog.json'
 
 const lanzamiento = catalog.releases[0]
 
-/** Principal local axes for a shallow screen mesh, including screens tilted off the world axes. */
-function ejesPantalla(posiciones: BufferAttribute) {
-  const centro = new Vector3()
-  for (let i = 0; i < posiciones.count; i++) centro.add(new Vector3().fromBufferAttribute(posiciones, i))
-  centro.multiplyScalar(1 / posiciones.count)
-
-  const cov = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
-  for (let i = 0; i < posiciones.count; i++) {
-    const d = new Vector3().fromBufferAttribute(posiciones, i).sub(centro)
-    const q = [d.x, d.y, d.z]
-    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) cov[a][b] += q[a] * q[b]
-  }
-
-  const vectors = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-  for (let step = 0; step < 16; step++) {
-    let p = 0, q = 1
-    for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) if (Math.abs(cov[a][b]) > Math.abs(cov[p][q])) [p, q] = [a, b]
-    if (Math.abs(cov[p][q]) < 1e-12) break
-    const angle = 0.5 * Math.atan2(2 * cov[p][q], cov[q][q] - cov[p][p])
-    const c = Math.cos(angle), s = Math.sin(angle)
-    const app = cov[p][p], aqq = cov[q][q], apq = cov[p][q]
-    for (let k = 0; k < 3; k++) if (k !== p && k !== q) {
-      const akp = cov[k][p], akq = cov[k][q]
-      cov[k][p] = cov[p][k] = c * akp - s * akq
-      cov[k][q] = cov[q][k] = s * akp + c * akq
-    }
-    cov[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq
-    cov[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq
-    cov[p][q] = cov[q][p] = 0
-    for (let k = 0; k < 3; k++) {
-      const vkp = vectors[k][p], vkq = vectors[k][q]
-      vectors[k][p] = c * vkp - s * vkq
-      vectors[k][q] = s * vkp + c * vkq
-    }
-  }
-
-  const order = [0, 1, 2].sort((a, b) => cov[a][a] - cov[b][b])
-  const axes = order.map((i) => new Vector3(vectors[0][i], vectors[1][i], vectors[2][i]).normalize())
-  return { centro, axes }
+/** Keeps the named glass mesh available after the cabin's static meshes are merged. */
+export function preservarPantallaRelease(raiz: Object3D) {
+  const pantalla = raiz.getObjectByName('g63_pantalla') as Mesh | undefined
+  if (!pantalla?.isMesh) return false
+  pantalla.userData.solo = true
+  return true
 }
 
 function envolventeConvexa(puntos: Vector2[]) {
@@ -68,65 +35,92 @@ function dentro(punto: Vector2, poligono: Vector2[]) {
   })
 }
 
-/** Fits the 2:1 release card inside the glass silhouette projected by this stop's camera. */
-export function geometriaPantalla(pantalla: Mesh, camara: Camera) {
+/** Fits a 2:1 release card inside the projected glass and conforms it to the actual screen mesh. */
+export function geometriaPantalla(pantalla: Mesh, camara: Camera, escena?: Scene) {
   const posiciones = pantalla.geometry.getAttribute('position') as BufferAttribute
-  const { centro, axes } = ejesPantalla(posiciones)
-  const normal = axes[0].clone()
-
   pantalla.updateWorldMatrix(true, false)
   camara.updateWorldMatrix(true, false)
-  const localCamara = pantalla.worldToLocal(camara.getWorldPosition(new Vector3()))
-  if (localCamara.sub(centro).dot(normal) < 0) normal.negate()
-
-  const profundidades = Array.from({ length: posiciones.count }, (_, i) =>
-    new Vector3().fromBufferAttribute(posiciones, i).sub(centro).dot(normal))
-  const frente = Math.max(...profundidades)
-  const centroFrente = centro.clone().addScaledVector(normal, frente)
-  const hull = envolventeConvexa(profundidades.flatMap((d, i) => {
-    if (d < frente - 0.001) return []
+  const proyectados = Array.from({ length: posiciones.count }, (_, i) => {
     const punto = pantalla.localToWorld(new Vector3().fromBufferAttribute(posiciones, i))
     punto.project(camara)
-    return [new Vector2(punto.x * camara.aspect, punto.y)]
-  }))
+    return new Vector2(punto.x * camara.aspect, punto.y)
+  })
+  const hull = envolventeConvexa(proyectados)
   const minX = Math.min(...hull.map((p) => p.x)), maxX = Math.max(...hull.map((p) => p.x))
   const minY = Math.min(...hull.map((p) => p.y)), maxY = Math.max(...hull.map((p) => p.y))
-  const centroPantalla = hull.reduce((p, q) => p.add(q), new Vector2()).multiplyScalar(1 / hull.length)
   const alto = Math.min(maxY - minY, (maxX - minX) / 2)
-  const esquinas = (escala: number) => [
-    new Vector2(centroPantalla.x - alto * escala, centroPantalla.y - alto * escala / 2),
-    new Vector2(centroPantalla.x + alto * escala, centroPantalla.y - alto * escala / 2),
-    new Vector2(centroPantalla.x + alto * escala, centroPantalla.y + alto * escala / 2),
-    new Vector2(centroPantalla.x - alto * escala, centroPantalla.y + alto * escala / 2),
-  ]
-  let dentroHull = 0, fueraHull = 1
-  for (let i = 0; i < 32; i++) {
-    const medio = (dentroHull + fueraHull) / 2
-    if (esquinas(medio).every((p) => dentro(p, hull))) dentroHull = medio
-    else fueraHull = medio
-  }
-
-  const centroPlano = pantalla.localToWorld(centroFrente.addScaledVector(normal, 0.002))
-  const horizontal = axes[1].clone().transformDirection(pantalla.matrixWorld)
-  const vertical = axes[2].clone().transformDirection(pantalla.matrixWorld)
-  const normalMundo = horizontal.cross(vertical).normalize()
-  const desdeCamara = camara.getWorldPosition(new Vector3()).sub(centroPlano)
-  if (normalMundo.dot(desdeCamara) < 0) normalMundo.negate()
-  const plano = new Plane().setFromNormalAndCoplanarPoint(normalMundo, centroPlano)
   const raycaster = new Raycaster()
   const aspecto = camara.aspect || 1
-  const puntos = esquinas(dentroHull * 0.9).map((p) => {
+  const tocaPantalla = (p: Vector2) => {
     raycaster.setFromCamera(new Vector2(p.x / aspecto, p.y), camara)
-    const interseccion = raycaster.ray.intersectPlane(plano, new Vector3())
-    if (!interseccion) throw new Error('No se pudo proyectar la portada sobre g63_pantalla')
-    return pantalla.worldToLocal(interseccion)
-  })
+    return raycaster.intersectObject(pantalla, false).length > 0
+  }
+  const visible = (p: Vector2) => {
+    if (!escena) return tocaPantalla(p)
+    raycaster.setFromCamera(new Vector2(p.x / aspecto, p.y), camara)
+    return raycaster.intersectObject(escena, true)[0]?.object === pantalla
+  }
+  const punto = (centro: Vector2, escala: number, x: number, y: number) =>
+    new Vector2(centro.x + alto * escala * (x * 2 - 1), centro.y + alto * escala * (y - 0.5))
+  const cabe = (centro: Vector2, escala: number, columnas: number, filas: number, comprobarVisibilidad = false) => {
+    for (let y = 0; y <= filas; y++) for (let x = 0; x <= columnas; x++) {
+      const p = punto(centro, escala, x / columnas, y / filas)
+      if (!dentro(p, hull) || !(comprobarVisibilidad ? visible(p) : tocaPantalla(p))) return false
+    }
+    return true
+  }
+  const opciones: { centro: Vector2; escala: number }[] = []
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 11; x++) {
+    const centro = new Vector2(minX + (maxX - minX) * (x + 0.5) / 11, minY + (maxY - minY) * (y + 0.5) / 7)
+    if (!dentro(centro, hull) || !tocaPantalla(centro)) continue
+    let dentroSuperficie = 0, fueraSuperficie = 1
+    for (let i = 0; i < 16; i++) {
+      const medio = (dentroSuperficie + fueraSuperficie) / 2
+      if (cabe(centro, medio, 2, 2)) dentroSuperficie = medio
+      else fueraSuperficie = medio
+    }
+    opciones.push({ centro, escala: dentroSuperficie })
+  }
+  opciones.sort((a, b) => b.escala - a.escala || b.centro.x - a.centro.x)
+  let centroPantalla: Vector2 | undefined, escala = 0
+  for (const opcion of opciones) {
+    if (opcion.escala <= escala) break
+    let dentroVisible = 0, fueraVisible = opcion.escala
+    if (cabe(opcion.centro, opcion.escala * 0.75, 2, 2, true)) dentroVisible = opcion.escala * 0.75
+    else if (cabe(opcion.centro, opcion.escala * 0.35, 2, 2, true)) dentroVisible = opcion.escala * 0.35
+    else continue
+    for (let i = 0; i < 10; i++) {
+      const medio = (dentroVisible + fueraVisible) / 2
+      if (cabe(opcion.centro, medio, 2, 2, true)) dentroVisible = medio
+      else fueraVisible = medio
+    }
+    if (dentroVisible > escala) { centroPantalla = opcion.centro; escala = dentroVisible }
+  }
+  if (!centroPantalla) throw new Error('No se pudo proyectar la portada sobre g63_pantalla')
+  const camaraMundo = camara.getWorldPosition(new Vector3())
+  const columnas = 8, filas = 4, puntos: number[] = [], uvs: number[] = [], indices: number[] = []
+  escala *= 0.9
+  while (escala > 0.05 && !cabe(centroPantalla, escala, columnas, filas, true)) escala *= 0.9
+  if (escala <= 0.05) throw new Error('No se pudo proyectar la portada sobre g63_pantalla')
+  const izquierda = centroPantalla.x - alto * escala, derecha = centroPantalla.x + alto * escala
+  const abajo = centroPantalla.y - alto * escala / 2, arriba = centroPantalla.y + alto * escala / 2
+  for (let y = 0; y <= filas; y++) for (let x = 0; x <= columnas; x++) {
+    raycaster.setFromCamera(new Vector2((izquierda + (derecha - izquierda) * x / columnas) / aspecto, abajo + (arriba - abajo) * y / filas), camara)
+    const golpe = raycaster.intersectObject(pantalla, false)[0]
+    if (!golpe) throw new Error('No se pudo proyectar la portada sobre g63_pantalla')
+    const puntoMundo = golpe.point.clone().addScaledVector(camaraMundo.clone().sub(golpe.point).normalize(), 0.002)
+    const punto = pantalla.worldToLocal(puntoMundo)
+    puntos.push(...punto.toArray())
+    uvs.push(x / columnas, y / filas)
+  }
+  for (let y = 0; y < filas; y++) for (let x = 0; x < columnas; x++) {
+    const a = y * (columnas + 1) + x, b = a + 1, d = a + columnas + 1, c = d + 1
+    indices.push(a, b, c, a, c, d)
+  }
   const g = new BufferGeometry()
-  g.setAttribute('position', new BufferAttribute(new Float32Array([
-    ...puntos[0].toArray(), ...puntos[1].toArray(), ...puntos[2].toArray(), ...puntos[3].toArray(),
-  ]), 3))
-  g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2))
-  g.setIndex([0, 1, 2, 0, 2, 3])
+  g.setAttribute('position', new BufferAttribute(new Float32Array(puntos), 3))
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2))
+  g.setIndex(indices)
   g.computeVertexNormals()
   return g
 }
@@ -166,7 +160,7 @@ export async function cargarPantallaRelease(raiz: Object3D, camara: Camera, rend
   textura.wrapT = ClampToEdgeWrapping
   textura.minFilter = LinearFilter
   const material = new MeshBasicMaterial({ map: textura, side: DoubleSide, toneMapped: false, depthWrite: false })
-  const superficie = new Mesh(geometriaPantalla(pantalla, camara), material)
+  const superficie = new Mesh(geometriaPantalla(pantalla, camara, escena), material)
   superficie.name = 'pantalla-release'
   superficie.userData.solo = true
   superficie.renderOrder = 2

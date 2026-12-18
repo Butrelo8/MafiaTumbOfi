@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector2, Vector3 } from 'three'
 import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
 import { fovVertical } from './vivoRuta'
-import { geometriaPantalla } from './vivoPantalla'
+import { geometriaPantalla, preservarPantallaRelease } from './vivoPantalla'
 
 const parada = stills['19-stop1-consola-v']
 const convertir = ([x, y, z]: number[]) => new Vector3(x, z, -y)
@@ -12,10 +12,10 @@ const frente = [
 ]
 
 function pantalla() {
-  const positions = [...frente, ...frente.map((p) => p.clone().setZ(-0.02))].flatMap((p) => p.toArray())
   const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
-  const mesh = new Mesh(geometry, new MeshBasicMaterial())
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(frente.flatMap((p) => p.toArray())), 3))
+  geometry.setIndex([0, 1, 2, 0, 2, 3])
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }))
   mesh.name = 'g63_pantalla'
   mesh.position.copy(convertir(parada.mira))
   mesh.rotation.set(0.14, -0.11, 0.04)
@@ -46,6 +46,15 @@ function dentro(punto: Vector2, poligono: Vector2[]) {
 }
 
 describe('console release screen', () => {
+  test('marks the named glass so the static mesh merge preserves it', () => {
+    const root = new Group()
+    const screen = pantalla()
+    root.add(screen)
+
+    expect(preservarPantallaRelease(root)).toBe(true)
+    expect(screen.userData.solo).toBe(true)
+  })
+
   for (const [ancho, alto] of [[390, 844], [1440, 900]]) {
     test(`projects all four quad corners inside the stop 1 glass at ${ancho}`, () => {
       const screen = pantalla()
@@ -54,7 +63,7 @@ describe('console release screen', () => {
       screen.updateWorldMatrix(true, false)
 
       const glass = frente.map((p) => proyectar(screen.localToWorld(p.clone()), camera))
-      const overlay = Array.from({ length: 4 }, (_, i) => {
+      const overlay = [0, 8, 44, 36].map((i) => {
         const p = new Vector3().fromBufferAttribute(quad.getAttribute('position'), i)
         return proyectar(screen.localToWorld(p), camera)
       })

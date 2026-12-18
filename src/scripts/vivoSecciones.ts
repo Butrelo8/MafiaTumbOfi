@@ -17,7 +17,7 @@ import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
-import { cargarPantallaRelease } from '../lib/vivoPantalla'
+import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -70,6 +70,7 @@ export async function arrancar() {
   const SIN_LUCES = TELEFONO && !!luzCab // phones with the bake: the cabin is unlit, so no dome, dial light or face lamps to pay for
 
   const raiz = cabina.scene
+  preservarPantallaRelease(raiz)
   scene.add(raiz)
   const camion = raiz.getObjectByName('camion')!
   const placa = placaWhatsApp(camion, cam, canvas, () => actual === 3 && reposo)
