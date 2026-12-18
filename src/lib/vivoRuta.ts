@@ -16,11 +16,11 @@ const rec = (k: keyof typeof stills) => ({ pos: stills[k].pos as V3, mira: still
 export const PARADAS: Parada[] = [rec('19-stop1-consola-v'), rec('19-stop2-techo-v'), rec('19-stop3-fechas-v'), rec('19-stop4-trasera-b-v')]
 
 /** Per leg i (stop i -> i + 1): the pose the camera leaves stop i for, and the pose it re-enters from, after the cut. Positions are
- * Astra's swept-clear ones (plan 32); the look-ats were retuned in review so that both sides of every cut face a dark surface (the
- * floor, the body panels): mean frame luma at 1440 / 390 went from .145-.323 to .040-.139 (ticket 32 Resolution). */
+ * Astra's swept-clear ones (plan 32), with entrada1 moved forward to the windshield stop position after its 1440 cut frame still
+ * showed the cast. Cut luma is checked by scripts/probar-riel-scroll.mjs. */
 export const CORTES: { salida: Parada; entrada: Parada }[] = [
   { salida: { pos: [1.72, -0.82, 1.735], mira: [1.72, -0.565, 0.815], lens: 22 }, entrada: { pos: [1.3, -2.38, 2.72], mira: [1.308, -2.05, 1.652], lens: 30 } },
-  { salida: { pos: [1.26, -1.08, 2.72], mira: [0.887, -0.707, 2.093], lens: 30 }, entrada: { pos: [1.72, -0.18, 1.69], mira: [1.72, 0.2, 0.457], lens: 30 } },
+  { salida: { pos: [1.26, -1.08, 2.72], mira: [0.887, -0.707, 2.093], lens: 30 }, entrada: { pos: [1.72, 0.1, 1.66], mira: [1.72, 0.2, 0.457], lens: 30 } },
   { salida: { pos: [1.72, -1.34, 1.62], mira: [1.72, -0.405, 0.381], lens: 30 }, entrada: { pos: [1.8, -2.38, 1.58], mira: [1.8, -1.63, 1.32], lens: 32 } },
 ]
 

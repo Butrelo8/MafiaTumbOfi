@@ -22,6 +22,10 @@ describe('vivoRuta: four approved stops, three cuts', () => {
     CLAVES.forEach((k, i) => igual(PARADAS[i], aprobadas[k]))
   })
 
+  test('entrada1 lands at the windshield stop position', () => {
+    expect(CORTES[1].entrada.pos).toEqual(PARADAS[2].pos)
+  })
+
   for (const i of [0, 1, 2]) {
     const [a, b, { salida, entrada }] = [PARADAS[i], PARADAS[i + 1], CORTES[i]]
     test(`leg ${i}: holds, eased moves and an instantaneous cut`, () => {

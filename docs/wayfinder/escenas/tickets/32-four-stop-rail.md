@@ -29,6 +29,8 @@ bun test && bun run build
 
 The rail is now a pure function of the scroll position over the four approved cameras (`src/lib/vivoRuta.ts`, following `assets/32-plan-astra.md`): each camera is held for the first and last quarter of its section, moves in the middle half with smoothstep, and hides the cabin/exterior crossings behind three instantaneous cuts. The spline, the damping and the six-camera model are gone; native scroll, anchors, keyboard, history, skip links and Contratar are untouched, and `aria-current` is written only by the page's own DOM handler.
 
+Follow-up (2026-12-18): after Sonnet measured only `entrada1` over the luma limit at 1440 (.166 against < .16), moved its camera position from `[1.72, -0.18, 1.69]` to `[1.72, 0.1, 1.66]`, the approved windshield stop position. Its look-at and lens, all other cut poses, and all four rest cameras stay unchanged. The unit test locks this placement and still reads each rest camera from the ticket-19 oracle. `astro.config.mjs` puts Vite's cache in `tmp/vite-cache` so builds work with the shared read-only `node_modules` symlink.
+
 Streaming is separate from the pose. Each view names what it needs (`requisitos`: roof = exterior; windshield = exterior + road + full cast; rear B = exterior + road; a move needs both ends). Until all of it is attached and compiled the camera keeps the last complete stop; once ready it shows the requested view directly. Failure sets `fallo`, clears the in-flight state, never retries per frame, and retries on `hashchange` or on entering a new stop. `cargarCamino` now resets its arrays so a retry after a failed attach starts clean. The plate in `placaWhatsApp.ts` only hovers, flashes or books when rear B is settled and the plate is attached. `__vivo.estado()` keeps its old fields and adds `reposo`, `lens`, `mira` and `listo`; `__vivo.mezclas` is exposed for the rider check.
 
 Evidence (SwiftShader, deviceScaleFactor 1, 390 and 1440 wide, `?f=0` for framing):
@@ -53,6 +55,8 @@ phone entry (scripts/medir-peso.mjs): entry_bytes=1845772, cap 3000000, after_by
 revisar.sh web ?respaldo: cls-1440 0.451 FAIL, same on the parent build (cls-390 0.260 there); the WebGL page times out in screenshot under SwiftShader
 slop-check.py src/pages/escena.astro: 0 FAIL, one REVIEW (pill nav button, pre-existing)
 ```
+
+After the camera position change: `bun test` passed (115 tests); `bun run build` passed with the worktree Vite cache; `scripts/comprobar-riel-glb.ts` reported 0 visible intersections, `in -> C` clearance 0.2077 m static / 0.1793 m with sway, and minimum route clearance 0.1198 m with sway. Browser luma and framing were not verified here; exact Sonnet checks are listed below.
 
 Screenshots (E:\tmp\mto-32\): `reposo-390-0..3.png`, `reposo-1440-0..3.png`, both sides of every cut `corte-<w>-<leg>-antes|despues.png`, overviews `cortes-390.png`, `cortes-1440.png`.
 
@@ -114,3 +118,17 @@ jinetes (triangles of the posed skinned riders, 12 clip samples, 7,669,597 trian
 ```
 
 Screenshots: `E:\tmp\mto-32\reposo-390-0..3.png`, `reposo-1440-0..3.png`, `corte-<w>-<leg>-antes|despues.png` (this run, committed pose).
+
+### Sonnet verification required for the moved entrada1 pose (2026-12-18)
+
+Run from this worktree with `node_modules` symlinked to `../MTO/node_modules`. Start the static server in the background, then run the complete browser regression; it covers framing and cut luma at both widths, rider triangles, and navigation/readiness scenarios.
+
+```sh
+bun test
+bun run build
+GT=/home/black/projects/scratch-blender-skills bun scripts/comprobar-riel-glb.ts
+node scripts/servir-dist.mjs dist 4655   # background
+PW=/mnt/e/tmp/pw-vivo/node_modules/playwright-core node scripts/probar-riel-scroll.mjs http://127.0.0.1:4655/escena/
+```
+
+Required results: `encuadre` passes at 390 and 1440 with all four rest cameras matching `cameras.json` and every cut-side canvas luma < 0.16, especially `1440-1-despues`; `jinetes` passes; the GLB sweep reports 0 visible intersections and prints the clearance values. Stop the static server afterward. The visual gate of the owner scrolling the rail remains pending.
