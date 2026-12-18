@@ -16,6 +16,10 @@ const toca = (n) => !solo || solo.includes(n)
 mkdirSync(salida, { recursive: true })
 
 const STILLS = JSON.parse(readFileSync(new URL('../docs/wayfinder/escenas/assets/19-stills/cameras.json', import.meta.url), 'utf8')).stills
+const RUTA = readFileSync(new URL('../src/lib/vivoRuta.ts', import.meta.url), 'utf8')
+const RETRATO = RUTA.match(/const TRASERA_B_MOVIL: Parada = \{ pos: (\[[^\]]+\]), mira: (\[[^\]]+\]), lens: ([\d.]+) \}/)
+assert.ok(RETRATO, 'portrait stop-4 pose in vivoRuta.ts')
+const POSE_RETRATO = { pos: JSON.parse(RETRATO[1]), mira: JSON.parse(RETRATO[2]), lens: Number(RETRATO[3]) }
 const CLAVES = ['19-stop1-consola', '19-stop2-techo', '19-stop3-fechas', '19-stop4-trasera-b']
 const b2t = ([x, y, z]) => [x, z, -y]
 const IDS = ['cabina', 'caja', 'gira', 'placa']
@@ -153,7 +157,7 @@ if (toca('abierta')) {
   await page.goto(new URL('#placa', url).href, { waitUntil: 'load' }); await page.reload({ waitUntil: 'load' })
   await page.waitForFunction(() => document.documentElement.dataset.listo === '1')
   await listoTodo(page); await mostrando(page, 3, { reposo: true })
-  assert.ok(cerca((await estado(page)).cam, b2t(STILLS[CLAVES[3] + '-v'].pos)))
+  assert.ok(cerca((await estado(page)).cam, b2t(POSE_RETRATO.pos)))
   await page.goBack(); await page.waitForFunction(() => location.hash === '#gira'); await mostrando(page, 2, { reposo: true })
   await page.goForward(); await page.waitForFunction(() => location.hash === '#placa'); await mostrando(page, 3, { reposo: true })
   await page.locator('#placa > a[href^="#"]').focus(); await page.keyboard.press('Enter')
@@ -218,7 +222,8 @@ if (toca('retenidos')) {
     soltar()
     await listoTodo(page); await mostrando(page, destino, { reposo: true })
     s = await estado(page)
-    assert.ok(cerca(s.cam, b2t(STILLS[CLAVES[destino] + '-v'].pos)), 'destination pose appears directly once ready')
+    const pose = destino === 3 ? POSE_RETRATO : STILLS[CLAVES[destino] + '-v']
+    assert.ok(cerca(s.cam, b2t(pose.pos)), 'destination pose appears directly once ready')
     const despues = await parar(page)
     assert.ok(despues.every((x) => x === 0 || x === destino), 'the jump shows only the old stop and the destination: ' + [...new Set(despues)].join(','))
     await ctx.close()
