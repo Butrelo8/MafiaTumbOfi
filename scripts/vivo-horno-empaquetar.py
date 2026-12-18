@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Packs blender/vivo_bake.py's `cabina` bake (cabina-horno.npz) into the page's per-vertex payloads (ticket 23).
 
-  uv run -q --with numpy python -I scripts/vivo-horno-empaquetar.py <cabina-horno.npz> <out_dir> [cabin exposure=1] [cast exposure=1] [cast fill=0] [desktop factor=0.3]
+  [HORNO_REF_NPZ=<older cabina-horno.npz>] uv run -q --with numpy python -I scripts/vivo-horno-empaquetar.py <cabina-horno.npz> <out_dir> [cabin exposure=1] [cast exposure=1] [cast fill=0] [desktop factor=0.3]
+
+HORNO_REF_NPZ is for when one rider's pose changed and the others must keep their bytes: each rider's exposure and the header's gain depend on every
+rider's mean light, so one moved rider would shift all of them a little. With it, the exposure reference and the gain come from the older bake
+(packed with the same arguments) and only the riders whose light changed come out different.
 
 Writes <out_dir>/cabina-horno-{d,p}.bin (desktop, phone) for the opening cut (cabina + brazos: in the first download) and
 <out_dir>/cabina-horno-reparto-p.bin (the whole cast on phones, loaded with reparto.glb after the first frame). Each file is a gzip stream
@@ -13,7 +17,7 @@ A byte v stands for linear value gain * (v / 255) ** 2.2 (green) and, for the ch
 channels. The page decodes into a float colour attribute, so no shader changes. Phone: 7-bit luma and 6-bit chroma steps (the low bits
 are zeroed so gzip finds the runs), desktop: 8 and 6.
 """
-import gzip, json, struct, sys
+import gzip, json, os, struct, sys
 import numpy as np
 
 npz = np.load(sys.argv[1])
@@ -42,21 +46,22 @@ def varint(a):
     return bytes(out)
 
 
-def _luz(k):
-    return float(npz[k + "/rgb"].mean())
+def _luz(k, z=npz):
+    return float(z[k + "/rgb"].mean())
 
 
 # the riders sit at different distances from the dome, so a physical bake leaves the far ones near black where the live page's fill lit them all;
 # each cast rig's exposure is pulled toward the common level by (reference / its mean) ** 0.6 (reference: the geometric mean of the rigs' means)
 _RIGS = sorted({k.rsplit("/", 1)[0] for k in npz.files if k.endswith("/rgb") and k.startswith("reparto/")})
-_REF = float(np.exp(np.mean([np.log(_luz(k)) for k in _RIGS])))
+_BASE = np.load(os.environ["HORNO_REF_NPZ"]) if os.environ.get("HORNO_REF_NPZ") else npz  # the bake whose level (reference and gain) is kept
+_REF = float(np.exp(np.mean([np.log(_luz(k, _BASE)) for k in _RIGS])))
 
 
-def exp(k):
+def exp(k, z=npz):
     if not k.startswith(("brazos/", "reparto/")):
         return EXPOSICION
     rig = k.split("/")[1]
-    return EXPOSICION_REPARTO * (_REF / _luz("reparto/" + rig)) ** 0.6
+    return EXPOSICION_REPARTO * (_REF / _luz("reparto/" + rig, z)) ** 0.6
 
 
 def relleno(k):
@@ -65,7 +70,7 @@ def relleno(k):
 
 def empaquetar(ks, bits):
     lb, cb = bits
-    vals = np.concatenate([npz[k + "/rgb"] * exp(k) + relleno(k) for k in ks])
+    vals = np.concatenate([_BASE[k + "/rgb"] * exp(k, _BASE) + relleno(k) for k in ks])
     gain = float(np.percentile(vals.max(axis=1), 99.5))  # brighter than this clips (the dial itself)
     cuerpos, meta = [], []
     for k in ks:

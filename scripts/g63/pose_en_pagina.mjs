@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // (GLTFLoader names the rigs' same-named bones Hips, Hips_1, ...: the suffix is stripped to match.)
+// Also asserts Diego's elbows (>= 2 cm) and wrists (>= 8 cm) ahead of the torso plane at every frame of 2 s of his playing ping-pong clip (exit 1 otherwise).
 // The cast as the live page poses it against the owner's dump: every bone of each v5 rig in world space (three.js), converted to
 // Blender axes, against his world matrix x bone matrix (+DZ). Truck sway is off (?f=0).
 //   PW=E:\tmp\pw-vivo\node_modules\playwright-core CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe" WSLENV=PW:CHROME \
@@ -25,6 +26,36 @@ const mundo = await page.evaluate(() => {
   }
   return out
 })
+// Diego's arms ahead of the torso (see pose_en_glb.mjs): his clip plays ping-pong in the page, so a couple of seconds of frames cover both directions
+// and every turnaround. The torso plane runs through Hips and Spine2, its normal points toward the knees.
+const muestras = await page.evaluate(() => new Promise((listo) => {
+  const esc = window.__vivo.escena, rig = esc.getObjectByName('diego_v5_rig'), peor = {}
+  let n = 0
+  const t0 = performance.now()
+  const paso = () => {
+    esc.updateMatrixWorld(true)
+    const b = {}
+    rig.traverse((o) => { if (o.isBone) b[o.name.replace(/_\d+$/, '')] = o.getWorldPosition(new o.position.constructor()) })
+    const P = (k) => b['mixamorig' + k]
+    const eje = P('Spine2').clone().sub(P('Hips')), lat = P('RightUpLeg').clone().sub(P('LeftUpLeg'))
+    const nor = lat.clone().cross(eje).normalize()
+    if (nor.dot(P('LeftLeg').clone().sub(P('Hips'))) < 0) nor.negate()
+    for (const [lado, H] of [['izq', 'Left'], ['der', 'Right']]) for (const [que, hueso] of [['codo', 'ForeArm'], ['muneca', 'Hand']]) {
+      const k = `${lado} ${que}`
+      peor[k] = Math.min(peor[k] ?? Infinity, P(H + hueso).clone().sub(P('Hips')).dot(nor))
+    }
+    n++
+    if (performance.now() - t0 < 2000) requestAnimationFrame(paso)
+    else listo({ peor, n })
+  }
+  requestAnimationFrame(paso)
+}))
+let falla = false
+for (const [k, v] of Object.entries(muestras.peor)) {
+  const minimo = k.endsWith('codo') ? 0.02 : 0.08
+  console.log('diego', k, 'ahead of the torso at the worst of', muestras.n, 'frames:', (v * 100).toFixed(1), 'cm', v >= minimo ? 'ok' : `FAIL (needs ${minimo * 100} cm)`)
+  if (v < minimo) falla = true
+}
 const mul = (M, p) => [0, 1, 2].map((r) => M[r][0] * p[0] + M[r][1] * p[1] + M[r][2] * p[2] + M[r][3])
 for (const q of Object.keys(dueno.rigs)) {
   const d = []
@@ -39,3 +70,4 @@ for (const q of Object.keys(dueno.rigs)) {
   console.log(q, 'bones matched', d.length, '/', Object.keys(dueno.rigs[q].huesos).length, 'max', d[0]?.[0].toFixed(4), d[0]?.[1], 'median', d[d.length >> 1]?.[0].toFixed(4))
 }
 await browser.close()
+if (falla) process.exitCode = 1

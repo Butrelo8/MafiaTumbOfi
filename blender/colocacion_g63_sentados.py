@@ -17,9 +17,14 @@ coordinate descent over (pelvis shift, sink, hip recline, spine flexion, head pi
 penetration (bone head -> skin vertex ray against the car; thigh/pelvis weigh 0.25, a soft cushion) plus the hands' miss of their targets; the
 spine/neck/head pose is the owner's, restored from `rig["pose_antes_sentar"]` before each try. `--tope=th,phi,psi,alpha` caps the angles in degrees
 (default 50,50,60,60; the "slight slouch" is 20,20,25,45), `--solo=<nombre>` seats one member (development). Prints DENTRO per region and the car mesh hit.
+Arms (`brazos_a_muslos`, after the seat, so the hand targets never steer the solve): the members in BRAZOS_A_MUSLOS (Diego: the placement left his elbows
+13 cm and his wrists 5-6 cm behind the torso) get their hand controls moved onto the thighs, palm down, and their elbow controls down and slightly out;
+only the `mano_*` / `codo_*` controls and the elbow pole angle change, so shoulders, fingers, twist bones, hips and seat stay put. Prints FRENTE (elbow
+and wrist ahead of the Hips-Spine2 torso plane) and BRAZOS_DENTRO (the arm's skin inside the rest of his own body). `--solo-brazos` does only that,
+on a file that is already seated (the seat and legs are not touched); `--sin-brazos` skips it.
 
   GPU=0 ~/.claude/scripts/blender-run /mnt/e/Blender/blender.exe -b <placement .blend (a copy)> --python-exit-code 1 \
-    --python blender/colocacion_g63_sentados.py -- <out .blend (Windows)> [--sin-pose] [--tope=20,20,25,45] [--solo=alejandro]
+    --python blender/colocacion_g63_sentados.py -- <out .blend (Windows)> [--sin-pose] [--tope=20,20,25,45] [--solo=alejandro] [--solo-brazos] [--sin-brazos]
 """
 import bpy, math, os, sys
 import numpy as np
@@ -31,7 +36,9 @@ import cast_giro
 
 A = sys.argv[sys.argv.index("--") + 1:]
 SAL = A[0]
-SENTAR = "--sin-pose" not in A
+SOLO_BRAZOS = "--solo-brazos" in A  # arms only, on a file that is already seated
+SENTAR = "--sin-pose" not in A and not SOLO_BRAZOS
+BRAZOS = (SENTAR or SOLO_BRAZOS) and "--sin-brazos" not in A
 SOLO = [a.split("=")[1] for a in A if a.startswith("--solo=")]  # development: seat only these members
 TOPE = dict(zip(("th", "phi", "psi", "alpha"), (50, 50, 60, 60)))  # most the solver may recline, flex the spine, pitch the head, swing the shins back (degrees)
 for a in A:
@@ -418,5 +425,141 @@ if SENTAR:
         for lado, H in LADOS:
             print("ALCANCE", n, lado, "muneca a su control %.4f m" % (O[f"mano_{lado}_{n}"].matrix_world.translation - rig.matrix_world @ rig.pose.bones[f"mixamorig:{H}Hand"].head).length,
                   "tobillo a su control %.4f m" % (O[f"pie_{lado}_{n}"].matrix_world.translation - rig.matrix_world @ rig.pose.bones[f"mixamorig:{H}Foot"].head).length, flush=True)
+# ---------------------------------------------------------------- seated arms: hands on the thighs (after the seat, so the targets never steer the solve)
+# Wrist target per side, metres from his pelvis (Hips head) along the car's axes: +x right, +y toward the knees, +z up. Astra's proposal was
+# L 2.00,0.04,1.07 / R 2.22,0.04,1.07 for a pelvis at 2.11,-0.07,1.006, that is (-+0.11, 0.11, 0.064); unverified, tuned by eye and by BRAZOS_DENTRO.
+BRAZOS_A_MUSLOS = {"diego": {"izq": (-0.11, 0.11, 0.094), "der": (0.11, 0.11, 0.104)}}
+DEDOS_ABAJO = math.radians(10)  # the fingers follow the thigh: pitched down this much from horizontal
+CODO_FUERA = 0.8  # the elbow pole: down, and this share of it outward (the rest is down)
+
+
+def lado_marco(n):
+    """(forward, lateral-right, up) of the seated member in world axes: forward along the thighs, right from the left hip to the right hip."""
+    rig = O[n + "_v5_rig"]
+    MW = rig.matrix_world
+    hp = lambda k: MW @ rig.pose.bones["mixamorig:" + k].head
+    fw = hp("LeftLeg") + hp("RightLeg") - hp("LeftUpLeg") - hp("RightUpLeg")
+    fw.z = 0
+    fw.normalize()
+    der = hp("RightUpLeg") - hp("LeftUpLeg")
+    der -= fw * der.dot(fw)
+    der.z = 0
+    der.normalize()
+    return fw, der, Vector((0, 0, 1))
+
+
+def frente(n):
+    """Elbows and wrists ahead of the torso plane (through Hips and Spine2, normal toward the knees): {(lado, hueso): m}."""
+    rig = O[n + "_v5_rig"]
+    MW = rig.matrix_world
+    hp = lambda k: MW @ rig.pose.bones["mixamorig:" + k].head
+    cad, eje = hp("Hips"), hp("Spine2") - hp("Hips")
+    nor = (hp("RightUpLeg") - hp("LeftUpLeg")).cross(eje).normalized()
+    if nor.dot(hp("LeftLeg") - cad) < 0:
+        nor = -nor
+    return {(l, h): (hp(f"{H}{k}") - cad).dot(nor) for l, H in LADOS for h, k in (("codo", "ForeArm"), ("muneca", "Hand"))}
+
+
+def brazos_dentro(n):
+    """The arm's skin against the rest of his own body (thigh, pelvis, torso, shirt), per region and side: [vertices inside by more than 2 mm, deepest m, box corners] (the upper arm is left out: the sleeve overlaps the shirt at the armpit by design),
+    and for the hands the gap (m) of the closest vertex (negative = inside). The body is the triangles with no arm/hand/shoulder vertex; a vertex is
+    inside when it lies behind the nearest body surface point, signed by that face's normal."""
+    m = O[n + "_v5"]
+    gn = {g.index: g.name for g in m.vertex_groups}
+    e = m.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = e.to_mesh()
+    me.calc_loop_triangles()
+    mw = m.matrix_world
+    dom = [gn[max(v.groups, key=lambda g: g.weight).group] if v.groups else "" for v in me.vertices]
+    cual = lambda d: "mano" if "Hand" in d else "antebrazo" if "ForeArm" in d else "brazo" if "Arm" in d else "hombro" if "Shoulder" in d else ""
+    reg = [cual(d) for d in dom]
+    V = [mw @ v.co for v in me.vertices]
+    T = [tuple(t.vertices) for t in me.loop_triangles if not any(reg[i] for i in t.vertices)]
+    e.to_mesh_clear()
+    bvh = BVHTree.FromPolygons(V, T)
+    muslo = BVHTree.FromPolygons(V, [t for t in T if all("UpLeg" in dom[i] for i in t)])  # the thighs alone: what the palm rests on
+    out, hueco = {}, {}
+    for i, r in enumerate(reg):
+        if r in ("", "hombro"):
+            continue
+        k = r + (" izq" if "Left" in dom[i] else " der")
+        h = bvh.find_nearest(V[i], 0.06)
+        if h[0] is None:
+            continue
+        sgn = (V[i] - h[0]).dot(h[1])
+        if r == "mano":
+            hueco[k] = min(hueco.get(k, 9.0), sgn)
+            hm = muslo.find_nearest(V[i], 0.2)
+            if hm[0] is not None:
+                hueco["muslo " + k] = min(hueco.get("muslo " + k, 9.0), (V[i] - hm[0]).dot(hm[1]))
+        if sgn < -0.002:
+            s = out.setdefault(k, [0, 0.0, list(V[i]), list(V[i])])  # [2], [3]: corners of the box holding the vertices that are inside
+            s[0] += 1
+            s[1] = max(s[1], -sgn)
+            s[2] = [min(a, b) for a, b in zip(s[2], V[i])]
+            s[3] = [max(a, b) for a, b in zip(s[3], V[i])]
+    return {r: (v[0], round(v[1], 4), [round(c, 2) for c in v[2]], [round(c, 2) for c in v[3]]) for r, v in sorted(out.items()) if r.split()[0] != "brazo"}, \
+        {k: round(v, 4) for k, v in sorted(hueco.items())}
+
+
+def brazos_a_muslos(n):
+    rig = O[n + "_v5_rig"]
+    MW = rig.matrix_world
+    pb = lambda k: rig.pose.bones["mixamorig:" + k]
+    hp = lambda k: MW @ pb(k).head
+    print("FRENTE antes", n, {f"{l} {h}": round(v, 3) for (l, h), v in frente(n).items()}, flush=True)
+    print("BRAZOS_DENTRO antes", n, *brazos_dentro(n), flush=True)
+    fw, der, arriba = lado_marco(n)
+    pelvis = hp("Hips")
+    for lado, H in LADOS:
+        c_mano, c_codo = O[f"mano_{lado}_{n}"], O[f"codo_{lado}_{n}"]
+        ik = pb(H + "Hand").constraints["IK_mano"]
+        hombro, codo0, mun0 = hp(H + "Arm"), hp(H + "ForeArm"), hp(H + "Hand")
+        a, b = (codo0 - hombro).length, (mun0 - codo0).length
+        dx, dy, dz = BRAZOS_A_MUSLOS[n][lado]
+        W = pelvis + der * dx + fw * dy + arriba * dz
+        # hand: the fingers keep the way they curl (the control's rotation maps the finger axis and the palm side from where they are now to where they go)
+        R0 = c_mano.matrix_world.to_3x3()
+        f0 = (hp(H + "HandMiddle1") - mun0).normalized()
+        curl = hp(H + "HandMiddle4") - hp(H + "HandMiddle1")
+        p0 = (curl - f0 * curl.dot(f0)).normalized()  # the palm side: where the fingertips curl to
+        base = lambda f, p: Matrix((f, p, f.cross(p))).transposed()
+        f1 = (fw * math.cos(DEDOS_ABAJO) - arriba * math.sin(DEDOS_ABAJO)).normalized()
+        p1 = (-arriba - f1 * (-arriba).dot(f1)).normalized()
+        c_mano.matrix_world = Matrix.Translation(W) @ (base(f1, p1) @ base(R0.inverted() @ f0, R0.inverted() @ p0).transposed()).to_4x4()
+        # elbow: the plane of the bend leans toward the pole (down, slightly outward); the pole angle is fitted so the forearm head lands there
+        sentido = der if lado == "der" else -der
+        u = W - hombro
+        d = u.length
+        if d > a + b - 0.002:
+            print("AVISO", n, lado, "la muñeca queda a %.3f m del hombro, el brazo llega a %.3f" % (d, a + b), flush=True)
+        u.normalize()
+        pole = (sentido * CODO_FUERA - arriba).normalized()
+        v = (pole - u * pole.dot(u)).normalized()
+        ca = max(-1.0, min(1.0, (a * a + d * d - b * b) / (2 * a * d)))
+        E = hombro + u * (a * ca) + v * (a * math.sqrt(1 - ca * ca))
+        c_codo.matrix_world = Matrix.Translation(E + v * 0.12)
+
+        def f(ang, ik=ik, E=E):
+            ik.pole_angle = ang
+            bpy.context.view_layer.update()
+            return (hp(H + "ForeArm") - E).length
+
+        a0 = min((math.radians(g) for g in range(-180, 180, 5)), key=f)
+        lo, hi = a0 - math.radians(5), a0 + math.radians(5)
+        for _ in range(40):
+            m1, m2 = lo + (hi - lo) * 0.382, lo + (hi - lo) * 0.618
+            lo, hi = (lo, m2) if f(m1) < f(m2) else (m1, hi)
+        ik.pole_angle = (lo + hi) / 2
+        bpy.context.view_layer.update()
+        print("ALCANCE brazo", n, lado, "muneca a su control %.4f m, codo a su sitio %.4f m" % ((c_mano.matrix_world.translation - hp(H + "Hand")).length, (hp(H + "ForeArm") - E).length), flush=True)
+    print("FRENTE despues", n, {f"{l} {h}": round(v, 3) for (l, h), v in frente(n).items()}, flush=True)
+    print("BRAZOS_DENTRO despues", n, *brazos_dentro(n), flush=True)
+
+
+if BRAZOS:
+    for n in BRAZOS_A_MUSLOS:
+        if not SOLO or n in SOLO:
+            brazos_a_muslos(n)
 bpy.ops.wm.save_as_mainfile(filepath=SAL, copy=True)
 print("COLOCACION guardado", SAL, flush=True)
