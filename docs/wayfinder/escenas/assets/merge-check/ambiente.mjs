@@ -112,7 +112,7 @@ if (fotos) {
     }, { ...cam, aspect: ctx.viewport.width / ctx.viewport.height })
     const n0 = await p.evaluate(() => window.__rafs.length)
     await p.waitForFunction((n) => window.__rafs.length >= n + 5, n0, { timeout: 240000, polling: 200 })
-    await p.locator('#lienzo').screenshot({ timeout: 240000, path: `${aqui}/${ancho}-${process.env.TICKET ?? "29"}-${version}${INT !== null ? '-i' + INT : ''}-parada${nombre}.png`, type: 'png' })
+    await p.locator('#lienzo').screenshot({ timeout: 600000, path: `${aqui}/${ancho}-${process.env.TICKET ?? "29"}-${version}${INT !== null ? '-i' + INT : ''}-parada${nombre}.png`, type: 'png' })
   }
 }
 await c.close()

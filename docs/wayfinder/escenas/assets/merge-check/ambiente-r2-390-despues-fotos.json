@@ -8,126 +8,118 @@
  "avisos": [
   "info: [vivo] baked cabin meshes 8",
   "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
-  "info: [vivo] first frame 3685 ms; load 2398"
+  "info: [vivo] first frame 4108 ms; load 2142"
  ],
- "primerFrame_ms": 3724,
- "cargado_ms": 12546,
+ "primerFrame_ms": 4191,
+ "cargado_ms": 10998,
  "env": {
-  "performance_now": 9251.5,
-  "raf_numero": 26
+  "performance_now": 7657.8,
+  "raf_numero": 21
  },
- "ttff": 3684.89999999851,
- "rafs_totales": 36,
+ "ttff": 4107.699999999255,
+ "rafs_totales": 31,
  "tris": 1061076,
  "dpr": 1,
  "sondeo": "",
  "escena_environment": true,
- "intensidad": 0.3,
- "frames_con_ambiente_nulo": 25,
+ "intensidad": 0.4,
+ "frames_con_ambiente_nulo": 20,
  "intervalos_alrededor": [
+  16.5,
   16.7,
-  16.6,
-  16.6,
-  5016.5,
-  133.4,
-  116.6,
-  33.3
+  16.7,
+  3216.5,
+  166.7,
+  83.3,
+  16.7
  ],
- "intervalo_mayor_tras_env": 5016.5,
+ "intervalo_mayor_tras_env": 3216.5,
  "largas_tras_env": [
   [
-   -5024,
-   3458
+   -3129,
+   3129
   ],
   [
-   -1566,
-   1566
+   11,
+   150
   ],
   [
-   30,
-   97
+   362,
+   76
   ],
   [
-   177,
-   56
+   518,
+   229
   ],
   [
-   384,
-   97
+   775,
+   69
   ],
   [
-   717,
-   159
-  ],
-  [
-   889,
-   59
-  ],
-  [
-   1992,
-   1644
+   1530,
+   1404
   ]
  ],
  "mediana_intervalo_ms": 16.7,
  "peticiones": [
   {
-   "url": "/_astro/vivoSecciones.BxJ7H5FQ.js",
+   "url": "/_astro/vivoSecciones.B9NAHRtU.js",
    "estado": 200,
-   "bytes": 144107,
-   "inicio_ms_tras_primer_frame": -2462
+   "bytes": 143946,
+   "inicio_ms_tras_primer_frame": -2231
   },
   {
    "url": "/vivo/parada-cabina.glb",
    "estado": 200,
    "bytes": 565153,
-   "inicio_ms_tras_primer_frame": -2393
+   "inicio_ms_tras_primer_frame": -2139
   },
   {
    "url": "/vivo/parada-brazos.glb",
    "estado": 200,
    "bytes": 730121,
-   "inicio_ms_tras_primer_frame": -2393
+   "inicio_ms_tras_primer_frame": -2139
   },
   {
    "url": "/vivo/cabina-horno-p.bin",
    "estado": 200,
    "bytes": 57016,
-   "inicio_ms_tras_primer_frame": -2393
+   "inicio_ms_tras_primer_frame": -2138
   },
   {
    "url": "/vivo/shanghai-bund-256.hdr",
    "estado": 200,
    "bytes": 107189,
-   "inicio_ms_tras_primer_frame": 48
+   "inicio_ms_tras_primer_frame": 23
   },
   {
    "url": "/vivo/parada-carroceria.glb",
    "estado": 200,
    "bytes": 902713,
-   "inicio_ms_tras_primer_frame": 112
+   "inicio_ms_tras_primer_frame": 58
   },
   {
    "url": "/vivo/parada-carga.glb",
    "estado": 200,
    "bytes": 726417,
-   "inicio_ms_tras_primer_frame": 112
+   "inicio_ms_tras_primer_frame": 59
   },
   {
    "url": "/vivo/cabina-horno-reparto-p.bin",
    "estado": 200,
    "bytes": 103884,
-   "inicio_ms_tras_primer_frame": 113
+   "inicio_ms_tras_primer_frame": 59
   },
   {
    "url": "/vivo/reparto-ktx2.glb",
    "estado": 200,
    "bytes": 4137070,
-   "inicio_ms_tras_primer_frame": 5693
+   "inicio_ms_tras_primer_frame": 3712
   }
  ],
  "hdr_recurso": {
-  "inicio": 3733.1,
-  "fin": 4201.4,
+  "inicio": 4130.8,
+  "fin": 4411.1,
   "transfer": 107249,
   "cuerpo": 106949
  },
@@ -135,9 +127,9 @@
   "url": "/vivo/shanghai-bund-256.hdr",
   "estado": 200,
   "bytes": 107189,
-  "inicio_ms_tras_primer_frame": 48
+  "inicio_ms_tras_primer_frame": 23
  },
- "hdr_inicio_ms_tras_primer_frame": 48,
- "hdr_fin_a_env_ms": 5050,
- "env_ms_tras_primer_frame": 5567
+ "hdr_inicio_ms_tras_primer_frame": 23,
+ "hdr_fin_a_env_ms": 3247,
+ "env_ms_tras_primer_frame": 3550
 }

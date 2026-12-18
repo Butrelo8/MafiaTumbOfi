@@ -77,7 +77,7 @@ Verdict: the HDR cost and timing pass (106 KB after first frame, entry under the
 
 Round 1 was reverted on main (827bb85), so the baseline is RoomEnvironment at `environmentIntensity` 0.12. Round 2 found two causes, neither of them the HDR's exposure, the tone mapper or the cab-occlusion pass.
 
-**Cause 1: the 256×128 map made an empty PMREM.** Three r181's `PMREMGenerator.fromEquirectangular` sizes the cube from `texture.image.width / 4` (`PMREMGenerator.js:266`) but allocates the cubeUV target at `3 * max(cubeSize, 112)` wide (`:288`); below 512 px wide the layout and the target disagree. Measured with a white diffuse sphere and a chrome sphere lit only by the map, linear, no tone mapping, intensity 1 (`assets/merge-check/sonda-radiancia.mjs`; it needs the experiment hook below):
+**Cause 1: the 256×128 map made an empty PMREM.** Three r181's `PMREMGenerator.fromEquirectangular` sizes the cube from `texture.image.width / 4` (`PMREMGenerator.js:266`) but allocates the cubeUV target at `3 * max(cubeSize, 112)` wide (`:288`); below 512 px wide the layout and the target disagree. Measured (SwiftShader) with a white diffuse sphere and a chrome sphere lit only by the map, linear, no tone mapping, intensity 1 (`assets/merge-check/sonda-radiancia.mjs`; it needs the experiment hook below):
 
 ```text
 map (equirect path)            white diffuse   chrome (rough 0.15)
@@ -94,29 +94,35 @@ So round 1's map gave the paint no diffuse light at all, whatever the intensity 
 
 **Ruled out.** `ocluirCabina` only scales `diffuseColor` inside the cab box (`vivoSecciones.ts`, `CAJA_CABINA`); the stop 2 and 4 B exterior is outside it, and the replacement map lights the same exterior to the old level with the pass unchanged. I did not toggle `uOcl`. Exposure: the renderer's AgX is the same before and after; the cause is the radiance table above, not a tone-mapping setting. The audit lead that the phone body was black because the cabin bake leaves unseen paint unlit (`vivoHorno.ts:183-190`) does not hold for the body: at 390, stop 4 B with no environment at all is a black silhouette, with RoomEnvironment it is navy, so the body is lit by the environment on phones. It does hold for the phone roof under the pink ring at stop 2: mean RGB of the patch below the ring is 0.0, 3.6 and 4.6 with no map, RoomEnvironment and the night map (Shanghai, intensity 0.4), black whatever the environment. That roof is a separate defect (a bake or material ticket), not fixed here.
 
-**Fix.** Poly Haven **Shanghai Bund** (CC0, [page](https://polyhaven.com/a/shanghai_bund), [1k HDR](https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/shanghai_bund_1k.hdr), sha256 of the download `77276a6b…697e`; [licence CC0](https://polyhaven.com/license)): a lit city waterfront at night, mean radiance 0.54, lamp peaks kept. Box-reduced 1024×512 → 256×128 without clipping (`assets/merge-check/hdr-reducir.py`, byte-identical to the shipped file): `public/vivo/shanghai-bund-256.hdr`, 106,949 B on disk, 107,189 B on the wire. It is drawn on a back-face sphere and converted with `PMREMGenerator.fromScene(..., { size: 256 })` (`nightEnvironment` in `src/scripts/vivoSecciones.ts`), which gave the same radiance from 256, 512 and 1024 px maps (white 0.45 / 0.41 / 0.40, chrome 0.36 / 0.35 / 0.34 at intensity 1) and does not drop the peaks. The old studio map is gone: `environmentIntensity` is 0.3 (diffuse 0.13, chrome 0.11 on that scale, against the room's 0.075 / 0.057) and the map is requested on the animation frame after `data-listo`. Until it arrives there is no environment; at the opening key the frame shows the cab (phones: baked, unlit; desktop: baked emissive) and I saw no black truck at either width, but the cast streams in over the same seconds, so that comparison is not clean.
+**Fix.** Poly Haven **Shanghai Bund** (CC0, [page](https://polyhaven.com/a/shanghai_bund), [1k HDR](https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/shanghai_bund_1k.hdr), sha256 of the download `77276a6b…697e`; [licence CC0](https://polyhaven.com/license)). The other maps downloaded only to compare (`https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/<name>_1k.hdr` for street_lamp, preller_drive, narrow_moonlit_road, cobblestone_street_night, rooftop_night, hansaplatz, golden_bay, plus dikhololo_night from round 1) are Poly Haven CC0 too, were kept in scratch and do not ship: a lit city waterfront at night, mean radiance 0.54, lamp peaks kept. Box-reduced 1024×512 → 256×128 without clipping (`assets/merge-check/hdr-reducir.py`, byte-identical to the shipped file): `public/vivo/shanghai-bund-256.hdr`, 106,949 B on disk, 107,189 B on the wire. It is drawn on a back-face sphere and converted with `PMREMGenerator.fromScene(..., { size: 256 })` (`nightEnvironment` in `src/scripts/vivoSecciones.ts`), which gave the same radiance from 256, 512 and 1024 px maps (white 0.45 / 0.41 / 0.40, chrome 0.36 / 0.35 / 0.34 at intensity 1) and does not drop the peaks. The old studio map is gone: `environmentIntensity` is 0.4 (diffuse 0.18, chrome 0.14 on that scale, against the room's 0.075 / 0.057) and the map is requested on the animation frame after `data-listo`. Until it arrives there is no environment; at the opening key the frame shows the cab (phones: baked, unlit; desktop: baked emissive) and I saw no black truck at either width, but the cast streams in over the same seconds, so that comparison is not clean.
 
 **Candidates tried** (390, stops 2 and 4 B, equirect path from 512 px box reductions, then `fromScene` from 256 px; shots `assets/merge-check/390-29r2-candidatos-*.png`): Hansaplatz, Shanghai Bund, Cobblestone Street Night, Rooftop Night, Golden Bay, Narrow Moonlit Road, Street Lamp, Preller Drive. Dim ones (Preller, Narrow Moonlit Road, Street Lamp) leave the body near black; Golden Bay is vivid blue/orange but 2.7 luma points darker than Shanghai on the 4 B body (32.7 against 35.4); Hansaplatz pushes the navy paint towards teal; Shanghai Bund keeps the navy and puts warm lamp reflections on the spare-wheel rim and chrome. No blend was needed.
 
-Mean luma of the full frame (8-bit, `#lienzo`, cast frozen, overlays hidden, before = parent build 827bb85, after = this build):
+Mean luma of the full frame (8-bit, `#lienzo`, cast frozen, overlays hidden, before = parent build 827bb85, after = this build at intensity 0.4), and of hand-placed patches (`assets/merge-check/parches.py`), because a full-frame mean is dominated by sky, fog and road that do not change:
 
 ```text
-                 stop 2          stop 4 B
-390   before     47.9            34.3
-390   after      50.0            35.4
-1440  before     57.0            30.9
-1440  after      57.4            33.8
+full frame       stop 2 before / after      stop 4 B before / after
+390              47.9 / 53.4                34.3 / 37.2
+1440             57.0 / 60.8                30.9 / 36.2
+
+patch (mean luma, p90)                  before            after
+390  flight cases, stop 2               58.4 (p90 109)    65.9 (p90 140)
+390  spare-wheel disc, stop 4 B         12.8 (19)         34.8 (62)
+390  side panel / door edge, stop 4 B   32.5 (78)         21.1 (46)     <- darker
+1440 flight cases, stop 2               69.4 (119)        74.0 (150)
+1440 spare-wheel disc, stop 4 B         55.7 (255)        66.5 (255)
+1440 side panel, stop 4 B               16.1 (33)         24.9 (49)
 ```
 
-Shanghai Bund at 390 over intensity 0.3 / 0.4: stop 2 50.0 / 53.4, stop 4 B 35.4 / 37.2; no map at all: 23.9 and 27.3. Pixels under 8: 22.6% after against 21.8% before at stop 2, 6.6% against 7.2% at stop 4 B.
+The intensity was chosen from a sweep at 390 (full frame, stop 2 / stop 4 B): 0.3 gave 50.0 / 35.4 and, in the patches, cases 57.5 (before 58.4), wheel 28.0, panel 16.9; 0.4 gave 53.4 / 37.2 and cases 65.9, wheel 34.8, panel 21.1; no map at all 23.9 / 27.3. At 0.3 the cases and the 390 panel fell below the room, so 0.4 shipped. Pixels under 8: 22.3% after against 21.8% before at 390 stop 2, 4.3% against 7.2% at stop 4 B; 1440 0.7% against 0.9% and 7.8% against 14.3%.
 
-What the shots show (390 and 1440): the navy paint holds its colour and its detail (spare wheel, door, handle, bumper, plate lamps); the chrome flight cases at stop 2 are no longer light grey but dark glass with gold and blue edge reflections, the same brightness class and a different look; the pink ring and green figure keep their colour. Whether those reflections read as a night road (rather than a night city) is the owner's call.
+What the shots show (390 and 1440): the navy paint holds its colour and its detail (spare wheel, door, handle, bumper, plate lamps); the chrome flight cases at stop 2 are no longer light grey but dark glass with gold and blue edge reflections, as bright on average (patch table) and a different look; the pink ring and green figure keep their colour. Whether those reflections read as a night road (rather than a night city) is the owner's call.
 
-Cost and timing (SwiftShader, DPR 1, 2-3 cold runs each; `ambiente-r2-*-r*.json`):
+Cost and timing (SwiftShader, DPR 1, 2-3 cold runs each; `ambiente-r2-*-r*.json`; measured on the build at intensity 0.3, which differs from the shipped one only in that constant and the disposal of the helper sphere; the host was loaded by other sessions, so the milliseconds are noisy):
 
 ```text
-Phone entry bytes     1,848,014 after / 1,846,329 before (limit 3,000,000); the map is 107,189 B after entry,
-                      request starts 3-7 ms after the first frame  (assets/merge-check/medir-peso-390-29r2.txt)
+Phone entry bytes     1,847,852 after / 1,846,329 before (limit 3,000,000); the map is 107,189 B after entry,
+                      request starts 3-7 ms after the first frame (4 ms in the final build)  (assets/merge-check/medir-peso-390-29r2.txt)
 First frame           390: 991-1,158 ms after against 3,853-5,337 before; 1440: 1,188 / 1,971 / 6,182 after (one slow
                       run) against 3,323 / 4,221 before. The RoomEnvironment build left the first-frame path.
 Map applied           390: +827, +2,021, +2,283 ms after the first frame; 1440: +2,163, +2,672, +7,233 ms
@@ -127,8 +133,8 @@ Longest frame/swap    390: 1.75-2.18 s after against 0.75-0.85 s before; 1440: 2
 Console               no new errors (the one 404 is in the before runs too)
 ```
 
-`bun test`: 165 passed. `bun run build`: passed. Not verified: a real phone's frame time at the swap, the owner's reading of the reflections, Safari.
+`bun test`: 165 passed. `bun run build`: passed. `revisar.sh web` on `/escena/` did not complete: `ariaSnapshot` timed out at 30 s while the WebGL scene held the main thread under software GL (exit 2). `slop-check.py src/pages/escena.astro`: 0 FAIL, 1 REVIEW (pill-button, css:12, already there). `docs/design/references.md` is unchanged: this ticket adds no page section or element, only the environment light of an existing scene. Not verified: a real phone's frame time at the swap, the owner's reading of the reflections, Safari.
 
 Reproducing the numbers: `ambiente.mjs` (now takes `TICKET=29r2`) against two served builds; `ambiente-r2.mjs`, `sonda-radiancia.mjs` and the candidate sweep need a build whose `window.__vivo.exp = { T: * as three, renderer, HDRL: HDRLoader, RoomEnvironment }` is exposed (three added lines in `vivoSecciones.ts`, not shipped).
 
-Verdict: a night map beats RoomEnvironment on brightness at both widths with the navy kept; the look differs (city night, dark mirror chrome) and needs the owner's eye. Not closed.
+Verdict: at intensity 0.4 the night map matches or beats RoomEnvironment on the full frame and on five of six patches at both widths, with the navy kept; the 390 side panel at stop 4 B stays darker (21.1 against 32.5). The look differs (city night, dark mirror chrome) and needs the owner's eye. Not closed.
