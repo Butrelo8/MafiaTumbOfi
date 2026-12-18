@@ -66,7 +66,7 @@ CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe' \
 ANCHOS=390,1440 \
 node.exe scripts/vivo-horno-tomas.mjs \
   http://127.0.0.1:4390/escena/ \
-  'E:\Cursor Projects\MTO-rektbit\docs\wayfinder\escenas\assets\34-consola' 34
+  "$(wslpath -w "$PWD/docs/wayfinder/escenas/assets/34-consola")" 34
 ```
 
 Compare the console and display crops to ticket 23's screenshots. Boxes are `(x0,y0,x1,y1)` in screenshot pixels; the 390 capture is 1170 × 2532 because its device scale factor is 3:
@@ -87,7 +87,12 @@ node scripts/medir-peso.mjs http://127.0.0.1:4390/escena/
 
 Ticket 23 did not record the original pixel boxes, so these fixed crops give repeatable before/after L* readings but cannot reproduce its historical means exactly.
 
-**Pending visual verification:** On a workstation with Windows Chrome, capture Stop 1 at 390×844 with DPR 3 and 1440×900. Save the files as `34-390.png` (1170×2532) and `34-1440.png` (1440×900) in `docs/wayfinder/escenas/assets/34-consola/`. Confirm that the quad stays within the display, the full cover and title are visible, the vents/knob remain clear, and ticket 25's amber sweep still crosses the dash. Record both L* comparisons and the visual result below. Chromium was unavailable for this worktree run, so those two screenshots remain for the verifier.
+**Pending visual verification:** The verifier must capture Stop 1 (`19-stop1-consola-v`) at both sizes and save these two shots in `docs/wayfinder/escenas/assets/34-consola/`:
+
+- `34-390.png`: viewport 390×844, DPR 3 (1170×2532 image).
+- `34-1440.png`: viewport 1440×900.
+
+Confirm the quad stays inside the glass, the cover and full title show, and the vents, knob and console edge remain clear. Record the two L* comparisons and visual result below. The frozen capture cannot verify ticket 25's moving amber sweep; check it in a live capture. Chromium was unavailable for this worktree run, so these shots remain for the verifier.
 
 ### Sonnet verification (2026-12-18, `cc/tweakingbit` fb03c2a; Blender 5.2.2 OptiX bake, Windows Chrome GPU shots)
 
@@ -148,3 +153,16 @@ medir-peso 390 phone: entry_bytes=1841297 (cap 3000000) after_bytes=7347456  pas
 ```
 
 The display crop now reads L* 17-20 because the navy panel (not the glass) fills it, so the display number measures the panel; the console crop at 1440 recovered (20.8, ticket 23: 20.3) because the panel moved off it. The quad refit does not pass the "quad stays within the display" check: it needs the quad's corners inset inside the glass outline in screen space, not just inside the mesh's bounding box.
+
+### Codex projected-glass refit (2026-12-18, `cc/ickbit`)
+
+`geometriaPantalla` now projects the camera-facing vertices of `g63_pantalla`, finds their screen-space convex outline, and fits an inset 2:1 quad inside it. Rays from the four inset corners intersect the glass plane, so the image quad follows the view's perspective and the existing cover artwork fits on it. The bake and payloads were not touched. The Vite cache is `tmp/vite` in this worktree.
+
+```text
+projection test       PASS at Stop 1 camera, 390×844 and 1440×900; 4 quad corners inside projected glass at each size
+bun test              PASS; 167 tests, 0 fail; 2,622 expect() calls
+bun run build         PASS; 3 static pages
+screenshots           pending; Chromium unavailable in this worktree
+```
+
+The verifier must take the two shots listed above, then record the crop L* values, cover/title visibility, console details and live amber sweep result.

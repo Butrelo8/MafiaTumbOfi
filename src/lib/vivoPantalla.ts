@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, SRGBColorSpace, TextureLoader, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, Plane, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three'
 import catalog from '../data/catalog.json'
 
 const lanzamiento = catalog.releases[0]
@@ -44,47 +44,86 @@ function ejesPantalla(posiciones: BufferAttribute) {
   return { centro, axes }
 }
 
-/** Local-space quad fitted to the camera-facing plane of the existing screen mesh. */
+function envolventeConvexa(puntos: Vector2[]) {
+  const ordenados = [...puntos].sort((a, b) => a.x - b.x || a.y - b.y)
+  const cruz = (o: Vector2, a: Vector2, b: Vector2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const mitad = (p: Vector2[]) => {
+    const hull: Vector2[] = []
+    for (const punto of p) {
+      while (hull.length > 1 && cruz(hull[hull.length - 2], hull[hull.length - 1], punto) <= 0) hull.pop()
+      hull.push(punto)
+    }
+    return hull
+  }
+  const abajo = mitad(ordenados)
+  const arriba = mitad(ordenados.reverse())
+  abajo.pop(); arriba.pop()
+  return [...abajo, ...arriba]
+}
+
+function dentro(punto: Vector2, poligono: Vector2[]) {
+  return poligono.every((a, i) => {
+    const b = poligono[(i + 1) % poligono.length]
+    return (b.x - a.x) * (punto.y - a.y) - (b.y - a.y) * (punto.x - a.x) >= -1e-7
+  })
+}
+
+/** Fits the 2:1 release card inside the glass silhouette projected by this stop's camera. */
 export function geometriaPantalla(pantalla: Mesh, camara: Camera) {
   const posiciones = pantalla.geometry.getAttribute('position') as BufferAttribute
   const { centro, axes } = ejesPantalla(posiciones)
-  const horizontal = axes[1].clone().setLength(1)
-  const vertical = axes[2].clone().setLength(1)
-  if (Math.abs(vertical.x) > Math.abs(horizontal.x)) {
-    const temporal = horizontal.clone()
-    horizontal.copy(vertical)
-    vertical.copy(temporal)
-  }
-  if (horizontal.x < 0) horizontal.negate()
-  if (vertical.y < 0) vertical.negate()
-  const normal = horizontal.clone().cross(vertical).normalize()
+  const normal = axes[0].clone()
 
   pantalla.updateWorldMatrix(true, false)
   camara.updateWorldMatrix(true, false)
   const localCamara = pantalla.worldToLocal(camara.getWorldPosition(new Vector3()))
   if (localCamara.sub(centro).dot(normal) < 0) normal.negate()
 
-  const rangos = [horizontal, vertical, normal].map((axis) => {
-    let min = Infinity, max = -Infinity
-    for (let i = 0; i < posiciones.count; i++) {
-      const distancia = new Vector3().fromBufferAttribute(posiciones, i).sub(centro).dot(axis)
-      min = Math.min(min, distancia)
-      max = Math.max(max, distancia)
-    }
-    return { min, max }
+  const profundidades = Array.from({ length: posiciones.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(posiciones, i).sub(centro).dot(normal))
+  const frente = Math.max(...profundidades)
+  const centroFrente = centro.clone().addScaledVector(normal, frente)
+  const hull = envolventeConvexa(profundidades.flatMap((d, i) => {
+    if (d < frente - 0.001) return []
+    const punto = pantalla.localToWorld(new Vector3().fromBufferAttribute(posiciones, i))
+    punto.project(camara)
+    return [new Vector2(punto.x * camara.aspect, punto.y)]
+  }))
+  const minX = Math.min(...hull.map((p) => p.x)), maxX = Math.max(...hull.map((p) => p.x))
+  const minY = Math.min(...hull.map((p) => p.y)), maxY = Math.max(...hull.map((p) => p.y))
+  const centroPantalla = hull.reduce((p, q) => p.add(q), new Vector2()).multiplyScalar(1 / hull.length)
+  const alto = Math.min(maxY - minY, (maxX - minX) / 2)
+  const esquinas = (escala: number) => [
+    new Vector2(centroPantalla.x - alto * escala, centroPantalla.y - alto * escala / 2),
+    new Vector2(centroPantalla.x + alto * escala, centroPantalla.y - alto * escala / 2),
+    new Vector2(centroPantalla.x + alto * escala, centroPantalla.y + alto * escala / 2),
+    new Vector2(centroPantalla.x - alto * escala, centroPantalla.y + alto * escala / 2),
+  ]
+  let dentroHull = 0, fueraHull = 1
+  for (let i = 0; i < 32; i++) {
+    const medio = (dentroHull + fueraHull) / 2
+    if (esquinas(medio).every((p) => dentro(p, hull))) dentroHull = medio
+    else fueraHull = medio
+  }
+
+  const centroPlano = pantalla.localToWorld(centroFrente.addScaledVector(normal, 0.002))
+  const horizontal = axes[1].clone().transformDirection(pantalla.matrixWorld)
+  const vertical = axes[2].clone().transformDirection(pantalla.matrixWorld)
+  const normalMundo = horizontal.cross(vertical).normalize()
+  const desdeCamara = camara.getWorldPosition(new Vector3()).sub(centroPlano)
+  if (normalMundo.dot(desdeCamara) < 0) normalMundo.negate()
+  const plano = new Plane().setFromNormalAndCoplanarPoint(normalMundo, centroPlano)
+  const raycaster = new Raycaster()
+  const aspecto = camara.aspect || 1
+  const puntos = esquinas(dentroHull * 0.9).map((p) => {
+    raycaster.setFromCamera(new Vector2(p.x / aspecto, p.y), camara)
+    const interseccion = raycaster.ray.intersectPlane(plano, new Vector3())
+    if (!interseccion) throw new Error('No se pudo proyectar la portada sobre g63_pantalla')
+    return pantalla.worldToLocal(interseccion)
   })
-  const centroPlano = centro.clone()
-    .addScaledVector(horizontal, (rangos[0].min + rangos[0].max) / 2)
-    .addScaledVector(vertical, (rangos[1].min + rangos[1].max) / 2)
-    .addScaledVector(normal, rangos[2].max + 0.002)
-  const ancho = (rangos[0].max - rangos[0].min) * 0.43
-  const alto = (rangos[1].max - rangos[1].min) * 0.43
-  const p = (u: number, v: number) => centroPlano.clone()
-    .addScaledVector(horizontal, u * ancho)
-    .addScaledVector(vertical, v * alto)
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array([
-    ...p(-1, -1).toArray(), ...p(1, -1).toArray(), ...p(1, 1).toArray(), ...p(-1, 1).toArray(),
+    ...puntos[0].toArray(), ...puntos[1].toArray(), ...puntos[2].toArray(), ...puntos[3].toArray(),
   ]), 3))
   g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2))
   g.setIndex([0, 1, 2, 0, 2, 3])
