@@ -62,7 +62,7 @@ export async function arrancar() {
   // L* -10.6, -2.7, -4.5 against Cycles, from -13.4, -6.8, -11.0 with the old near-black)
   scene.background = new Color(0x3a352e)
   scene.fog = new FogExp2(0x3a352e, 0.016)
-  scene.environmentIntensity = 0.3 // night map, set after the first frame (nightEnvironment); the studio RoomEnvironment needed 0.12
+  scene.environmentIntensity = 0.4 // night map, set after the first frame (nightEnvironment); the studio RoomEnvironment needed 0.12
   const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
 
   const [d, cabina, brazos, luzCab, ...horno] = await descargas
@@ -536,18 +536,21 @@ const OCLUSION = 0.3, TABLERO = 0.25
 const LAMPARAS: [number, number] = [1.0, 3.5]
 const CHARCO = 2.0 // headlight pool gain: stop 5 road (bottom third) L* 41.4 vs Cycles 43.7; 0.9 gave 34.0, 3.5 gave 48.1
 
-/** Shanghai Bund (Poly Haven, CC0), 256x128 box-reduced from the 1k HDR with its peaks kept (lamps reach 21,000). It goes on a back-face sphere
+/** Shanghai Bund (Poly Haven, CC0), 256x128 box-reduced from the 1k HDR with its peaks kept (the 1k file's lamps reach 21,600, the 256 file's 1,982). It goes on a back-face sphere
  * and through fromScene, not fromEquirectangular: three r181 sizes the cube from the map width / 4, and below 512 px wide the cubeUV target is
- * too narrow for its layout (the diffuse comes out 0, which is what turned round 1's 256x128 black); with the 1k map's peaks the equirect path
- * also drops texels to half-float overflow. fromScene at size 256 gave the same radiance from 256, 512 and 1024 px maps. */
+ * too narrow for its layout (read in PMREMGenerator.js, not instrumented; measured: the diffuse comes out 0, which is what turned round 1's 256x128
+ * black); with the 1k map's peaks the equirect path also lost texels, probably half-float overflow. fromScene at size 256 gave the same radiance from 256, 512 and 1024 px maps. */
 async function nightEnvironment(renderer: WebGLRenderer, scene: Scene) {
   const hdr = await new HDRLoader().loadAsync('/vivo/shanghai-bund-256.hdr')
   hdr.mapping = EquirectangularReflectionMapping
   const fondo = new Scene()
-  fondo.add(new Mesh(new SphereGeometry(10, 64, 32), new MeshBasicMaterial({ map: hdr, side: BackSide, toneMapped: false })))
+  const esfera = new Mesh(new SphereGeometry(10, 64, 32), new MeshBasicMaterial({ map: hdr, side: BackSide, toneMapped: false }))
+  fondo.add(esfera)
   const pmrem = new PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(fondo, 0, 0.1, 100, { size: 256 }).texture
   hdr.dispose()
+  esfera.geometry.dispose()
+  ;(esfera.material as MeshBasicMaterial).dispose()
   pmrem.dispose()
 }
 
