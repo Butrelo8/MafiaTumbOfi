@@ -27,6 +27,8 @@ repeats with the period. The truck's lights, the fog volume and the one-off buil
 import bpy, math, os, re, sys
 import numpy as np
 from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vivo_console import levantar_consola
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT = argv[0]
@@ -289,7 +291,11 @@ def cabina():
         pos, nor, _ = mundo(o)
         m = vistos(bvh, pos, nor)
         idx = np.nonzero(m)[0].astype(np.int32)
-        rgb = leer(o)[idx]
+        todo = leer(o)
+        if o.name.endswith(("g63_aluminio", "g63_plastico")):
+            todo, peso = levantar_consola(pos, todo, np.array(cp, dtype=np.float32))
+            print("CABINA ajuste consola", o.name, "rgb +0.006", "vertices", int(np.count_nonzero(peso)), flush=True)
+        rgb = todo[idx]
         k = "cabina/" + o.name.split(":")[1]
         salida[k + "/idx"], salida[k + "/rgb"], salida[k + "/total"], salida[k + "/w"] = idx, rgb.astype(np.float32), np.array([orig[o.name][0]]), np.array([len(pos)])
         resumen[k] = {"tipo": "combinado", "vertices": len(pos), "vistos": int(len(idx)), "rgb_media": [round(float(x), 4) for x in rgb.mean(0)],

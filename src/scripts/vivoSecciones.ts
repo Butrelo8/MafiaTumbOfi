@@ -17,6 +17,7 @@ import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
+import { cargarPantallaRelease } from '../lib/vivoPantalla'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -323,6 +324,7 @@ export async function arrancar() {
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
       verge = roadside()
       scene.add(verge)
+      cargarPantallaRelease(raiz, cam, renderer, scene).catch((e) => console.warn('[vivo] pantalla', e))
     }
     requestAnimationFrame(cuadro)
   }
