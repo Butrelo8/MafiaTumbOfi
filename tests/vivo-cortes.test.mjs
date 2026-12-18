@@ -17,11 +17,13 @@ test('el corte inicial incluye consola y brazos animados dentro del presupuesto 
   assert.ok(cabina.nodes.some((n) => n.name === 'g63_pantalla'))
   assert.ok(!cabina.nodes.some((n) => n.name === 'g63_luz_calavera'))
   const brazos = glb('parada-brazos')
-  assert.deepEqual(brazos.animations.map((a) => a.name).sort(), ['hector', 'manager'])
-  assert.equal(brazos.nodes.filter((n) => n.mesh != null && n.skin != null).length, 2)
+  // ticket 31: the four riders animate from the first frame; the arms stay at full detail and every rider adds a simplified `_cuerpo` mesh
+  assert.deepEqual(brazos.animations.map((a) => a.name).sort(), ['alejandro', 'diego', 'hector', 'manager'])
+  const mallas = brazos.nodes.filter((n) => n.mesh != null && n.skin != null).map((n) => n.name).sort()
+  assert.deepEqual(mallas, ['alejandro_v5_cuerpo', 'diego_v5_cuerpo', 'hector_v5', 'hector_v5_cuerpo', 'manager_v5', 'manager_v5_cuerpo'])
   const entrada = ['parada-cabina.glb', 'parada-brazos.glb', 'vivo.json',
     'suelo.webp', 'ancho.webp', 'faros.webp', 'arboles_der.webp', 'arboles_izq.webp']
-  assert.ok(entrada.reduce((bytes, file) => bytes + statSync(vivo(file)).size, 0) <= 1_500_000)
+  assert.ok(entrada.reduce((bytes, file) => bytes + statSync(vivo(file)).size, 0) <= 1_800_000) // 1.5 MB before the opening silhouettes (ticket 31); the entry cap itself is 3 MB (scripts/medir-peso.mjs)
 })
 
 test('la carga mantiene sus calcas y la carrocería contiene la trasera', () => {

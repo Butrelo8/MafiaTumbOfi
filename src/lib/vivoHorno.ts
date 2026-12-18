@@ -211,18 +211,21 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
 const BRILLO_MIN = '0.03'
 
 /** Phone cast: unlit, the texture times the baked light. Arms and hands carry their bake, the rest of a body one flat factor, each rig under its own
- * payload key (`tag/rig`). Skinned meshes without a payload (the cap's decals) take their rig's flat factor. */
+ * payload key (`tag/rig`). Skinned meshes without a payload (the cap's decals) take their rig's flat factor; the opening's `<rig>_cuerpo` bodies carry per-vertex light like the arms, from the `cuerpo/<rig>` payload. */
 export function hornearReparto(g: Object3D, horno: Horno, tag: string) {
   g.traverse((o) => {
     const m = o as SkinnedMesh
     const mat = m.material as MeshStandardMaterial
     if (!m.isSkinnedMesh || Array.isArray(mat)) return
     const rig = /^[a-z]+_v5/.exec(m.name)?.[0]
-    const h = rig && horno.get(`${tag}/${rig}`)
+    // the opening's simplified bodies (`<rig>_cuerpo`, ticket 31) carry their own per-vertex bake (the full cast's, carried over by position
+    // in scripts/vivo-cuerpo-horno.mjs) under `cuerpo/<rig>`, so the swap to the full cast keeps their light
+    const cuerpo = m.name === rig + '_cuerpo'
+    const h = rig && horno.get(`${cuerpo ? 'cuerpo' : tag}/${rig}`)
     if (!h || !h.resto) return
     const n = m.geometry.attributes.position.count
-    const propio = m.name === rig
-    if (propio && n !== h.v) return
+    if (m.name === rig && n !== h.v) return
+    const propio = (m.name === rig || cuerpo) && n === h.v
     const col = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) col.set(h.resto, i * 3)
     if (propio) h.idx.forEach((v, k) => col.set(h.rgb.subarray(k * 3, k * 3 + 3), v * 3))

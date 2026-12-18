@@ -7,6 +7,7 @@ const req = createRequire(join(process.env.GT ?? '.', 'node_modules', 'x.js'))
 const { NodeIO } = req('@gltf-transform/core')
 const { ALL_EXTENSIONS } = req('@gltf-transform/extensions')
 const { compactPrimitive, prune, dedup, draco } = req('@gltf-transform/functions')
+const { MeshoptSimplifier } = req('meshoptimizer')
 const draco3d = req('draco3dgltf')
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
   'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule(),
@@ -69,21 +70,60 @@ const carga = await abrir('camion_extras')
 for (const n of camion(carga).listChildren()) if (/^(rack_|rueda)/.test(n.getName())) n.dispose()
 await guardar(carga, 'parada-carga')
 
+// The opening cast: the animated arms at full detail (their per-vertex bake in cabina-horno-p.bin is keyed to these exact meshes), plus every
+// rider's simplified body under `<rig>_cuerpo` (ticket 31), so the first frame already shows heads, caps, shoulders, torsos and the rear riders.
+// Same skeleton, same clips: when the detailed cast replaces it at the current animation time the pose is identical, only the detail changes.
+// SIL_TRIS = triangles kept per rider body (the full body is ~145 k).
+await MeshoptSimplifier.ready
+const SIL_TRIS = Number(process.env.SIL_TRIS ?? 10000)
+// Attribute-aware: the atlas UVs weigh in (position-only collapse smears the texture across its seams), and the vertices that touch the
+// full-detail arms (`fijas`, as position keys) stay put, so the body meets the arms edge to edge.
+const UV_PESO = Number(process.env.SIL_UV ?? 4)
+const clave = (v) => v.join(',')
+const simplificar = (mesh, fijas = new Set()) => {
+  for (const p of mesh.listPrimitives()) {
+    const pos = p.getAttribute('POSITION'), uv = p.getAttribute('TEXCOORD_0')
+    const P = Float32Array.from(pos.getArray()), A = Float32Array.from(uv.getArray())
+    const bloqueo = new Uint8Array(pos.getCount())
+    for (let i = 0; i < bloqueo.length; i++) bloqueo[i] = fijas.has(clave(pos.getElement(i, []))) ? 1 : 0
+    const [indices] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(p.getIndices().getArray()), P, 3, A, 2, [UV_PESO, UV_PESO], bloqueo, SIL_TRIS * 3, 1)
+    p.setIndices(p.getIndices().clone().setArray(indices))
+    compactPrimitive(p)
+  }
+}
+// a second node over the same skin and attributes, to be cut differently
+const duplicar = (doc, n) => {
+  const copia = doc.createMesh(n.getMesh().getName())
+  for (const p of n.getMesh().listPrimitives()) copia.addPrimitive(p.clone())
+  const c = doc.createNode(n.getName()).setMesh(copia).setSkin(n.getSkin())
+  n.getParentNode().addChild(c)
+  return c
+}
 const brazos = await abrir('reparto')
 for (const rig of camion(brazos).listChildren()) {
-  if (!/^(manager|hector)_/.test(rig.getName())) {
+  if (!/^(manager|hector|diego|alejandro)_/.test(rig.getName())) {
     rig.traverse((n) => n.dispose())
     continue
   }
+  const delante = /^(manager|hector)_/.test(rig.getName())
   for (const n of rig.listChildren().filter((h) => h.getMesh())) {
     if (/_decal_/.test(n.getName())) { n.dispose(); continue }
     const joints = n.getSkin().listJoints().map((j) => /(?:Shoulder|Arm|Hand)/.test(j.getName()))
-    cortar(brazos, n, (p, a, b, c) => {
+    const brazo = (p, a, b, c) => {
       const j = p.getAttribute('JOINTS_0'), w = p.getAttribute('WEIGHTS_0')
       return [a, b, c].filter((i) => j.getElement(i, []).reduce((sum, bone, k) =>
         sum + (joints[bone] ? w.getElement(i, [])[k] : 0), 0) >= 0.5).length >= 2
-    })
+    }
+    // the body is the triangles the arm cut leaves out, on its own node and mesh over the same skin
+    const cuerpo = delante ? duplicar(brazos, n) : n
+    if (delante) {
+      cortar(brazos, n, (p, a, b, c) => brazo(p, a, b, c))
+      cortar(brazos, cuerpo, (p, a, b, c) => !brazo(p, a, b, c))
+    }
+    cuerpo.setName(n.getName() + '_cuerpo')
+    const fijas = new Set()
+    if (delante) for (const q of n.getMesh().listPrimitives()) for (let i = 0; i < q.getAttribute('POSITION').getCount(); i++) fijas.add(clave(q.getAttribute('POSITION').getElement(i, [])))
+    simplificar(cuerpo.getMesh(), fijas)
   }
 }
-for (const a of brazos.getRoot().listAnimations()) if (!/^(manager|hector)/i.test(a.getName())) a.dispose()
 await guardar(brazos, 'parada-brazos')

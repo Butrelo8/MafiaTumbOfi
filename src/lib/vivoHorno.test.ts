@@ -130,4 +130,19 @@ describe('baked cabin light', () => {
     expect(c.getX(0)).toBeCloseTo(0.25, 5)
     expect(c.getX(1)).toBeCloseTo(2, 5)
   })
+
+  test('opening body (`<rig>_cuerpo`) takes its own `cuerpo/<rig>` bake, per vertex, and its flat factor elsewhere', () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(9), 3))
+    const cuerpo = new SkinnedMesh(geo, new MeshStandardMaterial())
+    cuerpo.name = 'diego_v5_cuerpo'
+    const h = decodificarHorno(empaquetar(2, [
+      { k: 'brazos/diego_v5', v: 99, idx: [], g: [], dr: [], db: [], r: [0.9, 0.9, 0.9] },
+      { k: 'cuerpo/diego_v5', v: 3, idx: [2], g: [255], dr: [0], db: [0], r: [0.25, 0.5, 0.75] },
+    ]))
+    hornearReparto(cuerpo, h, 'brazos')
+    expect(cuerpo.material).toBeInstanceOf(MeshBasicMaterial)
+    expect(geo.attributes.color.getY(0)).toBeCloseTo(0.5, 5) // no baked vertex: the flat factor
+    expect(geo.attributes.color.getX(2)).toBeCloseTo(2, 5) // baked vertex
+  })
 })
