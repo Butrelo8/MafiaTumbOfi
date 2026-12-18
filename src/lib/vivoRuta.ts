@@ -41,6 +41,9 @@ export interface Vista extends Parada {
   tramo: number
 }
 
+/** Stop 4 B's phone composition centers the rear and steps back so both tires fit inside the portrait frame. */
+const TRASERA_B_MOVIL: Parada = { pos: [1.72, -4.5, 1.5], mira: [1.72, -2.0, 1.0], lens: 28 }
+
 /**
  * Camera for a scroll position p (0..3: the section index plus the fraction scrolled through it). Per section, u = p - i:
  *   0 .. 0.25    stop i, held          0.25 .. 0.5   stop i -> its outgoing pose (eased)
@@ -48,9 +51,9 @@ export interface Vista extends Parada {
  *   0.5 .. 0.75  incoming pose -> stop i + 1 (eased)                    0.75 .. 1   stop i + 1, held
  * Pure: the same p always gives the same view, forwards or backwards.
  */
-export function evaluar(p: number): Vista {
+export function evaluar(p: number, aspecto = 1): Vista {
   const c = Math.min(3, Math.max(0, p)), i = Math.min(Math.floor(c), 2), u = c - i
-  const a = PARADAS[i], b = PARADAS[i + 1], { salida, entrada } = CORTES[i]
+  const a = PARADAS[i], b = i === 2 && aspecto < 1 ? TRASERA_B_MOVIL : PARADAS[i + 1], { salida, entrada } = CORTES[i]
   const vista = (v: Parada, actual: number, reposo: boolean): Vista => ({ ...v, actual, reposo, tramo: i })
   if (u <= 0.25) return vista(a, i, true)
   if (u < 0.5) return vista(mezcla(a, salida, suave(4 * u - 1)), i, false)
@@ -66,7 +69,8 @@ export function requisitos(p: number): Recurso[] {
 }
 
 /** Blender lens (mm, 36 mm horizontal sensor) -> three.js vertical fov (degrees) at aspect w/h. Portrait keeps 0.75 of the
- * horizontal half-angle, as the stills were rendered (cameras.json 'page_fov'). */
+ * horizontal half-angle, as the stills were rendered (cameras.json 'page_fov'). Stop 4's portrait pose is supplied by
+ * evaluar() so desktop stills and their camera values stay unchanged. */
 export function fovVertical(lens: number, aspecto: number) {
   const medio = Math.atan(18 / lens) * (aspecto < 1 ? 0.75 : 1)
   return (2 * Math.atan(Math.tan(medio) / aspecto) * 180) / Math.PI

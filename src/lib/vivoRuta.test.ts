@@ -63,9 +63,18 @@ describe('vivoRuta: four approved stops, three cuts', () => {
     expect(evaluar(3).reposo).toBe(true)
   })
 
+  test('rear B steps back and centers only on portrait; landscape keeps the approved still', () => {
+    const telefono = evaluar(3, 390 / 844)
+    expect(telefono.pos).toEqual([1.72, -4.5, 1.5])
+    expect(telefono.mira).toEqual([1.72, -2, 1])
+    expect(telefono.lens).toBe(28)
+    igual(evaluar(3, 1440 / 900), PARADAS[3])
+    igual(evaluar(3), PARADAS[3])
+  })
+
   test('the same position gives the same view whichever way it was reached; holds do not move; samples are sane', () => {
     const ps = Array.from({ length: 301 }, (_, k) => k / 100)
-    const adelante = ps.map(evaluar), atras = [...ps].reverse().map(evaluar).reverse()
+    const adelante = ps.map((p) => evaluar(p)), atras = [...ps].reverse().map((p) => evaluar(p)).reverse()
     expect(atras).toEqual(adelante)
     for (const v of adelante) {
       for (const x of [...v.pos, ...v.mira, v.lens]) expect(Number.isFinite(x)).toBe(true)

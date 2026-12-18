@@ -35,3 +35,11 @@ Sonnet checks after the camera fix:
 - At 390×844, confirm both rear tires and the ground contact shadow are in frame and the Veracruz plate is readable. Save a capture.
 - At 1440×900, confirm the stop 4 camera position, look-at and lens match the pre-fix values; compare with the existing 1440 verification to confirm desktop framing is unchanged.
 - Confirm no page or console errors at either viewport.
+
+## Resolution (2026-12-18)
+
+For portrait viewports, stop 4 B now eases to a centered, farther-back pose: position `[1.72, -4.5, 1.5]`, look-at `[1.72, -2.0, 1.0]`, lens 28 mm. The renderer passes its aspect ratio into `evaluar`; landscape still uses the approved camera unchanged.
+
+`bun test`: 116 passed. `bun run build`: passed. The phone entry weight remains unmeasured: `scripts/medir-peso.mjs` stopped at `execSync('npm root -g')` with `spawnSync /bin/sh EPERM` in this worktree. No Chromium captures were available.
+
+Sonnet verifier must shoot `/escena/?f=0#placa` at **390×844** and **1440×900**, waiting for `dataset.listo === '1'`, `__vivo.cargado === true`, destination resources ready, `settled === true`, and `actual === 3`. Confirm both rear tires, ground contact shadow and readable Veracruz plate at 390; confirm the approved stop 4 pose remains unchanged at 1440; check for page/console errors. Run the phone entry weight measurement and confirm it stays below 3,000,000 bytes.

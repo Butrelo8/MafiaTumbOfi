@@ -158,7 +158,7 @@ export async function arrancar() {
   // per resource and only moves on a successful attach, so a failed download never advances the rail.
   let fijo = 0, objetivo = 0
   function riel(p: number, listo: boolean) {
-    const v = evaluar(listo ? p : fijo)
+    const v = evaluar(listo ? p : fijo, cam.aspect)
     if (listo && v.reposo) fijo = v.actual
     progreso = listo ? p : fijo
     cam.position.copy(b2t(v.pos))
