@@ -166,3 +166,18 @@ screenshots           pending; Chromium unavailable in this worktree
 ```
 
 The verifier must take the two shots listed above, then record the crop L* values, cover/title visibility, console details and live amber sweep result.
+
+### Sonnet verification of projected-glass refit (2026-12-18, `cc/ickbit` bb82cee; Windows Chrome, `servir-dist` on 4450)
+
+Result: **fail**. The display is a plain pale rectangle at both widths; neither the release cover nor its title is visible, so the quad cannot be confirmed on the glass. Removing `sinpantalla` and waiting 15 seconds after the cast loaded produced identical screenshots. The vents, centre controls and knob remain visible at 1440; they are small but separable at 390. The display crop measures the blank glass, not release artwork. The frozen captures do not verify the live amber sweep.
+
+```text
+screenshots       390×844, DPR 3 (1170×2532); 1440×900; no layout shift after an extra 15 s
+console L*        ticket 23 -> this build: 390  3.4 -> 6.2; 1440 20.3 -> 21.4
+display L*        ticket 23 -> this build: 390 65.6 -> 65.8; 1440 51.8 -> 59.2 (blank glass)
+medir-peso        entry_bytes=1841920 (cap 3000000), after_bytes=7347508; gesture 1=842269 (cap 1048576), pass
+cover request     /music/putifresa.webp, 28313 B transferred after the first frame; still not visible
+build             bun run build: PASS; 3 pages
+```
+
+Shots: `docs/wayfinder/escenas/assets/34-consola/34-390.png`, `34-1440.png`. The static server's `/e` analytics route returned 404 during capture; no page exception stopped the runs.
