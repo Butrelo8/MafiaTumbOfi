@@ -113,3 +113,14 @@ no common file. After both merge, re-pack `cabina-horno-p.bin` with `HORNO_REF_N
 - The owner's eye on the pose (hands on the cloth hem versus the thigh, the sleeve cuff's crumpled look at the elbow, which is the shirt mesh's skinning).
 - iPhone / Mac WebKit: only desktop Chrome on the GPU was used.
 - The default solver flow (`sentar` for every rider, then the arms) was not run end to end: it would redo all four seats. The arms step ran on the already seated file.
+
+## Right-forearm skin check (2026-12-18, Sonnet, worktree of this branch at 66c4d9c; Windows Chrome on the GPU, 1000x800, fov 40)
+
+Handoff item 1 (twist bones: right hand roll changed 70.5 deg, Tw2/Tw3 about 144 deg): no candy-wrapper pinch. From above at 0.17 m and 0.30 m the right
+forearm is a smooth, constant-width tube from the cuff to the wrist, with only a faint crease on the underside where the sleeve ends; the left arm
+(same view) is smooth too. One thing seen that is not a pinch: a small dark sliver on the top of the right wrist, about a finger-width long at 0.17 m
+(a gap or flipped triangle in the skin), invisible at any distance the rail uses. Its origin was not checked: the pre-fix pose has the right forearm
+inside the torso, so a before/after of the same view does not exist. The hand roll needs no change; the pose redo in the handoff is not needed.
+
+Images: `E:\tmp\mto-v-babygirl\der-arriba-cerca.png` (0.17 m, the sliver is left of centre), `der-arriba.png` (0.30 m), `izq-arriba-cerca.png` (left arm for comparison).
+Camera on the forearm's mid-bone point, 3 x/y/z offsets pinned the way `toma_diego.mjs` does it; the helper was a scratch script, not committed.
