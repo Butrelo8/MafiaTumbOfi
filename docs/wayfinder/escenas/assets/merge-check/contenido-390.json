@@ -1,0 +1,147 @@
+{
+ "ancho": "390",
+ "paradas": {
+  "cabina": {
+   "enlaces": [
+    {
+     "t": "Escuchar PUTIFRESA en Spotify",
+     "alto": 52,
+     "href": "https://open.spotify.com/album/1w8U5GJbRsYoGl52QlBDdQ"
+    },
+    {
+     "t": "Escúchanos en Apple Music",
+     "alto": 44,
+     "href": "https://music.apple.com/us/artist/mafia-tumbada/1777597386"
+    },
+    {
+     "t": "Saltar escena",
+     "alto": 44,
+     "href": "#caja"
+    }
+   ],
+   "cueOculto": true,
+   "cueRect": null,
+   "vacioVisible": true,
+   "plazaPlaca": [
+    195,
+    1
+   ]
+  },
+  "caja": {
+   "enlaces": [
+    {
+     "t": "Instagram",
+     "alto": 44,
+     "href": "https://www.instagram.com/mafia_tumbada_oficial/"
+    },
+    {
+     "t": "TikTok",
+     "alto": 44,
+     "href": "https://www.tiktok.com/@mafia_tumbada_oficial"
+    },
+    {
+     "t": "YouTube",
+     "alto": 44,
+     "href": "https://www.youtube.com/@mafiatumbada"
+    },
+    {
+     "t": "Facebook",
+     "alto": 44,
+     "href": "https://www.facebook.com/share/1Awj8bXU4T/?mibextid=wwXIfr"
+    },
+    {
+     "t": "Saltar escena",
+     "alto": 44,
+     "href": "#gira"
+    }
+   ],
+   "cueOculto": true,
+   "cueRect": null,
+   "vacioVisible": true,
+   "plazaPlaca": [
+    386,
+    1496
+   ]
+  },
+  "gira": {
+   "enlaces": [
+    {
+     "t": "Las próximas fechas salen primero en nuestro Insta",
+     "alto": 48,
+     "href": "https://www.instagram.com/mafia_tumbada_oficial/"
+    },
+    {
+     "t": "Contratar",
+     "alto": 52,
+     "href": "/wa/5212283538827?text=Hola%20Mafia%20Tumbada%2C%20quiero%20informaci%"
+    },
+    {
+     "t": "Saltar escena",
+     "alto": 44,
+     "href": "#placa"
+    }
+   ],
+   "cueOculto": true,
+   "cueRect": null,
+   "vacioVisible": true,
+   "plazaPlaca": [
+    195,
+    178
+   ]
+  },
+  "placa": {
+   "enlaces": [
+    {
+     "t": "Escribir por WhatsApp",
+     "alto": 52,
+     "href": "/wa/5212283538827?text=Hola%20Mafia%20Tumbada%2C%20quiero%20informaci%"
+    },
+    {
+     "t": "Saltar escena",
+     "alto": 44,
+     "href": "#fin"
+    }
+   ],
+   "cueOculto": false,
+   "cueRect": {
+    "x": 16,
+    "y": 172,
+    "width": 217,
+    "height": 29
+   },
+   "vacioVisible": true,
+   "plazaPlaca": [
+    194,
+    485
+   ]
+  }
+ },
+ "respuestas404": [
+  "404 /e",
+  "404 /data/fechas.json",
+  "404 /e",
+  "404 /e"
+ ],
+ "cueTrasToque": true,
+ "fechasJson": [
+  404
+ ],
+ "errores_real": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "fake": {
+  "items": [
+   "sáb 9 de ene | FAKE Xalapa, Veracruz · Foro de prueba · 21:30 h | Publicación | Boletos",
+   "sáb 23 de ene | FAKE Veracruz, Veracruz | Publicación"
+  ],
+  "vacioOculto": true,
+  "respuestas": [
+   200
+  ]
+ },
+ "errores_fake": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ]
+}

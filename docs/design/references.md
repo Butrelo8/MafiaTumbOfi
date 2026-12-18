@@ -329,3 +329,20 @@ No new look: the plate face is the one the owner picked (Scene props, round 2 �
 | section | library entry | borrow | cost |
 |---|---|---|---|
 | placa-trasera | user: owner 2026-12-17 via the mothership, "redo the plate with the Veracruz look"; face from the owner's reference image of the current Veracruz private-car plate (round 2 › placa, row `user:`); NOM-001-SCT-2-2016 §5.1.1-5.1.3, 5.3.4 for size, corners, rim, slots (row above) | The live plate takes the face as drawn: white field, VERACRUZ heading, olive stepped fret in the top corners, faint crest watermark, QR to the band's `/wa/` route, MT-420-VER, MT monogram where the national seal goes, TRANSPORTE PRIVADO AUTOMOVIL; 300 × 150 mm, 14 mm corners, 3 mm rim, four slots. Not borrowed: the national and state seals | B |
+
+## Stop content (ticket 36, 2026-12-18)
+
+The look is settled (DESIGN.md: A Carretera, Tecla buttons, text over the scene on `--panel`), so this table only says where each new
+element comes from; the owner picks nothing here but reads the copy. Client material supplies content and facts only: the
+release, the platform links and the Instagram profile come from `src/data/` (`research/contenido/` is the older copy of those
+files); the dates come only from the watcher's file (escenas-plan.md §5), never from the page. Gate:
+`python3 -I ~/projects/visual-lab/web/scripts/refs-check.py docs/design/references.md --sections escuchar,redes,fechas,placa-cue`
+
+| section | library entry | borrow | cost |
+|---|---|---|---|
+| escuchar | mattjumper.com · one accent on the single buy control · `web/site-reading-fichas/mattjumper-com.md#look` | One filled gold Tecla names the lead release and its platform ("Escuchar PUTIFRESA en Spotify"); every other link on the stop stays an underlined text link, so the stop has one primary action | B |
+| redes | nothing.tech · secondary actions as underlined text links · `web/site-reading-fichas/nothing-tech.md#look` | The four networks (Instagram, TikTok, YouTube, Facebook) as plain underlined links, one per row with a hairline between rows, 44 px tall, no icons and no arrow after the text; the Tecla form is not repeated | B |
+| fechas | hiphopinternational.com · the next dates as a plain row under a heading, no card · `web/site-reading-fichas/hiphopinternational-com.md#look` | Each date is one flat row: the day in gold (`<time>`), then city, state, venue and hour as text, then its Instagram post and tickets links; no table, no countdown | B |
+| fechas | app.super-productivity.com · empty state is one sentence and one action, no illustration · `web/site-reading-fichas/app-super-productivity-com.md#look` | With no future dates the stop shows one sentence that is itself the link to the Instagram profile ("Las próximas fechas salen primero en nuestro Instagram") and the Contratar Tecla; no placeholder rows | B |
+| placa-cue | app.super-productivity.com · first-run coach mark · `web/site-reading-fichas/app-super-productivity-com.md#look` | The one-line hint "Toca la placa para escribirnos" appears once the stop has settled, only on touch, and goes at the first tap on the plate; the ficha's trap (the mark interrupts the first action, with its own buttons) is not borrowed: no buttons, `pointer-events: none` | B |
+| placa-cue | user: `docs/wayfinder/escenas/tickets/15-placa-whatsapp.md` › Resolution (proposed, not built: a one-line caption under the Tecla at stop 4, removed on the first tap or when the camera leaves) | The same caption, built; the Tecla stays the DOM twin of the plate | B |

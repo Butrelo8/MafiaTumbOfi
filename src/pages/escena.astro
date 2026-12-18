@@ -4,6 +4,8 @@ import '@fontsource/archivo/400.css'
 import '@fontsource/archivo/600.css'
 import Boton from '../components/Boton.astro'
 import { bandSocialUrls } from '../data/socials'
+import { loadCatalog } from '../lib/catalog'
+const lider = (await loadCatalog()).releases[0]
 const paradas = [
   ['cabina', 'Música', 1], ['caja', 'Redes', 2], ['gira', 'Dónde andamos', 5], ['placa', 'Contratación', 6],
 ] as const
@@ -39,10 +41,22 @@ const paradas = [
     #creditos a { color: inherit; }
     main { position: relative; z-index: 2; pointer-events: none; }
     section { min-height: 100dvh; box-sizing: border-box; padding: 4rem 1rem 8rem; }
-    section h2, section a, .fechas { pointer-events: auto; display: table; padding: .5rem 1rem; background: var(--panel); color: var(--text); }
+    section h2, section a { pointer-events: auto; display: table; padding: .5rem 1rem; background: var(--panel); color: var(--text); }
     section h2 { margin: 0 0 .5rem; }
     section a { min-height: 44px; box-sizing: border-box; }
     section a:focus-visible { outline: 3px solid var(--focus-ring); }
+    .cuerpo { pointer-events: auto; display: block; box-sizing: border-box; max-width: 30rem; margin: 0 0 .5rem; padding: .5rem 1rem; background: var(--panel); list-style: none; }
+    .cuerpo p, .cuerpo ul { margin: 0; padding: 0; list-style: none; }
+    div.cuerpo > * + * { margin-top: .5rem; }
+    .cuerpo a:not(.boton) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+    .redes li + li, #fechas-lista :global(li + li) { border-top: 1px solid oklch(100% 0 0 / 0.14); }
+    /* the rows are built by fechasGira.ts at runtime, so they carry no Astro scope attribute */
+    #fechas-lista :global(li) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; padding: .25rem 0; }
+    #fechas-lista :global(time) { flex: none; color: var(--gold); font-weight: 600; }
+    #fechas-lista :global(span) { flex: 1 1 12rem; }
+    #fechas-lista :global(a) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
+    .cue { pointer-events: none; display: table; margin: .5rem 0 0; padding: .25rem 1rem; background: var(--panel); color: var(--muted); font-size: 14px; }
+    .cue[hidden] { display: none; }
     .still { display: none; }
     @media (prefers-reduced-motion: reduce) {
       #lienzo, #respaldo { display: none; }
@@ -63,8 +77,28 @@ const paradas = [
     {paradas.map(([id, label, still], i) => (
       <section id={id} tabindex="-1" aria-labelledby={id + '-titulo'}>
         <h2 id={id + '-titulo'}>{label}</h2>
-        {id === 'gira' && <p class="fechas">Sin fechas anunciadas</p>}
+        {id === 'cabina' && (
+          <div class="cuerpo">
+            <Boton href={lider.href} target="_blank" lleno>Escuchar {lider.title} en {lider.label}</Boton>
+            <p><a href={bandSocialUrls.appleMusic} target="_blank" rel="noopener noreferrer">Escúchanos en Apple Music</a></p>
+          </div>
+        )}
+        {id === 'caja' && (
+          <ul class="cuerpo redes">
+            {[['Instagram', bandSocialUrls.instagram], ['TikTok', bandSocialUrls.tiktok], ['YouTube', bandSocialUrls.youtube], ['Facebook', bandSocialUrls.facebook]].map(([nombre, href]) => (
+              <li><a href={href} target="_blank" rel="noopener noreferrer">{nombre}</a></li>
+            ))}
+          </ul>
+        )}
+        {id === 'gira' && (
+          <div class="cuerpo">
+            <p id="fechas-vacio"><a href={bandSocialUrls.instagram} target="_blank" rel="noopener noreferrer">Las próximas fechas salen primero en nuestro Instagram</a></p>
+            <ul id="fechas-lista" hidden></ul>
+            <Boton href={bandSocialUrls.whatsapp} target="_blank">Contratar</Boton>
+          </div>
+        )}
         {id === 'placa' && <Boton href={bandSocialUrls.whatsapp} id="placa-whatsapp" target="_blank">Escribir por WhatsApp</Boton>}
+        {id === 'placa' && <p id="placa-cue" class="cue" hidden>Toca la placa para escribirnos</p>}
         <a href={i < paradas.length - 1 ? '#' + paradas[i + 1][0] : '#fin'}>Saltar escena</a>
         <picture class="still">
           <source media="(prefers-reduced-motion: reduce)" srcset={'/prototipo/parada-' + still + '.webp'} />
@@ -84,8 +118,10 @@ const paradas = [
     import { trackClicks, trackPageview } from '../lib/clickEvents'
     import { bocina } from '../scripts/bocina'
     import { trasPintar } from '../lib/trasPintar'
+    import { placaCue } from '../scripts/placaCue'
     trackPageview(document)
     trackClicks(document)
+    placaCue()
     document.getElementById('sonido')?.addEventListener('click', (e) => {
       const button = e.currentTarget as HTMLButtonElement
       button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
@@ -115,6 +151,7 @@ const paradas = [
       button.focus(); button.click()
     })
     // three.js, the GLBs and the textures download after the first paint, so the h1 and the nav come first (page-first rule)
+    trasPintar(() => import('../scripts/fechasGira').then((m) => m.fechasGira()))
     trasPintar(() => import('../scripts/vivoSecciones').then((m) => m.arrancar()))
   </script>
 </body>
