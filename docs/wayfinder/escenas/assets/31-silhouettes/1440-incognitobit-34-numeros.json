@@ -1,0 +1,26 @@
+{
+ "vista": "1440",
+ "etiqueta": "incognitobit-34",
+ "px": 1296000,
+ "mascara_primero_px": 622672,
+ "mascara_completo_px": 628324,
+ "iou_mascaras": 0.971,
+ "solo_en_primero_px": 6364,
+ "solo_en_completo_px": 12016,
+ "diff_medio_en_union": 4.34,
+ "diff_p95_en_union": 20,
+ "diff_fuera_de_union_gt12_px": 755,
+ "piezas_primero": [
+  331126,
+  156724,
+  132491,
+  1891
+ ],
+ "piezas_completo": [
+  337745,
+  155226,
+  133478,
+  1091,
+  251
+ ]
+}

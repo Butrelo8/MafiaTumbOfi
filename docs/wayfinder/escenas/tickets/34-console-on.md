@@ -198,3 +198,26 @@ cover request     /music/putifresa.webp, 28313 B transferred after the first fra
 ```
 
 The display crop now measures the release artwork rather than blank glass. The phone console crop rises by 2.6 L*. The frozen screenshots do not verify ticket 25's moving amber sweep. The capture script still reports one 404 per size for the static server's `/e` analytics route.
+
+### Codex rebase verification (2026-12-18, `cc/incognitobit`; main `033b893`)
+
+After rebasing onto the opening bodies, rail and tires, the phone and desktop cabin bakes were regenerated from main's GLBs with Blender 5.2.2, 192 samples, through `blender-run`. The console lift affected 11,621 `g63_aluminio` and 7,783 `g63_plastico` vertices. The payloads were packed with ticket 23's exposure settings, then `scripts/vivo-cuerpo-horno.mjs` restored all four `cuerpo/<rig>` entries.
+
+The new frozen Chrome shots show the cover and title on the display at both sizes. At 1440, the vent rims and knob are clear; at 390, the cover/title are small and the vent rims and knob remain separable. The fixed crop L* comparisons against ticket 23 are:
+
+```text
+390    console 3.4 -> 4.8    display 65.6 -> 46.5
+1440   console 20.3 -> 21.4  display 51.8 -> 38.6
+
+cabina-horno-d.bin          53,404 B
+cabina-horno-p.bin          47,271 B before cuerpo entries; 62,673 B after
+cabina-horno-reparto-p.bin  93,418 B
+
+tests/vivo_console_test.py  2 passed
+bun test                    123 passed, 0 failed; 5,488 expectations
+bun run build               passed; 3 static pages
+medir-peso (Windows Chrome adapter, 0 gestures) entry_bytes=2,379,324; limit=3,000,000; pass
+                            /music/putifresa.webp=28,313 B after the first frame
+```
+
+Ticket 31's `apertura.mjs` and `apertura-diff.py` were rerun at both widths. At 390 the first/full masks have 5 components each and IoU 0.9818. At 1440 IoU is 0.971; the full mask has one extra 251 px component inside the patterned torso, which changes the count from 4 to 5. Visual comparison shows no detached limb; this small torso patch keeps the 1440 component counts from matching exactly. The frozen shots do not independently show the moving amber sweep; its existing test passes in `bun test`.
