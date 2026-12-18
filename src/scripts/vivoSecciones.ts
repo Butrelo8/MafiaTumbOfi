@@ -4,12 +4,12 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Object3D, Vector3, Color, FogExp2, AgXToneMapping, SRGBColorSpace,
   AnimationMixer, LoopPingPong, MeshStandardMaterial, MeshBasicMaterial, SpotLight, PointLight, HemisphereLight,
   PMREMGenerator, Box3, Matrix4, BufferGeometry, BufferAttribute, InstancedMesh, DataTexture, type Material, type Texture, type SkinnedMesh,
-  TextureLoader, RepeatWrapping, ClampToEdgeWrapping, DoubleSide, AdditiveBlending, Frustum,
+  TextureLoader, RepeatWrapping, SphereGeometry, BackSide, EquirectangularReflectionMapping, ClampToEdgeWrapping, DoubleSide, AdditiveBlending, Frustum,
   type InterleavedBufferAttribute,
 } from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { evaluar, fovVertical, PARADAS, requisitos, type Recurso, type V3 } from '../lib/vivoRuta'
 import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
@@ -62,8 +62,7 @@ export async function arrancar() {
   // L* -10.6, -2.7, -4.5 against Cycles, from -13.4, -6.8, -11.0 with the old near-black)
   scene.background = new Color(0x3a352e)
   scene.fog = new FogExp2(0x3a352e, 0.016)
-  scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
-  scene.environmentIntensity = 0.12
+  scene.environmentIntensity = 0.3 // night map, set after the first frame (nightEnvironment); the studio RoomEnvironment needed 0.12
   const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
 
   const [d, cabina, brazos, luzCab, ...horno] = await descargas
@@ -117,7 +116,7 @@ export async function arrancar() {
   postes.forEach((p) => scene.add(p))
 
   const rigidos = new Set<Object3D>([raiz, camion, vias])
-  // cab light pass: three has no occlusion, so the room environment and the hemisphere fill the cab as if it had no roof (the
+  // cab light pass: three has no occlusion, so the environment and the hemisphere fill the cab as if it had no roof (the
   // beige cab at stop 1, L* 20 against Cycles' 7.8). The truck comes as whole-truck meshes per material and the seats arrive
   // with the cast, so the occlusion is per fragment (ocluirCabina): inside the cab box the diffuse colour is scaled down. The
   // dash gets Cycles' cool screen light (luz_tablero, colour 0.55 0.75 1.0).
@@ -323,6 +322,7 @@ export async function arrancar() {
       canvas.classList.add('listo')
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
+      requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)))
       verge = roadside()
       scene.add(verge)
       cargarPantallaRelease(raiz, cam, renderer, scene).catch((e) => console.warn('[vivo] pantalla', e))
@@ -535,6 +535,21 @@ const OCLUSION = 0.3, TABLERO = 0.25
 // gave 33.3 / 32.8 at 3 cd and 36.6 / 35.7 at 4 (Alejandro / Diego). docs/handoffs/2026-11-18-p1-fase2.md
 const LAMPARAS: [number, number] = [1.0, 3.5]
 const CHARCO = 2.0 // headlight pool gain: stop 5 road (bottom third) L* 41.4 vs Cycles 43.7; 0.9 gave 34.0, 3.5 gave 48.1
+
+/** Shanghai Bund (Poly Haven, CC0), 256x128 box-reduced from the 1k HDR with its peaks kept (lamps reach 21,000). It goes on a back-face sphere
+ * and through fromScene, not fromEquirectangular: three r181 sizes the cube from the map width / 4, and below 512 px wide the cubeUV target is
+ * too narrow for its layout (the diffuse comes out 0, which is what turned round 1's 256x128 black); with the 1k map's peaks the equirect path
+ * also drops texels to half-float overflow. fromScene at size 256 gave the same radiance from 256, 512 and 1024 px maps. */
+async function nightEnvironment(renderer: WebGLRenderer, scene: Scene) {
+  const hdr = await new HDRLoader().loadAsync('/vivo/shanghai-bund-256.hdr')
+  hdr.mapping = EquirectangularReflectionMapping
+  const fondo = new Scene()
+  fondo.add(new Mesh(new SphereGeometry(10, 64, 32), new MeshBasicMaterial({ map: hdr, side: BackSide, toneMapped: false })))
+  const pmrem = new PMREMGenerator(renderer)
+  scene.environment = pmrem.fromScene(fondo, 0, 0.1, 100, { size: 256 }).texture
+  hdr.dispose()
+  pmrem.dispose()
+}
 
 /** A hand-set ambient occlusion for the cab: every lit material of the meshes under `g` (skinned too: the cast) scales its diffuse
  * colour by uOcl where the fragment's world position is inside the cab box, fading over 0.15 m at the box's faces. The box is
