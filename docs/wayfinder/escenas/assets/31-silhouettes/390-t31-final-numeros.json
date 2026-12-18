@@ -1,0 +1,27 @@
+{
+ "vista": "390",
+ "etiqueta": "t31-final",
+ "px": 329160,
+ "mascara_primero_px": 87218,
+ "mascara_completo_px": 88215,
+ "iou_mascaras": 0.9835,
+ "solo_en_primero_px": 232,
+ "solo_en_completo_px": 1229,
+ "diff_medio_en_union": 6.57,
+ "diff_p95_en_union": 19,
+ "diff_fuera_de_union_gt12_px": 384,
+ "piezas_primero": [
+  31163,
+  25514,
+  15448,
+  14685,
+  389
+ ],
+ "piezas_completo": [
+  31331,
+  26060,
+  15641,
+  14761,
+  404
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "vista": "1440",
+ "etiqueta": "t31-final",
+ "px": 1296000,
+ "mascara_primero_px": 644048,
+ "mascara_completo_px": 622516,
+ "iou_mascaras": 0.9312,
+ "solo_en_primero_px": 33324,
+ "solo_en_completo_px": 11792,
+ "diff_medio_en_union": 5.65,
+ "diff_p95_en_union": 26,
+ "diff_fuera_de_union_gt12_px": 669,
+ "piezas_primero": [
+  344134,
+  294854,
+  1022,
+  886,
+  544,
+  441,
+  423,
+  307,
+  217,
+  174
+ ],
+ "piezas_completo": [
+  334466,
+  151747,
+  131871,
+  1160,
+  1091,
+  891,
+  416,
+  251
+ ]
+}

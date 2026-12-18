@@ -95,3 +95,27 @@ uv run -q --with numpy --with pillow --with scipy python -I apertura-diff.py 144
 ```
 
 Inspect both viewports for detached limbs and a jump at the swap. No new screenshots were taken in this pass.
+
+### Sonnet verification (2026-12-18, `cc/meltingbit` ac5a557; SwiftShader, deviceScaleFactor 1)
+
+Result: the Diego rebuild ran, tests, build and weight pass. No limb is detached in the first frame at either width, and no arm jump is visible between the first and the streamed frame. The 1440 mask overlap is lower than ticket 31's round 2, probably from the measurement, not the cast (below).
+
+Rebuild (no Blender; `GT=/home/black/projects/scratch-blender-skills` has all five packages): `scripts/vivo-cortar.mjs public/vivo` then `scripts/vivo-cuerpo-horno.mjs public/vivo`, both exit 0. `parada-brazos.glb` 1,197,772 B (same size, 352 bytes differ: Diego's arm clip), `cabina-horno-p.bin` 73,643 -> 73,727 B. Both regenerated files are committed with this note.
+
+```text
+bun test                                  181 pass, 0 fail;  bun run build ok
+medir-peso.mjs (390 phone, servir-dist)   entry_bytes=2333500 (cap 3000000), after_bytes 7326500
+apertura.mjs t31-final + apertura-diff.py                 390        1440
+  mask overlap (IoU)                                      0.9835     0.9312     (round 2: .9765 / .9706)
+  only in first / only in streamed (px)                   232/1,229  33,324/11,792   (round 2: 669/1,393 and 6,680/12,100)
+  mean / p95 colour difference in mask                    6.57 / 19  5.65 / 26    (round 2: 6.7 / 20, 4.5 / 20)
+  big pieces, first frame                                 5 (31163 25514 15448 14685 389)   1440: 10 (344134 294854 then <1100)
+  big pieces, streamed                                    5 (31331 26060 15641 14761 404)   1440: 8 (334466 151747 131871 then <1200)
+  tris at first frame / after the cast                    333,259 / 1,061,076 (390)   333,255 / 1,036,548 (1440)
+```
+
+Detached limbs: none seen. At 390 the piece sizes of the first and the streamed frame agree to within 2.5 % (four rider pieces plus one small fragment each). At 1440 the first frame's two big pieces (344,134 and 294,854 px) are the front riders' bodies merged with the foreground; the streamed frame splits the second into 151,747 and 131,871 px, which I read as the same shapes separated by the detailed bodies' own edges, not a floating limb (viewed `1440-t31-final-primero.png` against `-completo.png`: the heads, caps, shoulders, torsos and both arms line up). Diego's hands sit on his thighs in both frames.
+
+The lower 1440 IoU: the diff image (`1440-t31-final-diff.png`) shows the largest differences on the strawberry charm, the TM sign, the dashboard top edge and one small patch right of the mirror; these exterior props are in the cabin-only reference but not yet in the first frame at 1440 (the exterior had not arrived when the first frame was shot; SwiftShader takes 10 s to the first frame and 278 s to the cast at 1440), so they count as "cast" in the first frame's mask. Not verified: that this explains all 33,324 px (no per-pixel attribution), motion across the swap (frozen pose only), real-phone decode, Safari. The 404s the script reports are `/e` and `data/fechas.json`, which the static server does not serve.
+
+Screenshots: `E:\Cursor Projects\MTO-v-meltingbit\docs\wayfinder\escenas\assets\31-silhouettes\{390,1440}-t31-final-{primero,completo,sincast,diff}.png` and `-numeros.json`.
