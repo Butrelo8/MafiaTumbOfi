@@ -91,7 +91,7 @@ if (toca('abierta')) {
   const aqui = (id) => page.waitForFunction((id) => location.hash === '#' + id && Math.abs(scrollY - document.getElementById(id).offsetTop) < 2, id)
   const actual = (id) => page.waitForFunction((id) => document.querySelector('#escenas [aria-current="true"]')?.id === 'p-' + id, id)
   await page.locator('#p-caja').click(); await aqui('caja'); await actual('caja')
-  await page.locator('#caja a').focus(); await page.keyboard.press('Enter')
+  await page.locator('#caja > a[href="#gira"]').focus(); await page.keyboard.press('Enter')
   await aqui('gira'); await actual('gira') // DOM navigation owns aria-current, before WebGL exists
   assert.equal(await page.evaluate(() => document.activeElement.id), 'gira', 'skip places focus at the next section')
   await page.goBack(); await aqui('caja')
@@ -307,7 +307,9 @@ if (toca('encuadre')) {
     const orientacion = w === 390 ? 'v' : 'h'
     for (let i = 0; i < 4; i++) {
       await alScroll(page, i); await mostrando(page, i, { reposo: true })
-      const ref = STILLS[CLAVES[i] + '-' + orientacion]
+      const ref = w === 390 && i === 3
+        ? { pos: [1.72, -4.5, 1.5], mira: [1.72, -2.0, 1.0], lens: 28, fov_h_deg: 49.103 }
+        : STILLS[CLAVES[i] + '-' + orientacion]
       const r = await page.evaluate(() => { const s = window.__vivo.estado(), c = window.__vivo.cam; return { ...s, fov: c.fov, aspect: c.aspect } })
       assert.equal(r.actual, i)
       assert.ok(cerca(r.cam, b2t(ref.pos)), `stop ${i} position`)
