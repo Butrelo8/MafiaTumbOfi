@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Browser regression of the four-stop rail (ticket 32). Build and serve dist first (scripts/servir-dist.mjs), then:
 //   PW=<playwright-core dir> node scripts/probar-riel-scroll.mjs <url> [chromium] [out dir]
-// SOLO=<name,name> runs only those scenarios: abierta, retenidos, fallos, encuadre, jinetes.
+// SOLO=<name,name> runs only those scenarios: abierta, retenidos, fallos, horno, encuadre, jinetes.
 // Everything under SwiftShader: long timeouts, deviceScaleFactor 1. Screenshots land in <out dir> (default /mnt/e/tmp/mto-32).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -255,8 +255,47 @@ if (toca('fallos')) {
   }
 }
 
+// ---- 3b. a phone without the cast's baked light must not swap the riders in dark: it fails before the download, keeps the arms, recovers
+if (toca('horno')) {
+  console.log('== horno del reparto ausente (telefono)')
+  let pedidosReparto = 0, horno404 = 0
+  const { page, ctx } = await pagina(VIEWPORTS[390], {
+    rutas: async (pg) => {
+      pg.on('request', (r) => { if (/\/vivo\/reparto[^/]*\.glb/.test(r.url())) pedidosReparto++ })
+      await pg.route('**/vivo/cabina-horno-reparto-p.bin', (r) => { horno404++; r.fulfill({ status: 404, body: 'no' }) })
+    },
+  })
+  await page.waitForFunction(() => document.documentElement.dataset.listo === '1')
+  assert.equal(await page.evaluate(() => window.__vivo.telefono), true, 'phone tier')
+  const brazos = await page.evaluate(() => window.__vivo.clips.join())
+  await page.evaluate(() => { location.hash = '#gira' })
+  await page.waitForFunction(() => window.__vivo.estado().listo.reparto === 'fallo')
+  await page.waitForTimeout(3000)
+  let s = await estado(page)
+  assert.ok(horno404 >= 1, 'the bake was requested')
+  assert.equal(pedidosReparto, 0, 'the 4 MB cast download never starts without its bake')
+  assert.equal(await page.evaluate(() => window.__vivo.cargado), false, 'the riders were not swapped')
+  assert.equal(await page.evaluate(() => window.__vivo.clips.join()), brazos, 'the arms stay')
+  assert.equal(s.progreso, 0, 'the last complete stop stays')
+  const peticiones = horno404
+  await page.waitForTimeout(3000)
+  assert.equal(horno404, peticiones, 'no per-frame retries')
+  // recovery: the file comes back, an explicit navigation retries once, and the destination appears directly
+  await page.unroute('**/vivo/cabina-horno-reparto-p.bin')
+  await page.locator('#p-cabina').click(); await page.waitForFunction(() => location.hash === '#cabina')
+  await page.locator('#p-gira').click()
+  await listoTodo(page)
+  await mostrando(page, 2, { reposo: true })
+  s = await estado(page)
+  assert.ok(cerca(s.cam, b2t(STILLS[CLAVES[2] + '-v'].pos)), 'stop C after the recovery')
+  assert.equal(await page.evaluate(() => window.__vivo.cargado), true)
+  assert.notEqual(await page.evaluate(() => window.__vivo.clips.join()), brazos, 'the full cast replaced the arms')
+  await ctx.close()
+  console.log('PASS horno', 'bake 404s', horno404, 'cast requests before recovery', pedidosReparto)
+}
+
 // ---- 4. framing at rest on all four stops, and both sides of every cut, at both widths (?f=0 freezes the cast and the road)
-const encuadre = {}
+const encuadre = {}, lumas = {}
 if (toca('encuadre')) {
   for (const w of [390, 1440]) {
     console.log('== encuadre', w)
@@ -286,14 +325,25 @@ if (toca('encuadre')) {
         await page.waitForFunction((y) => scrollY === y && Math.abs(window.__vivo.estado().progreso - window.__vivo.estado().objetivo) < 1e-9, y)
         await page.waitForTimeout(400)
         await page.screenshot({ path: `${salida}/corte-${w}-${i}-${lado}.png` })
+        // mean luma of the canvas alone (no DOM overlay): both sides of a cut must be dark, ticket 32 review (was .145-.323)
+        const luma = await page.evaluate(() => {
+          const c = document.createElement('canvas'); c.width = 48; c.height = 30
+          const g = c.getContext('2d'); g.drawImage(document.getElementById('lienzo'), 0, 0, 48, 30)
+          const d = g.getImageData(0, 0, 48, 30).data; let s = 0
+          for (let k = 0; k < d.length; k += 4) s += (0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]) / 255
+          return s / (d.length / 4)
+        })
+        lumas[`${w}-${i}-${lado}`] = +luma.toFixed(3)
+        assert.ok(luma < 0.16, `cut ${i} ${lado} at ${w}: canvas luma ${luma.toFixed(3)} is not dark`)
       }
     }
     await ctx.close()
   }
   console.log('PASS encuadre', JSON.stringify(encuadre))
+  console.log('cut-side canvas luma', JSON.stringify(lumas))
 }
 
-// ---- 5. the cast moves: sweep the six visible legs against the skinned riders across their clip cycles (vertex bound)
+// ---- 5. the cast moves: sweep the six visible legs against the posed skinned riders' triangles across their clip cycles
 if (toca('jinetes')) {
   console.log('== jinetes')
   const { page, ctx } = await pagina(VIEWPORTS[1440], { query: '?f=0' })
@@ -303,15 +353,17 @@ if (toca('jinetes')) {
   // the six visible legs, straight from the production route module (bun reads the TypeScript)
   const legs = JSON.parse(execFileSync('bun', ['-e', `import { PARADAS, CORTES } from './src/lib/vivoRuta'
     console.log(JSON.stringify([0, 1, 2].flatMap((i) => [['sale ' + i, PARADAS[i].pos, CORTES[i].salida.pos, Math.min(PARADAS[i].lens, CORTES[i].salida.lens)], ['entra ' + i, CORTES[i].entrada.pos, PARADAS[i + 1].pos, Math.min(CORTES[i].entrada.lens, PARADAS[i + 1].lens)]])))`], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }))
+  // the triangle sweep runs in the page on the posed skinned meshes; its maths is scripts/geom-segmento.mjs, injected without its export
+  await page.addScriptTag({ content: readFileSync(new URL('./geom-segmento.mjs', import.meta.url), 'utf8').replace(/export \{[^}]*\}\s*$/, 'window.segTri = segTri') })
   const r = await page.evaluate((legs) => {
     const v = window.__vivo, escena = v.escena
     const b2t = ([x, y, z]) => [x, z, -y]
-    const L = legs.map(([n, p, q]) => [n, b2t(p), b2t(q)])
+    const L = legs.map(([n, p, q]) => ({ n, p: b2t(p), q: b2t(q) }))
+    for (const l of L) { l.lo = [0, 1, 2].map((i) => Math.min(l.p[i], l.q[i])); l.hi = [0, 1, 2].map((i) => Math.max(l.p[i], l.q[i])) }
     const duracion = Math.max(...v.mezclas.flatMap((m) => m._actions.map((a) => a._clip.duration)))
-    const mejor = L.map(([n]) => ({ n, d: Infinity, t: 0, malla: '' }))
-    let puntos = 0, mallas = 0
-    const T = 24
-    const out = new (escena.position.constructor)()
+    const mejor = L.map(({ n }) => ({ n, d: Infinity, t: 0, malla: '', en: null, s: 0 }))
+    let triangulos = 0, mallas = 0
+    const T = 12, out = new (escena.position.constructor)(), tri = { a: null, b: null, c: null }
     for (let k = 0; k <= T; k++) {
       const t = (duracion * k) / T
       v.mezclas.forEach((m) => m.setTime(t))
@@ -320,21 +372,29 @@ if (toca('jinetes')) {
         if (!o.isSkinnedMesh) return
         o.skeleton.update()
         if (k === 0) mallas++
-        const n = o.geometry.attributes.position.count
-        for (let i = 0; i < n; i++) {
-          o.getVertexPosition(i, out).applyMatrix4(o.matrixWorld)
-          puntos++
-          L.forEach(([, p, q], j) => {
-            const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l2 = dx * dx + dy * dy + dz * dz
-            let s = ((out.x - p[0]) * dx + (out.y - p[1]) * dy + (out.z - p[2]) * dz) / l2
-            s = Math.max(0, Math.min(1, s))
-            const d = Math.hypot(out.x - (p[0] + dx * s), out.y - (p[1] + dy * s), out.z - (p[2] + dz * s))
-            if (d < mejor[j].d) mejor[j] = { n: L[j][0], d, t, malla: o.name, en: [out.x, -out.z, out.y].map((x) => +x.toFixed(3)), s: +s.toFixed(2) }
-          })
+        const n = o.geometry.attributes.position.count, idx = o.geometry.index
+        const pv = new Float64Array(n * 3)
+        for (let i = 0; i < n; i++) { o.getVertexPosition(i, out).applyMatrix4(o.matrixWorld); pv[i * 3] = out.x; pv[i * 3 + 1] = out.y; pv[i * 3 + 2] = out.z }
+        const total = idx ? idx.count : n
+        for (let f = 0; f + 2 < total; f += 3) {
+          const ia = (idx ? idx.getX(f) : f) * 3, ib = (idx ? idx.getX(f + 1) : f + 1) * 3, ic = (idx ? idx.getX(f + 2) : f + 2) * 3
+          triangulos++
+          let lo0, lo1, lo2, hi0, hi1, hi2
+          lo0 = Math.min(pv[ia], pv[ib], pv[ic]); hi0 = Math.max(pv[ia], pv[ib], pv[ic])
+          lo1 = Math.min(pv[ia + 1], pv[ib + 1], pv[ic + 1]); hi1 = Math.max(pv[ia + 1], pv[ib + 1], pv[ic + 1])
+          lo2 = Math.min(pv[ia + 2], pv[ib + 2], pv[ic + 2]); hi2 = Math.max(pv[ia + 2], pv[ib + 2], pv[ic + 2])
+          for (let j = 0; j < L.length; j++) {
+            const l = L[j]
+            const sep = Math.hypot(Math.max(0, l.lo[0] - hi0, lo0 - l.hi[0]), Math.max(0, l.lo[1] - hi1, lo1 - l.hi[1]), Math.max(0, l.lo[2] - hi2, lo2 - l.hi[2]))
+            if (sep >= mejor[j].d) continue
+            tri.a = [pv[ia], pv[ia + 1], pv[ia + 2]]; tri.b = [pv[ib], pv[ib + 1], pv[ib + 2]]; tri.c = [pv[ic], pv[ic + 1], pv[ic + 2]]
+            const r = window.segTri(l.p, l.q, tri)
+            if (r.d < mejor[j].d) mejor[j] = { n: l.n, d: r.d, t, malla: o.name, en: [tri.a[0], -tri.a[2], tri.a[1]].map((x) => +x.toFixed(3)), s: +r.s.toFixed(2) }
+          }
         }
       })
     }
-    return { duracion, mallas, puntos, mejor }
+    return { duracion, mallas, triangulos, mejor }
   }, legs)
   // what the camera needs around its line: the sway bound at the leg's distance from the origin (vivoSecciones.ts: 0.008 + 0.0085 R), plus the
   // near-plane corner radius (0.03 m plane, phone-narrow 0.4 aspect, the leg's widest lens)
@@ -342,9 +402,9 @@ if (toca('jinetes')) {
     const R = Math.max(Math.hypot(...p), Math.hypot(...q)), h = Math.tan(0.75 * Math.atan(18 / lens)), v = h / 0.4
     return 0.008 + 0.0085 * R + Math.hypot(0.03, 0.03 * h, 0.03 * v)
   })
-  r.mejor.forEach((m, j) => console.log(`${m.n.padEnd(10)} needs ${necesario[j].toFixed(3)} m; nearest rider vertex ${m.d.toFixed(3)} m (${m.malla} at t ${m.t.toFixed(2)} s, at ${m.en} along leg ${m.s})`))
-  console.log(`skinned meshes ${r.mallas}, vertex samples ${r.puntos}, clip length ${r.duracion.toFixed(2)} s`)
-  r.mejor.forEach((m, j) => assert.ok(m.d > necesario[j], `${m.n}: riders clear by ${necesario[j].toFixed(3)} m (sway + near plane), nearest vertex ${m.d.toFixed(3)} m`))
+  r.mejor.forEach((m, j) => console.log(`${m.n.padEnd(10)} needs ${necesario[j].toFixed(3)} m; nearest rider triangle ${m.d.toFixed(3)} m (${m.malla} at t ${m.t.toFixed(2)} s, corner ${m.en}, along leg ${m.s})`))
+  console.log(`skinned meshes ${r.mallas}, triangle samples ${r.triangulos}, clip length ${r.duracion.toFixed(2)} s`)
+  r.mejor.forEach((m, j) => assert.ok(m.d > necesario[j], `${m.n}: riders clear by ${necesario[j].toFixed(3)} m (sway + near plane), nearest triangle ${m.d.toFixed(3)} m`))
   await ctx.close()
   console.log('PASS jinetes')
 }

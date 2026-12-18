@@ -59,3 +59,26 @@ Screenshots (E:\tmp\mto-32\): `reposo-390-0..3.png`, `reposo-1440-0..3.png`, bot
 Deviations from the plan, and why: (1) The plan's `bun scripts/comprobar-riel-glb.ts` needs `GT=` for the decoder; the script is new and also checks near-plane reach. (2) Road preparation starts at p >= 0.5 (as today's "at the roof") as well as when a view needs it. (3) The plan did not cover retry-after-failure state in `cargarCamino`; added the reset. (4) The browser test asserts section ids, four headings and the four skip hrefs, not heading text, because ticket 36 owns that copy. (5) The riders check compares per-leg needs, not one fixed number: a single 0.11 m threshold wrongly failed the C to out leg, which is 0.105 m from a rider vertex against 0.077 m needed.
 
 Not verified: the owner scrolling the rail (the visual gate), a real GPU or Safari, and rider motion beyond the clips themselves (the cast clips are only 0.08 s long, so the riders are effectively static; the rider check is vertex-based, not triangle-exact). Cut quality: in the screenshots the camera never shows the inside of geometry on either side of a cut, but the cut sides are not uniformly dark (leg 0 leaves under the headliner, leg 1 re-enters looking at the bright sky haze), so the cuts read as hard cuts, not hidden ones. If the owner dislikes one, change that `CORTES` pose's look-at first; the measured positions can stay.
+
+### Paused (2026-12-18, Claude 5-hour limit at 94%): Astra's review fixes, WIP
+
+State of the three fixes Astra asked for after the first commit (`35c26c3`):
+
+1. **Cuts land on dark surfaces: done in code, one assertion still failing.** The six cut look-ats in `src/lib/vivoRuta.ts` (`CORTES`, positions unchanged, stops unchanged) were retuned by measuring mean canvas luma over a yaw/pitch grid at 1440 (480x300) and 390 (195x422) and picking the darkest small turn. Luma before -> predicted by the grid after (1440 / 390): salida0 .145/.159 -> .073/.079, entrada0 .097/.137 -> .076/.067, salida1 .194/.168 -> .083/.081, entrada1 .323/.323 -> .139/.113, salida2 .158/.164 -> .040/.078, entrada2 .136/.143 -> .063/.082. The new browser assertion (`encuadre`: canvas luma < 0.16 on both sides of every cut, measured at the real rail position) failed once: leg 1 after-cut at 1440 measured 0.166, not the grid's 0.139 (the real frame is 1440x900 and the cast/road are live, the grid used a 480x300 canvas). The other cut sides were not reached in that run (the assertion stops the scenario). Next: either retune `entrada1` (try yaw -15 pitch -60, or yaw -30 pitch -90, which the grid scored .143/.139 and .129/.112) or set the threshold to the measured value after looking at `E:\tmp\mto-32\cortes-1440.png` (re-run `hoja.py` in the scratchpad, or view `corte-1440-1-*.png`). Then re-shoot and view both widths.
+2. **Rider sweep uses triangles: code done, not yet run.** `scripts/probar-riel-scroll.mjs` (scenario `jinetes`) now sweeps the posed skinned triangles (12 clip samples) with the new shared `scripts/geom-segmento.mjs`, which `scripts/comprobar-riel-glb.ts` also imports (its output is unchanged: 0 collisions, 0.1198 m). The old vertex bound was 0.105 m on the windshield -> out leg against 0.077 m needed; the triangle distance can only be smaller or equal, so this may fail and then needs the C -> out pose or the rider clearance rule reconsidered.
+3. **Missing mobile cast bake: done and tested.** `cargarReparto` throws before the 4 MB download when a phone (`SIN_LUCES`) cannot read `cabina-horno-reparto-p.bin`, so readiness is `fallo`, the arms stay and the stop is held. New scenario `horno` (404 on the bake, then recovery on explicit navigation) passes: 1 bake request, 0 cast downloads while failing, no per-frame retry, stop C appears directly after recovery. The opening bake stays a soft fallback (`leerHorno` null -> live lighting), as designed.
+
+Latest numbers: `bun test` 99 pass; `bun run build` ok; `comprobar-riel-glb.ts` 0 intersections, minimum clearance with sway 0.1198 m; browser run: abierta, retenidos (3), fallos (2) and horno PASS; encuadre 390 passed its framing asserts, 1440 stopped at the luma assertion above; jinetes not run after the triangle change.
+
+Resume (from `/mnt/e/Cursor Projects/MTO-circudrone`, `node_modules` symlinked to `../MTO/node_modules`):
+
+```sh
+bun test && bun run build
+node scripts/servir-dist.mjs dist 4655   # with run_in_background; stop it with TaskStop
+GT=/home/black/projects/scratch-blender-skills bun scripts/comprobar-riel-glb.ts
+SOLO=jinetes PW=/mnt/e/tmp/pw-vivo/node_modules/playwright-core node scripts/probar-riel-scroll.mjs http://127.0.0.1:4655/escena/
+SOLO=encuadre PW=/mnt/e/tmp/pw-vivo/node_modules/playwright-core node scripts/probar-riel-scroll.mjs http://127.0.0.1:4655/escena/
+PW=/mnt/e/tmp/pw-vivo/node_modules/playwright-core node scripts/probar-riel-scroll.mjs http://127.0.0.1:4655/escena/   # full run
+```
+
+The luma search harness was temporary (a `window.__forzar` pose override, removed again before the build above). To redo the search, re-add `(window as any).__forzar ?? evaluar(...)` in `riel`, build, and drive it as the scratch `explorar.mjs` did; do not commit the override. Screenshots for the first commit are overwritten by the latest partial run in `E:\tmp\mto-32\`.

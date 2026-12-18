@@ -331,6 +331,8 @@ export async function arrancar() {
 
   async function cargarReparto() {
     const [caras, luzRep] = await Promise.all([import('./vivoCaras'), SIN_LUCES ? leerHorno('/vivo/cabina-horno-reparto-p.bin') : null])
+    // a phone draws the cast unlit, from its bake: without it the riders would swap in dark. Fail before the 4 MB download and keep the arms
+    if (SIN_LUCES && !luzRep) throw new Error('missing cast bake cabina-horno-reparto-p.bin')
     const reparto = await caras.cargarCaras(renderer, draco, q.get('caras') === 'webp') // debug control for the upload and stills
     const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
     await listo(reparto.scene)
