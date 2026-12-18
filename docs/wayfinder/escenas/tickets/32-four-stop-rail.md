@@ -151,3 +151,29 @@ medir-peso phone entry        entry_bytes=1847968 (cap 3000000), after_bytes 732
 Not passing in the committed test script (no code changed by me): `node scripts/probar-riel-scroll.mjs` stops (a) in `abierta` at line 94, `locator('#caja a')` now matches 5 links (Instagram, TikTok, YouTube, Facebook and "Saltar escena" in `nav[aria-label=Redes]`), a strict-mode violation; (b) in `encuadre` at 390, `stop 3 position`, because ticket 33's portrait rear B no longer equals the 19-stills camera. The numbers above come from an uncommitted copy that logs the stop-3 mismatch at 390 instead of asserting it. Not run: `retenidos`, `fallos`, `horno`, because of (a).
 
 Screenshots: `E:\tmp\mto-v32\reposo-{390,1440}-{0..3}.png`, `corte-{390,1440}-{0..2}-{antes,despues}.png`.
+
+### Batch 4 verification (2026-12-18, `cc/midbit` acf6cc5; SwiftShader, `servir-dist` on 4452)
+
+All six committed browser modes pass against the served `/escena/`: `abierta`, `encuadre`, `jinetes`, `retenidos`, `fallos` and `horno`. The test script captured no page exceptions. Its error collector listens to `pageerror`, not console errors.
+
+```text
+encuadre horizontal fov, stops 0..3
+  390x844:  58.934 / 46.446 / 46.446 / 49.103
+  1440x900: 78.579 / 61.928 / 61.928 / 58.716
+cut-side canvas luma, antes / despues (limit < .16)
+  390:  leg0 .064/.081  leg1 .103/.144  leg2 .074/.081
+  1440: leg0 .109/.076  leg1 .103/.151  leg2 .104/.052
+  entrada1: 390 .144, 1440 .151 — PASS
+jinetes nearest triangle clearance / required (m)
+  sale0 .199/.085  entra0 2.122/.087  sale1 1.175/.087
+  entra1 .268/.074  sale2 .105/.077  entra2 1.910/.094 — PASS
+retenidos   exterior, camino and reparto held and recovered — PASS
+fallos      exterior requests 1 -> 3; camino 4 -> 8 — PASS
+horno       bake 404s 2; cast requests before recovery 1 — PASS
+abierta     first-paint navigation; plate books once at rear B — PASS
+medir-peso  entry_bytes=1849494 (cap 3000000), after_bytes=7326569;
+            gesture 1=842269 (cap 1048576) — PASS
+build       bun run build: PASS; 3 pages
+```
+
+The rear-B screenshots show the plate at both sizes but do not satisfy ticket 33's tire/shadow visual check; see its verification below.

@@ -90,3 +90,17 @@ Rear B shots: `E:\Cursor Projects\MTO-v-copingbit\docs\wayfinder\escenas\assets\
 - 390x844: whole truck centred, Veracruz plate MT-420-VER readable, bumper bottom at y~490. Under the bumper, at both wheel positions, there are only two very faint dark soft shapes on the road: with the image brightened 2.5x they read as the tire bottoms plus a soft shadow; at normal brightness they are close to invisible. No tire silhouette is recognisable. Not a pass for "tires and shadow drawn" in the sense of a visible grounding: owner's eye needed.
 - 1440x900: the approved pose is unchanged (equal to the 19-stills `-h` values); plate readable; a dark soft shadow shows on the road under the right rear corner, the left one is hidden behind the plate; tires are not recognisable either.
 - Page errors: none stopped any run.
+
+### Batch 4 verification (2026-12-18, `cc/midbit` acf6cc5; SwiftShader, `servir-dist` on 4452)
+
+Result: **fail** for the tire/shadow visual check. The 390×844 rear-B shot keeps the truck centred and the plate `MT-420-VER` readable, but the rolling rear tires are not recognizable at normal brightness and the contact shadow is not distinct; the large circle on the door is the spare-wheel cover. At 1440×900 the plate remains readable and one right-side tire with its shadow is visible, while the opposite tire is hidden by the rear angle. The entry weight and all six rail modes pass; their numbers are recorded in ticket 32.
+
+```text
+rear B          390×844: plate readable; rear tire silhouettes and contact shadow not recognizable
+                1440×900: plate readable; right-side tire/shadow visible; opposite tire hidden
+phone entry     entry_bytes=1849494 (cap 3000000), after_bytes=7326569;
+                gesture 1=842269 (cap 1048576) — PASS
+page errors     0 page exceptions in the regression script; it does not collect console error events
+```
+
+Screenshots: `docs/wayfinder/escenas/assets/33-verificacion/reposo-390-3.png`, `reposo-1440-3.png`.
