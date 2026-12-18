@@ -65,3 +65,33 @@ Left:
 - Héctor's hoodie loses its fur texture in the opening, and the cap decals appear only at the swap.
 - Not verified: real-phone decode time of the larger GLB and frame rate (SwiftShader says nothing about either); motion across the swap (the check is a frozen pose; under live animation both mixers use the same `setTime(tiempo)`, by code reading); Safari/WebKit.
 - visual: owner checks the opening and the swap.
+
+### Follow-up (2026-12-18, `cc/meltingbit`)
+
+Partial. Reset to `cc/stonkdrone` and rebased onto `main` (`08fbb6d`), which has Diego's updated arm pose (`33ef694`). The simplified Diego in `parada-brazos.glb` and its phone bake still need to be rebuilt from the current `reparto.glb`.
+
+This rebuild uses the existing glTF Transform pipeline; it does not need Blender:
+
+```sh
+GT=<toolchain directory containing node_modules> bun scripts/vivo-cortar.mjs public/vivo
+GT=<same toolchain directory> bun scripts/vivo-cuerpo-horno.mjs public/vivo
+```
+
+The run stopped because the shared install has none of `@gltf-transform/core`, `@gltf-transform/extensions`, `@gltf-transform/functions`, `meshoptimizer` or `draco3dgltf`. A temporary install under `tmp/t31/gltf` was refused by the package registry (`FailedToOpenSocket` / `ConnectionRefused`); no GLB or bake was regenerated.
+
+Checks on the rebased tree: `bun test` passed (181 pass, 0 fail); `bun run build` passed with a temporary config pointing Astro and Vite caches into ignored `tmp/t31/`. The fresh phone-entry measurement is pending: `node scripts/medir-peso.mjs` could not spawn `/bin/sh` to resolve the global Playwright path (`EPERM`). The previous 2,237,207-byte measurement above predates this rebuild and is not evidence for the updated Diego.
+
+**Verifier handoff:** after the rebuild, run `bun test` and `bun run build -- --config tmp/t31/astro.config.mjs` (this worktree-local config keeps both caches out of the shared install), then serve the built site on port 4311 and run `node scripts/medir-peso.mjs http://127.0.0.1:4311/escena/` (entry must stay below 3,000,000 bytes). For visual review, run:
+
+```sh
+node docs/wayfinder/escenas/assets/31-silhouettes/apertura.mjs http://127.0.0.1:4311/escena/ t31-final
+```
+
+This captures the first frame, streamed frame and cabin-only frame at 390 and 1440 as `390-t31-final-{primero,completo,sincast}.png` and `1440-t31-final-{primero,completo,sincast}.png`. Then run from `docs/wayfinder/escenas/assets/31-silhouettes/`:
+
+```sh
+uv run -q --with numpy --with pillow --with scipy python -I apertura-diff.py 390 t31-final
+uv run -q --with numpy --with pillow --with scipy python -I apertura-diff.py 1440 t31-final
+```
+
+Inspect both viewports for detached limbs and a jump at the swap. No new screenshots were taken in this pass.
