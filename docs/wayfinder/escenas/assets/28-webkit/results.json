@@ -1,0 +1,1034 @@
+{
+  "generado": "2026-12-18T06:03:17.381Z",
+  "url": "https://thiccpc-wsl.tail82d42e.ts.net:4412/escena/",
+  "webkit": "26.6",
+  "gl": {
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "unmasked": "Apple GPU",
+    "version": "WebGL 2.0"
+  },
+  "carga390": [
+    {
+      "label": "390 run 1",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "error": null,
+      "tListoMs": 1001,
+      "tListoWallMs": 1015,
+      "ttff": 999,
+      "dprAtListo": 1.25,
+      "telefono": true,
+      "entry": {
+        "transfer": 1886214,
+        "encoded": 1879314,
+        "decoded": 2454237,
+        "requests": 23,
+        "zeroTransfer": 0
+      },
+      "entryPlaywright": {
+        "requests": 27,
+        "bodyPlusHeaders": 2005442,
+        "body": 2004341
+      },
+      "tCargadoMs": 1631,
+      "reposo": {
+        "vivoFrameMs": {
+          "n": 1201,
+          "median": 17,
+          "p95": 18,
+          "max": 32,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 58.82
+        },
+        "resetPorLaPagina": false,
+        "rafPropio": {
+          "n": 1201,
+          "median": 17,
+          "p95": 18,
+          "max": 32,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 58.82
+        },
+        "renderMs": {
+          "n": 1201,
+          "median": 3,
+          "p95": 4,
+          "max": 5,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 333.33
+        },
+        "dprFinal": 1.25,
+        "sondeo": "mediana 17.0 ms",
+        "calls": 66,
+        "tris": 1061072,
+        "actual": 0,
+        "alcance": 1
+      },
+      "upload": {
+        "entry": {
+          "start": 1556,
+          "duration": 1,
+          "detail": [
+            {
+              "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "base_gorra",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            }
+          ]
+        },
+        "within3s": {
+          "t": 1627,
+          "dt": 70
+        },
+        "listoToCargado": {
+          "t": 1005,
+          "dt": 100
+        },
+        "cargadoT": 21687
+      },
+      "after20": {
+        "transfer": 8341037,
+        "encoded": 8331737,
+        "decoded": 8985917,
+        "requests": 31,
+        "zeroTransfer": 0
+      },
+      "afterFin": {
+        "transfer": 8341037,
+        "encoded": 8331737,
+        "requests": 31,
+        "tMs": 21694
+      },
+      "fases": {
+        "exterior": 1345,
+        "reparto": 1557
+      },
+      "consola": [
+        {
+          "fase": "carga",
+          "tipo": "http404",
+          "texto": "https://thiccpc-wsl.tail82d42e.ts.net:4412/e"
+        },
+        {
+          "fase": "carga",
+          "tipo": "error",
+          "texto": "Failed to load resource: the server responded with a status of 404 ()"
+        }
+      ]
+    },
+    {
+      "label": "390 run 2",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "error": null,
+      "tListoMs": 883,
+      "tListoWallMs": 903,
+      "ttff": 881,
+      "dprAtListo": 1.25,
+      "telefono": true,
+      "entry": {
+        "transfer": 1886223,
+        "encoded": 1879323,
+        "decoded": 2454237,
+        "requests": 23,
+        "zeroTransfer": 0
+      },
+      "entryPlaywright": {
+        "requests": 27,
+        "bodyPlusHeaders": 2005451,
+        "body": 2004350
+      },
+      "tCargadoMs": 1674,
+      "reposo": {
+        "vivoFrameMs": {
+          "n": 1200,
+          "median": 17,
+          "p95": 18,
+          "max": 19,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 58.82
+        },
+        "resetPorLaPagina": false,
+        "rafPropio": {
+          "n": 1200,
+          "median": 17,
+          "p95": 18,
+          "max": 19,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 58.82
+        },
+        "renderMs": {
+          "n": 1200,
+          "median": 3,
+          "p95": 4,
+          "max": 5,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 333.33
+        },
+        "dprFinal": 1.25,
+        "sondeo": "mediana 17.0 ms",
+        "calls": 66,
+        "tris": 1061072,
+        "actual": 0,
+        "alcance": 1
+      },
+      "upload": {
+        "entry": {
+          "start": 1591,
+          "duration": 0,
+          "detail": [
+            {
+              "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "base_gorra",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            }
+          ]
+        },
+        "within3s": {
+          "t": 1674,
+          "dt": 73
+        },
+        "listoToCargado": {
+          "t": 886,
+          "dt": 85
+        },
+        "cargadoT": 21722
+      },
+      "after20": {
+        "transfer": 8341046,
+        "encoded": 8331746,
+        "decoded": 8985917,
+        "requests": 31,
+        "zeroTransfer": 0
+      },
+      "afterFin": {
+        "transfer": 8341046,
+        "encoded": 8331746,
+        "requests": 31,
+        "tMs": 21726
+      },
+      "fases": {
+        "exterior": 1215,
+        "reparto": 1591
+      },
+      "consola": [
+        {
+          "fase": "carga",
+          "tipo": "http404",
+          "texto": "https://thiccpc-wsl.tail82d42e.ts.net:4412/e"
+        },
+        {
+          "fase": "carga",
+          "tipo": "error",
+          "texto": "Failed to load resource: the server responded with a status of 404 ()"
+        }
+      ]
+    },
+    {
+      "label": "390 run 3",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "error": null,
+      "tListoMs": 1032,
+      "tListoWallMs": 1036,
+      "ttff": 1030,
+      "dprAtListo": 1.25,
+      "telefono": true,
+      "entry": {
+        "transfer": 1886214,
+        "encoded": 1879314,
+        "decoded": 2454237,
+        "requests": 23,
+        "zeroTransfer": 0
+      },
+      "entryPlaywright": {
+        "requests": 27,
+        "bodyPlusHeaders": 2005419,
+        "body": 2004341
+      },
+      "tCargadoMs": 1936,
+      "reposo": {
+        "vivoFrameMs": {
+          "n": 1200,
+          "median": 17,
+          "p95": 18,
+          "max": 19,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 58.82
+        },
+        "resetPorLaPagina": false,
+        "rafPropio": {
+          "n": 1200,
+          "median": 17,
+          "p95": 18,
+          "max": 19,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 58.82
+        },
+        "renderMs": {
+          "n": 1200,
+          "median": 3,
+          "p95": 4,
+          "max": 5,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0,
+          "fpsMedian": 333.33
+        },
+        "dprFinal": 1.25,
+        "sondeo": "mediana 17.0 ms",
+        "calls": 66,
+        "tris": 1061072,
+        "actual": 0,
+        "alcance": 1
+      },
+      "upload": {
+        "entry": {
+          "start": 1851,
+          "duration": 0,
+          "detail": [
+            {
+              "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "base_gorra",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            }
+          ]
+        },
+        "within3s": {
+          "t": 1936,
+          "dt": 72
+        },
+        "listoToCargado": {
+          "t": 1034,
+          "dt": 85
+        },
+        "cargadoT": 21976
+      },
+      "after20": {
+        "transfer": 8341046,
+        "encoded": 8331746,
+        "decoded": 8985917,
+        "requests": 31,
+        "zeroTransfer": 0
+      },
+      "afterFin": {
+        "transfer": 8341046,
+        "encoded": 8331746,
+        "requests": 31,
+        "tMs": 21980
+      },
+      "fases": {
+        "exterior": 1409,
+        "reparto": 1851
+      },
+      "consola": [
+        {
+          "fase": "carga",
+          "tipo": "http404",
+          "texto": "https://thiccpc-wsl.tail82d42e.ts.net:4412/e"
+        },
+        {
+          "fase": "carga",
+          "tipo": "error",
+          "texto": "Failed to load resource: the server responded with a status of 404 ()"
+        }
+      ]
+    }
+  ],
+  "scroll390": {
+    "metodo": "mouse.wheel no existe en WebKit móvil; scrollTo instant desde rAF, 20 s, 4 paradas ida y vuelta",
+    "geo": {
+      "tops": [
+        0,
+        844,
+        1688,
+        2532
+      ],
+      "ids": [
+        "cabina",
+        "caja",
+        "gira",
+        "placa"
+      ],
+      "fondo": 2532,
+      "scrollY": 0,
+      "imgs": 9
+    },
+    "corridaUno": {
+      "nota": "transcrito de la salida de consola: results-b.json de esa corrida se sobrescribió; sin detalle de frames largos",
+      "primera": {
+        "vivoFrameMs": {
+          "n": 1161,
+          "median": 17,
+          "p95": 18,
+          "max": 348,
+          "over33": 6,
+          "over50": 4,
+          "over100": 3
+        },
+        "alcance": 2,
+        "dprFinal": 1.25
+      }
+    },
+    "corridas": [
+      {
+        "corrida": 2,
+        "tListoMs": 1255,
+        "primera": {
+          "metodo": "scrollTo por rAF en la página (instant, 60 Hz)",
+          "ruta": [
+            {
+              "leg": 1,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 2,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 3,
+              "objetivo": 2532,
+              "llegó": 2532
+            },
+            {
+              "leg": 4,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 5,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 6,
+              "objetivo": 0,
+              "llegó": 0
+            }
+          ],
+          "vivoFrameMs": {
+            "n": 1200,
+            "median": 17,
+            "p95": 19,
+            "max": 41,
+            "over33": 3,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "resetPorLaPagina": false,
+          "rafPropio": {
+            "n": 1200,
+            "median": 17,
+            "p95": 19,
+            "max": 41,
+            "over33": 3,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "framesMayoresDe50ms": [],
+          "dprFinal": 1.25,
+          "sondeo": "mediana 17.0 ms",
+          "calls": 79,
+          "tris": 1101824,
+          "alcance": 2
+        },
+        "segunda": {
+          "metodo": "scrollTo por rAF en la página (instant, 60 Hz)",
+          "ruta": [
+            {
+              "leg": 1,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 2,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 3,
+              "objetivo": 2532,
+              "llegó": 2532
+            },
+            {
+              "leg": 4,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 5,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 6,
+              "objetivo": 0,
+              "llegó": 0
+            }
+          ],
+          "vivoFrameMs": {
+            "n": 1201,
+            "median": 17,
+            "p95": 18,
+            "max": 24,
+            "over33": 0,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "resetPorLaPagina": false,
+          "rafPropio": {
+            "n": 1201,
+            "median": 17,
+            "p95": 18,
+            "max": 24,
+            "over33": 0,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "framesMayoresDe50ms": [],
+          "dprFinal": 1.25,
+          "sondeo": "mediana 17.0 ms",
+          "calls": 77,
+          "tris": 1101820,
+          "alcance": 2
+        },
+        "consola": []
+      },
+      {
+        "corrida": 3,
+        "tListoMs": 1263,
+        "primera": {
+          "metodo": "scrollTo por rAF en la página (instant, 60 Hz)",
+          "ruta": [
+            {
+              "leg": 1,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 2,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 3,
+              "objetivo": 2532,
+              "llegó": 2532
+            },
+            {
+              "leg": 4,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 5,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 6,
+              "objetivo": 0,
+              "llegó": 0
+            }
+          ],
+          "vivoFrameMs": {
+            "n": 1198,
+            "median": 17,
+            "p95": 18,
+            "max": 84,
+            "over33": 3,
+            "over50": 1,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "resetPorLaPagina": false,
+          "rafPropio": {
+            "n": 1198,
+            "median": 17,
+            "p95": 18,
+            "max": 84,
+            "over33": 3,
+            "over50": 1,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "framesMayoresDe50ms": [
+            {
+              "msDesdeInicio": 134,
+              "tramo": 1,
+              "dt": 84
+            }
+          ],
+          "dprFinal": 1.25,
+          "sondeo": "mediana 17.0 ms",
+          "calls": 79,
+          "tris": 1101824,
+          "alcance": 2
+        },
+        "segunda": {
+          "metodo": "scrollTo por rAF en la página (instant, 60 Hz)",
+          "ruta": [
+            {
+              "leg": 1,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 2,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 3,
+              "objetivo": 2532,
+              "llegó": 2532
+            },
+            {
+              "leg": 4,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 5,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 6,
+              "objetivo": 0,
+              "llegó": 0
+            }
+          ],
+          "vivoFrameMs": {
+            "n": 1200,
+            "median": 17,
+            "p95": 18,
+            "max": 57,
+            "over33": 1,
+            "over50": 1,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "resetPorLaPagina": false,
+          "rafPropio": {
+            "n": 1200,
+            "median": 17,
+            "p95": 18,
+            "max": 57,
+            "over33": 1,
+            "over50": 1,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "framesMayoresDe50ms": [
+            {
+              "msDesdeInicio": 10775,
+              "tramo": 4,
+              "dt": 57
+            }
+          ],
+          "dprFinal": 1.25,
+          "sondeo": "mediana 17.0 ms",
+          "calls": 77,
+          "tris": 1101820,
+          "alcance": 2
+        },
+        "consola": []
+      },
+      {
+        "corrida": 4,
+        "tListoMs": 1117,
+        "primera": {
+          "metodo": "scrollTo por rAF en la página (instant, 60 Hz)",
+          "ruta": [
+            {
+              "leg": 1,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 2,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 3,
+              "objetivo": 2532,
+              "llegó": 2532
+            },
+            {
+              "leg": 4,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 5,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 6,
+              "objetivo": 0,
+              "llegó": 0
+            }
+          ],
+          "vivoFrameMs": {
+            "n": 1201,
+            "median": 17,
+            "p95": 18,
+            "max": 41,
+            "over33": 1,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "resetPorLaPagina": false,
+          "rafPropio": {
+            "n": 1201,
+            "median": 17,
+            "p95": 18,
+            "max": 41,
+            "over33": 1,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "framesMayoresDe50ms": [],
+          "dprFinal": 1.25,
+          "sondeo": "mediana 17.0 ms",
+          "calls": 79,
+          "tris": 1101824,
+          "alcance": 2
+        },
+        "segunda": {
+          "metodo": "scrollTo por rAF en la página (instant, 60 Hz)",
+          "ruta": [
+            {
+              "leg": 1,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 2,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 3,
+              "objetivo": 2532,
+              "llegó": 2532
+            },
+            {
+              "leg": 4,
+              "objetivo": 1688,
+              "llegó": 1688
+            },
+            {
+              "leg": 5,
+              "objetivo": 844,
+              "llegó": 844
+            },
+            {
+              "leg": 6,
+              "objetivo": 0,
+              "llegó": 0
+            }
+          ],
+          "vivoFrameMs": {
+            "n": 1201,
+            "median": 17,
+            "p95": 18,
+            "max": 24,
+            "over33": 0,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "resetPorLaPagina": false,
+          "rafPropio": {
+            "n": 1201,
+            "median": 17,
+            "p95": 18,
+            "max": 24,
+            "over33": 0,
+            "over50": 0,
+            "over100": 0,
+            "fpsMedian": 58.82
+          },
+          "framesMayoresDe50ms": [],
+          "dprFinal": 1.25,
+          "sondeo": "mediana 17.0 ms",
+          "calls": 77,
+          "tris": 1101820,
+          "alcance": 2
+        },
+        "consola": []
+      }
+    ],
+    "fotos": [
+      {
+        "f": "390-stop1.png",
+        "y": 0,
+        "actual": 0
+      },
+      {
+        "f": "390-stop2.png",
+        "y": 844,
+        "actual": 1
+      },
+      {
+        "f": "390-stop3.png",
+        "y": 1688,
+        "actual": 2
+      },
+      {
+        "f": "390-stop4.png",
+        "y": 2532,
+        "actual": 3
+      }
+    ]
+  },
+  "desktop1440": [
+    {
+      "label": "1440 run 1",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": 200,
+      "error": null,
+      "tListoMs": 2835,
+      "tListoWallMs": 2859,
+      "ttff": 2830,
+      "dprAtListo": 1,
+      "telefono": false,
+      "entry": {
+        "transfer": 1889943,
+        "encoded": 1883043,
+        "decoded": 2457966,
+        "requests": 23,
+        "zeroTransfer": 0
+      },
+      "entryPlaywright": {
+        "requests": 27,
+        "bodyPlusHeaders": 2009171,
+        "body": 2008070
+      },
+      "tCargadoMs": 4659,
+      "reposo": {
+        "vivoFrameMs": {
+          "n": 1177,
+          "median": 17,
+          "p95": 22,
+          "max": 393,
+          "over33": 2,
+          "over50": 2,
+          "over100": 2,
+          "fpsMedian": 58.82
+        },
+        "resetPorLaPagina": false,
+        "rafPropio": {
+          "n": 1177,
+          "median": 17,
+          "p95": 22,
+          "max": 393,
+          "over33": 2,
+          "over50": 2,
+          "over100": 2,
+          "fpsMedian": 58.82
+        },
+        "renderMs": {
+          "n": 1177,
+          "median": 3,
+          "p95": 4,
+          "max": 320,
+          "over33": 1,
+          "over50": 1,
+          "over100": 1,
+          "fpsMedian": 333.33
+        },
+        "dprFinal": 1,
+        "sondeo": "mediana 17.0 ms",
+        "calls": 62,
+        "tris": 1036544,
+        "actual": 0,
+        "alcance": 1
+      },
+      "upload": {
+        "entry": {
+          "start": 4397,
+          "duration": 1,
+          "detail": [
+            {
+              "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "base_gorra",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            }
+          ]
+        },
+        "within3s": {
+          "t": 5056,
+          "dt": 393
+        },
+        "listoToCargado": {
+          "t": 2855,
+          "dt": 831
+        },
+        "cargadoT": 24719
+      },
+      "after20": {
+        "transfer": 8240741,
+        "encoded": 8231741,
+        "decoded": 8886002,
+        "requests": 30,
+        "zeroTransfer": 0
+      },
+      "afterFin": {
+        "transfer": 8240741,
+        "encoded": 8231741,
+        "requests": 30,
+        "tMs": 24726
+      },
+      "fases": {
+        "reparto": 4398,
+        "exterior": 4657
+      },
+      "consola": [
+        {
+          "fase": "carga",
+          "tipo": "http404",
+          "texto": "https://thiccpc-wsl.tail82d42e.ts.net:4412/e"
+        },
+        {
+          "fase": "carga",
+          "tipo": "error",
+          "texto": "Failed to load resource: the server responded with a status of 404 ()"
+        }
+      ]
+    }
+  ]
+}

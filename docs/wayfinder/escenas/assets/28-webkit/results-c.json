@@ -1,0 +1,146 @@
+{
+  "when": "2026-12-18T05:56:57.374Z",
+  "webkit": "26.6",
+  "runs": [
+    {
+      "label": "1440 run 1",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": 200,
+      "error": null,
+      "tListoMs": 2835,
+      "tListoWallMs": 2859,
+      "ttff": 2830,
+      "dprAtListo": 1,
+      "telefono": false,
+      "entry": {
+        "transfer": 1889943,
+        "encoded": 1883043,
+        "decoded": 2457966,
+        "requests": 23,
+        "zeroTransfer": 0
+      },
+      "entryPlaywright": {
+        "requests": 27,
+        "bodyPlusHeaders": 2009171,
+        "body": 2008070
+      },
+      "tCargadoMs": 4659,
+      "reposo": {
+        "vivoFrameMs": {
+          "n": 1177,
+          "median": 17,
+          "p95": 22,
+          "max": 393,
+          "over33": 2,
+          "over50": 2,
+          "over100": 2,
+          "fpsMedian": 58.82
+        },
+        "resetPorLaPagina": false,
+        "rafPropio": {
+          "n": 1177,
+          "median": 17,
+          "p95": 22,
+          "max": 393,
+          "over33": 2,
+          "over50": 2,
+          "over100": 2,
+          "fpsMedian": 58.82
+        },
+        "renderMs": {
+          "n": 1177,
+          "median": 3,
+          "p95": 4,
+          "max": 320,
+          "over33": 1,
+          "over50": 1,
+          "over100": 1,
+          "fpsMedian": 333.33
+        },
+        "dprFinal": 1,
+        "sondeo": "mediana 17.0 ms",
+        "calls": 62,
+        "tris": 1036544,
+        "actual": 0,
+        "alcance": 1
+      },
+      "upload": {
+        "entry": {
+          "start": 4397,
+          "duration": 1,
+          "detail": [
+            {
+              "name": "Color_06f9ab9f-8dc7-4e92-b80e-0b351fb9bd36",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_0bb1d129-5e88-4145-8e6e-75e4747a4d9a",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "base_gorra",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            },
+            {
+              "name": "Color_581aaecb-723c-43aa-a1be-b03efe1c1cbc",
+              "format": 37808,
+              "width": 512,
+              "height": 512,
+              "mipmaps": 10
+            }
+          ]
+        },
+        "within3s": {
+          "t": 5056,
+          "dt": 393
+        },
+        "listoToCargado": {
+          "t": 2855,
+          "dt": 831
+        },
+        "cargadoT": 24719
+      },
+      "after20": {
+        "transfer": 8240741,
+        "encoded": 8231741,
+        "decoded": 8886002,
+        "requests": 30,
+        "zeroTransfer": 0
+      },
+      "afterFin": {
+        "transfer": 8240741,
+        "encoded": 8231741,
+        "requests": 30,
+        "tMs": 24726
+      },
+      "fases": {
+        "reparto": 4398,
+        "exterior": 4657
+      },
+      "consola": [
+        {
+          "fase": "carga",
+          "tipo": "http404",
+          "texto": "https://thiccpc-wsl.tail82d42e.ts.net:4412/e"
+        },
+        {
+          "fase": "carga",
+          "tipo": "error",
+          "texto": "Failed to load resource: the server responded with a status of 404 ()"
+        }
+      ]
+    }
+  ]
+}
