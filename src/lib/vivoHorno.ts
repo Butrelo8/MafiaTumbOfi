@@ -161,25 +161,39 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
     completa.setIndex(new BufferAttribute(Uint32Array.from(fino.tri), 1))
     const rank = new Int32Array(h.w).fill(-1)
     h.idx.forEach((v, k) => { rank[v] = k })
-    const ind = completa.index!.array, dentro: number[] = [], fuera: number[] = []
-    for (let t = 0; t < ind.length / 3; t++) (rank[ind[t * 3]] >= 0 && rank[ind[t * 3 + 1]] >= 0 && rank[ind[t * 3 + 2]] >= 0 ? dentro : fuera).push(t)
-    if (!dentro.length) continue
-    const { geo, viejo } = subgeometria(completa, dentro)
-    const col = new Float32Array(viejo.length * 3)
-    viejo.forEach((v, i) => col.set(h.rgb.subarray(rank[v] * 3, rank[v] * 3 + 3), i * 3))
-    let material: Material
-    if (telefono) {
-      geo.deleteAttribute('color'); geo.setAttribute('color', new BufferAttribute(col, 3))
-      if (!propios.has(mat)) propios.set(mat, Object.assign(new MeshBasicMaterial({ vertexColors: true, side: mat.side }), { name: mat.name }))
-      material = propios.get(mat)!
-    } else {
-      geo.setAttribute('horno', new BufferAttribute(col, 3))
-      if (!propios.has(mat)) propios.set(mat, materialHorno(mat, oclusion))
-      material = propios.get(mat)!
+    const ind = completa.index!.array, dentro: number[] = [], fuera: number[] = [], techo: number[] = []
+    const normal = completa.attributes.normal
+    for (let t = 0; t < ind.length / 3; t++) {
+      const a = ind[t * 3], b = ind[t * 3 + 1], c = ind[t * 3 + 2]
+      // GLTFLoader uses Y-up. The baked cameras are inside the cab, so outward roof faces must keep the live exterior material on phones.
+      if (telefono && (normal.getY(a) + normal.getY(b) + normal.getY(c)) / 3 > 0.5) techo.push(t)
+      else (rank[a] >= 0 && rank[b] >= 0 && rank[c] >= 0 ? dentro : fuera).push(t)
     }
-    const nueva = new Mesh(geo, material)
-    nueva.name = m.name; nueva.userData = { ...m.userData, solo: true } // solo: the page's merge would drop the bake's attributes
-    m.parent!.add(nueva)
+    if (!dentro.length && !techo.length) continue
+    if (dentro.length) {
+      const { geo, viejo } = subgeometria(completa, dentro)
+      const col = new Float32Array(viejo.length * 3)
+      viejo.forEach((v, i) => col.set(h.rgb.subarray(rank[v] * 3, rank[v] * 3 + 3), i * 3))
+      let material: Material
+      if (telefono) {
+        geo.deleteAttribute('color'); geo.setAttribute('color', new BufferAttribute(col, 3))
+        if (!propios.has(mat)) propios.set(mat, Object.assign(new MeshBasicMaterial({ vertexColors: true, side: mat.side }), { name: mat.name }))
+        material = propios.get(mat)!
+      } else {
+        geo.setAttribute('horno', new BufferAttribute(col, 3))
+        if (!propios.has(mat)) propios.set(mat, materialHorno(mat, oclusion))
+        material = propios.get(mat)!
+      }
+      const nueva = new Mesh(geo, material)
+      nueva.name = m.name; nueva.userData = { ...m.userData, solo: true } // solo: the page's merge would drop the bake's attributes
+      m.parent!.add(nueva)
+    }
+    if (techo.length) {
+      const { geo } = subgeometria(completa, techo)
+      const exterior = new Mesh(geo, mat)
+      exterior.name = m.name
+      m.parent!.add(exterior)
+    }
     if (fuera.length) {
       m.geometry = subgeometria(completa, fuera).geo
       if (telefono) { // what no rail camera sees stays unlit too, in the mesh's mean baked colour (lit by nothing it would be black)

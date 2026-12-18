@@ -66,6 +66,41 @@ describe('baked cabin light', () => {
     expect(m.geometry.index!.count).toBe(3)
   })
 
+  test('phone: outward-facing roof triangles keep the lit exterior material', () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array([
+      0, 2, 0, 1, 2, 0, 0, 2, 1,
+      0, 1, 0, 1, 1, 0, 0, 1, 1,
+      0, 0, 0, 1, 0, 0, 0, 0, 1,
+    ]), 3))
+    geo.setAttribute('normal', new BufferAttribute(new Float32Array([
+      0, 1, 0, 0, 1, 0, 0, 1, 0,
+      0, -1, 0, 0, -1, 0, 0, -1, 0,
+      1, 0, 0, 1, 0, 0, 1, 0, 0,
+    ]), 3))
+    geo.setAttribute('color', new BufferAttribute(new Float32Array(27).fill(0.5), 3))
+    geo.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8])
+    const exterior = new MeshStandardMaterial({ vertexColors: true, name: 'web_plastico' })
+    const m = new Mesh(geo, exterior)
+    m.name = 'g63_plastico'
+    const g = new Group()
+    g.add(m)
+    const h = decodificarHorno(empaquetar(1, [{
+      k: 'cabina/g63_plastico', v: 9, idx: [0, 1, 2, 3, 4, 5],
+      g: [255, 255, 255, 255, 255, 255], dr: [0, 0, 0, 0, 0, 0], db: [0, 0, 0, 0, 0, 0],
+    }]))
+
+    hornearCabina(g, h, true)
+
+    const techo = g.children.find((o) => o !== m && (o as Mesh).material === exterior) as Mesh
+    expect(techo).toBeDefined()
+    expect(techo.material).toBe(exterior)
+    expect(techo.geometry.index!.count).toBe(3)
+    expect(techo.geometry.attributes.normal.getY(0)).toBe(1)
+    expect(m.geometry.index!.count).toBe(3)
+    expect(m.material).toBeInstanceOf(MeshBasicMaterial)
+  })
+
   test('desktop: the bake travels as `horno` and the material is the lit one with its diffuse cut', () => {
     const { g, m } = malla()
     hornearCabina(g, payload(4), false)
