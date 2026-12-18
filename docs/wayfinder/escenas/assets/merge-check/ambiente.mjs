@@ -112,11 +112,11 @@ if (fotos) {
     }, { ...cam, aspect: ctx.viewport.width / ctx.viewport.height })
     const n0 = await p.evaluate(() => window.__rafs.length)
     await p.waitForFunction((n) => window.__rafs.length >= n + 5, n0, { timeout: 240000, polling: 200 })
-    await p.locator('#lienzo').screenshot({ timeout: 240000, path: `${aqui}/${ancho}-29-${version}${INT !== null ? '-i' + INT : ''}-parada${nombre}.png`, type: 'png' })
+    await p.locator('#lienzo').screenshot({ timeout: 240000, path: `${aqui}/${ancho}-${process.env.TICKET ?? "29"}-${version}${INT !== null ? '-i' + INT : ''}-parada${nombre}.png`, type: 'png' })
   }
 }
 await c.close()
 await nav.close()
-const nombre = `ambiente-${ancho}-${version}${INT !== null ? '-i' + INT : ''}${fotos ? '-fotos' : ''}${process.env.RUN ? '-r' + process.env.RUN : ''}`
+const nombre = `ambiente${process.env.TICKET ? "-r2" : ""}-${ancho}-${version}${INT !== null ? '-i' + INT : ''}${fotos ? '-fotos' : ''}${process.env.RUN ? '-r' + process.env.RUN : ''}`
 writeFileSync(`${aqui}/${nombre}.json`, JSON.stringify(salida, null, 1))
 console.log(JSON.stringify(salida, null, 1))

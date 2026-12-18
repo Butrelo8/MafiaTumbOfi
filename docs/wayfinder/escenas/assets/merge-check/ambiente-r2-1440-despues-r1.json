@@ -1,0 +1,133 @@
+{
+ "url": "http://localhost:4392/escena/",
+ "ancho": "1440",
+ "version": "despues",
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "avisos": [
+  "info: [vivo] baked cabin meshes 8",
+  "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "info: [vivo] first frame 1167 ms; load 1034"
+ ],
+ "primerFrame_ms": 1188,
+ "cargado_ms": 4437,
+ "env": {
+  "performance_now": 3329.7,
+  "raf_numero": 10
+ },
+ "ttff": 1167.199999999255,
+ "rafs_totales": 22,
+ "tris": 1036548,
+ "dpr": 1,
+ "sondeo": "",
+ "escena_environment": true,
+ "intensidad": 0.3,
+ "frames_con_ambiente_nulo": 9,
+ "intervalos_alrededor": [
+  16.7,
+  16.7,
+  16.6,
+  2050,
+  249.9,
+  16.7,
+  66.6
+ ],
+ "intervalo_mayor_tras_env": 2050,
+ "largas_tras_env": [
+  [
+   -2981,
+   410
+  ],
+  [
+   -2560,
+   400
+  ],
+  [
+   -2054,
+   57
+  ],
+  [
+   -1977,
+   1977
+  ],
+  [
+   177,
+   61
+  ],
+  [
+   368,
+   456
+  ],
+  [
+   868,
+   236
+  ]
+ ],
+ "mediana_intervalo_ms": 16.7,
+ "peticiones": [
+  {
+   "url": "/_astro/vivoSecciones.BxJ7H5FQ.js",
+   "estado": 200,
+   "bytes": 144107,
+   "inicio_ms_tras_primer_frame": -1068
+  },
+  {
+   "url": "/vivo/parada-cabina.glb",
+   "estado": 200,
+   "bytes": 565153,
+   "inicio_ms_tras_primer_frame": -1032
+  },
+  {
+   "url": "/vivo/parada-brazos.glb",
+   "estado": 200,
+   "bytes": 730121,
+   "inicio_ms_tras_primer_frame": -1032
+  },
+  {
+   "url": "/vivo/cabina-horno-d.bin",
+   "estado": 200,
+   "bytes": 60745,
+   "inicio_ms_tras_primer_frame": -1032
+  },
+  {
+   "url": "/vivo/shanghai-bund-256.hdr",
+   "estado": 200,
+   "bytes": 107189,
+   "inicio_ms_tras_primer_frame": 4
+  },
+  {
+   "url": "/vivo/parada-carroceria.glb",
+   "estado": 200,
+   "bytes": 902713,
+   "inicio_ms_tras_primer_frame": 16
+  },
+  {
+   "url": "/vivo/parada-carga.glb",
+   "estado": 200,
+   "bytes": 726417,
+   "inicio_ms_tras_primer_frame": 16
+  },
+  {
+   "url": "/vivo/reparto-ktx2.glb",
+   "estado": 200,
+   "bytes": 4137070,
+   "inicio_ms_tras_primer_frame": 77
+  }
+ ],
+ "hdr_recurso": {
+  "inicio": 1170.9,
+  "fin": 1231.7,
+  "transfer": 107249,
+  "cuerpo": 106949
+ },
+ "hdr": {
+  "url": "/vivo/shanghai-bund-256.hdr",
+  "estado": 200,
+  "bytes": 107189,
+  "inicio_ms_tras_primer_frame": 4
+ },
+ "hdr_inicio_ms_tras_primer_frame": 4,
+ "hdr_fin_a_env_ms": 2098,
+ "env_ms_tras_primer_frame": 2163
+}

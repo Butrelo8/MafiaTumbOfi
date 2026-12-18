@@ -1,0 +1,81 @@
+entry_bytes=1848014 after_bytes=7435340 limit=3000000 pass
+bytes_total  entry_bytes  after_bytes  start_ms_from_first_frame  request
+    4137070            0      4137070                       1636  GET http://localhost:4392/vivo/reparto-ktx2.glb
+     902713            0       902713                         18  GET http://localhost:4392/vivo/parada-carroceria.glb
+     730121       730121            0                      -2332  GET http://localhost:4392/vivo/parada-brazos.glb
+     726417            0       726417                         18  GET http://localhost:4392/vivo/parada-carga.glb
+     565153       565153            0                      -2332  GET http://localhost:4392/vivo/parada-cabina.glb
+     527565            0       527565                       5822  GET http://localhost:4392/_astro/basis_transcoder.VXdx5NbI.wasm
+     244337            0       244337                     181055  GET http://localhost:4392/vivo/portico_b.glb
+     192652       192652            0                      -2332  GET http://localhost:4392/vivo/draco/draco_decoder.wasm
+     144107       144107            0                      -2526  GET http://localhost:4392/_astro/vivoSecciones.BxJ7H5FQ.js
+     125341            0       125341                     181051  GET http://localhost:4392/vivo/coche_basic.glb
+     108841            0       108841                     181054  GET http://localhost:4392/vivo/coche_taxi.glb
+     108481            0       108481                     181055  GET http://localhost:4392/vivo/arco_c.glb
+     107265            0       107265                     181054  GET http://localhost:4392/vivo/coche_high.glb
+     107189            0       107189                          3  GET http://localhost:4392/vivo/shanghai-bund-256.hdr
+     106109            0       106109                     181054  GET http://localhost:4392/vivo/coche_short.glb
+     103884            0       103884                         19  GET http://localhost:4392/vivo/cabina-horno-reparto-p.bin
+      57016        57016            0                      -2332  GET http://localhost:4392/vivo/cabina-horno-p.bin
+      41895            0        41895                     181055  GET http://localhost:4392/vivo/letreros.png
+      35495          225        35270                       -236  GET http://localhost:4392/vivo/placa-veracruz.webp
+      34589        34589            0                      -2310  GET http://localhost:4392/vivo/arboles_izq.webp
+      34299        34299            0                      -2311  GET http://localhost:4392/vivo/suelo.webp
+      27071        27071            0                      -2310  GET http://localhost:4392/vivo/arboles_der.webp
+      21487            0        21487                         19  GET http://localhost:4392/_astro/vivoCaras.D7snJDix.js
+      17525            0        17525                          1  GET http://localhost:4392/vivo/llantera.webp
+      14925        14925            0                      -2599  GET http://localhost:4392/_astro/archivo-latin-400-normal.C81ewxNO.woff2
+      14045        14045            0                      -2598  GET http://localhost:4392/_astro/archivo-latin-600-normal.3BBy0ZsW.woff2
+      13951            0        13951                       5821  GET http://localhost:4392/_astro/basis_transcoder.o4Hde_L7.js
+      11649        11649            0                      -2654  GET http://localhost:4392/prototipo/parada-1.webp
+      10245        10245            0                      -2333  GET http://localhost:4392/vivo/draco/draco_wasm_wrapper.js
+       1916         1916            0                      -2705  GET http://localhost:4392/escena/
+       1862         1862            0                      -2654  GET http://localhost:4392/_astro/base.gC3CV4H7.css
+       1760         1760            0                      -2311  GET http://localhost:4392/vivo/ancho.webp
+       1691         1691            0                      -2606  GET http://localhost:4392/_astro/clickEvents.CaMgYsXr.js
+       1599         1599            0                      -2654  GET http://localhost:4392/_astro/escena.Dvmwg2x7.css
+       1086         1086            0                      -2654  GET http://localhost:4392/_astro/escena.astro_astro_type_script_index_0_lang.qkL6fP6i.js
+       1009         1009            0                      -2311  GET http://localhost:4392/vivo/faros.webp
+        844          844            0                      -2332  GET http://localhost:4392/vivo/vivo.json
+        150          150            0                      -2555  POST http://localhost:4392/e
+          0            0            0                       -947  GET blob:http://localhost:4392/7814cc1e-c641-462a-90f0-b90431854cb9
+          0            0            0                       -947  GET blob:http://localhost:4392/7814cc1e-c641-462a-90f0-b90431854cb9
+          0            0            0                       -947  GET blob:http://localhost:4392/7814cc1e-c641-462a-90f0-b90431854cb9
+          0            0            0                       -945  GET blob:http://localhost:4392/7814cc1e-c641-462a-90f0-b90431854cb9
+          0            0            0                       -947  GET blob:http://localhost:4392/336ad90d-6486-495b-a686-89bb70ab5a30
+          0            0            0                       -794  GET blob:http://localhost:4392/f3e9dc4c-b9f6-4a9f-8403-9d97a2ea795f
+          0            0            0                       -794  GET blob:http://localhost:4392/f2d5bc79-9b64-4d1b-9e71-b82bbea59d40
+          0            0            0                       3277  GET blob:http://localhost:4392/3ca7fb36-d5f5-4ea6-81f6-953dee83e334
+          0            0            0                       3277  GET blob:http://localhost:4392/b8e7e2b9-362b-4a39-987d-7337c8809f79
+          0            0            0                       3278  GET blob:http://localhost:4392/54549055-911a-4c99-a67e-e54ded462de5
+          0            0            0                       3278  GET blob:http://localhost:4392/d549b3a5-4a47-4ea6-b6cb-b4fcfdd5dff4
+          0            0            0                       3278  GET blob:http://localhost:4392/d0f83c74-3a46-46a9-a9fb-6bc73a48ebb7
+          0            0            0                       3278  GET blob:http://localhost:4392/3c9f028e-27e7-4927-a018-80131ec2f1c4
+          0            0            0                       3278  GET blob:http://localhost:4392/125eec4a-c5c8-43ec-b2b5-cb153f9f2e66
+          0            0            0                       3279  GET blob:http://localhost:4392/67063a3e-9f09-4917-86e0-3446050b4b1c
+          0            0            0                       3279  GET blob:http://localhost:4392/c02bff68-bfa6-4980-864c-e2a51c916b8e
+          0            0            0                       3279  GET blob:http://localhost:4392/877deb00-5ca5-4168-b5a7-f08775553315
+          0            0            0                       3279  GET blob:http://localhost:4392/9ec265b7-a31a-4c0d-8f3e-eae60b0eb7ae
+          0            0            0                       3296  GET blob:http://localhost:4392/f5848a9f-5fa7-434b-af48-5cb655f82d8a
+          0            0            0                       3297  GET blob:http://localhost:4392/091838e0-a208-49ea-8b29-ae7f68e5b027
+          0            0            0                       3297  GET blob:http://localhost:4392/8f1e894d-df18-4afb-a01b-cbf28a9eea80
+          0            0            0                       5768  GET blob:http://localhost:4392/30869ab6-b0a7-4bee-a278-0563ded3d6df
+          0            0            0                       5768  GET blob:http://localhost:4392/39efe6d7-4497-4f9f-81c8-17e63cb596fe
+          0            0            0                       5769  GET blob:http://localhost:4392/4a002b7c-4cbd-4a7c-ac01-dc152ebc002a
+          0            0            0                       5769  GET blob:http://localhost:4392/6f72933c-40e1-4e59-9a23-8fc4ffb45a3f
+          0            0            0                       5769  GET blob:http://localhost:4392/0b219e51-8bbf-4455-b0d6-036302fbffdb
+          0            0            0                       5769  GET blob:http://localhost:4392/e97bc0fa-aadb-4755-87a7-bd19c4bde40d
+          0            0            0                       5770  GET blob:http://localhost:4392/61db7e3c-2d8a-47b6-8362-acd902793bb7
+          0            0            0                       5770  GET blob:http://localhost:4392/1800786b-7321-4aa7-b392-502824de2f2b
+          0            0            0                       5770  GET blob:http://localhost:4392/8660e1ef-bffd-4fc8-8c2c-2513bc2e1a8b
+          0            0            0                       6424  GET blob:http://localhost:4392/9354ad19-95be-4453-bcff-2ccfea8cea16
+          0            0            0                       6424  GET blob:http://localhost:4392/9354ad19-95be-4453-bcff-2ccfea8cea16
+          0            0            0                     181680  GET blob:http://localhost:4392/ede1e739-3b99-48cb-9f39-770103ab2c16
+          0            0            0                     181689  GET blob:http://localhost:4392/3acb412a-605d-4475-954d-00380ca0237d
+          0            0            0                     181702  GET blob:http://localhost:4392/a4e811b1-9e52-45c5-b695-b128e8e4ecc6
+          0            0            0                     181720  GET blob:http://localhost:4392/ed042443-461b-4874-b2d9-89d7da1e4fa9
+gesto 1: bytes=842269 limit=1048576 pass
+gesto 2: bytes=0 limit=1048576 pass
+gesto 3: bytes=0 limit=1048576 pass
+gesto 4: bytes=0 limit=1048576 pass
+gesto 5: bytes=0 limit=1048576 pass
