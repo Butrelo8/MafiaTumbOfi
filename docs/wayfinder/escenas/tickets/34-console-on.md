@@ -86,3 +86,29 @@ node scripts/medir-peso.mjs http://127.0.0.1:4390/escena/
 ```
 
 Ticket 23 did not record the original pixel boxes, so these fixed crops give repeatable before/after L* readings but cannot reproduce its historical means exactly. Sonnet should record the two crop means, confirm the cover/title is legible at both widths and that the amber sweep still crosses the dash, then leave the ticket open for the owner's visual check.
+
+### Sonnet verification (2026-12-18, `cc/tweakingbit` fb03c2a; Blender 5.2.2 OptiX bake, Windows Chrome GPU shots)
+
+Result: the bake and the console lift work; the release surface on the display does **not** pass: it is not fitted to `g63_pantalla`.
+
+```text
+bake (blender/vivo_bake.py cabina 192)   "ajuste consola": g63_aluminio +0.006 rgb on 11,621 vertices, g63_plastico +0.006 on 7,783
+vivo-horno-empaquetar.py 0.2 4 0.22 0.3  cabina-horno-d.bin 53,404 B (was 60,506)   cabina-horno-p.bin 50,198 B (was 56,777)
+                                         cabina-horno-reparto-p.bin 94,640 B (was 103,644)   (committed in this change)
+tests/vivo_console_test.py               2 tests OK;  bun test 167 pass, 0 fail;  bun run build ok
+console crop / display crop L*, ticket-23 shot -> this build (scripts/comparar-luz.py, boxes as in the Resolution; first column = ticket-23 shot)
+  390   console 3.4 -> 9.2 (+5.9)    display 65.6 -> 49.5 (-16.1)
+  1440  console 20.3 -> 14.4 (-5.9)  display 51.8 -> 39.8 (-12.0)
+```
+
+Read the L* numbers with care: in the new shots a dark navy panel (the release surface) covers the crop boxes of the console and the display at both widths (`E:\Cursor Projects\MTO-v-tweakingbit\docs\wayfinder\escenas\assets\34-consola\34-390.png`, `34-1440.png`), so the "console" and "display" means above are mostly the panel, not the vents and knob. What the shots show:
+
+- The panel is larger than the display and hangs below it: its top edge is at the display's lower third, and it covers the vent rims, the knob row and part of the console, which is the area this ticket is meant to recover.
+- It sits left of the display and part of Héctor's shoulder is in front of it: the title reads "TIFRESA" (the "PUTI" is hidden), and the cover image is not visible at either width.
+- Where the vents and console edge are still visible (1440, right half) they are readable; at 390 the console edge is lighter than in ticket 23's shot.
+- The amber sweep was not checked (the capture script freezes the frame).
+- A 404 is reported at both widths by the capture script (not identified; `/music/putifresa.webp` exists and is in `dist/`).
+
+Needs Codex: refit the quad to `g63_pantalla` (position, size, depth), then re-shoot. The bake lift does not need rework.
+
+Weight (`scripts/medir-peso.mjs`, 390 phone, `servir-dist`): `entry_bytes=1840644` (cap 3000000), `after_bytes=7347735`; `/music/putifresa.webp` arrives after the first frame, 28,313 B transferred. Pass on weight.
