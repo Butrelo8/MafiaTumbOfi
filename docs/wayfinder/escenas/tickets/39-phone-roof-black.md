@@ -37,3 +37,19 @@ bun test && bun run build
 2. **After:** this branch's build, same viewport, stop, framing and loaded state as the before shot.
 
 The roof colour and the phone entry size (≤3,000,000 bytes) are not verified here: browser rendering and transfer capture were unavailable. Ticket remains open for those visual and size checks.
+
+### Verification run (2026-12-18, Sonnet; before = main 335b560, after = this branch a5f20e1; SwiftShader, 390x844, deviceScaleFactor 1, `?f=0`, rail at rest on stop 2, exterior, road and cast attached)
+
+Result: PASS. The roof under the pink ring is navy paint after, black before. `bun test` 165 pass (before) / 166 pass (after); phone entry under the cap.
+
+```text
+mean RGB of the roof, before -> after (390 px frame)
+  seen through the ring hole  x215-290 y565-595   13.0 / 10.6 / 11.3  ->  35.4 / 48.4 / 59.9   (median 0,0,0 -> 34,51,64)
+  left of the ring            x15-95   y625-715    5.2 /  5.2 /  5.2  ->   8.7 / 21.2 / 30.0   (median 0,0,0 ->  5,21,31)
+  below the ring              x140-300 y745-790     0.4 /  0.4 /  0.3  ->   2.7 / 14.9 / 23.6   (median 0,0,0 ->  2,16,27)
+medir-peso (after, phone, 4G emulation): entry_bytes=1,846,571 (cap 3,000,000) pass; after_bytes=7,328,147; gesture 1 842,269 of 1,048,576 pass, gestures 2-5 0
+```
+
+Blue-dominant RGB (B > G > R) where it was neutral black: the exterior material is lit again. The roof is still dark, as expected at night (blue channel 24-60 of 255). Not verified: the mid-day variant, a real phone GPU, Safari. The before build's entry bytes were not measured.
+
+Images: `E:\tmp\mto-v-t39-antes-390.png`, `E:\tmp\mto-v-t39-despues-390.png`.
