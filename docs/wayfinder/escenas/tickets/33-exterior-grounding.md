@@ -24,3 +24,14 @@ Cost: 6-10 h; D +0.06-0.14 MB streamed, P +0.025-0.065 MB, low risk (`docs/wayfi
 ```sh
 bun test && bun run build
 ```
+
+### Follow-up (owner, 2026-12-18)
+
+The previous `cc/chefskisbit` attempt was blocked after rebasing on `main`: `src/lib/vivoRuta.ts` still held the six-stop route, while ticket 32's four-stop rail lived on `cc/circudrone`. No camera code changed in that attempt. Its Sonnet check found the existing rear B pose passes at 1440 but crops the right tire and hides the left behind the plate at 390. The blocker is resolved on this branch, which includes ticket 32's rail.
+
+Sonnet checks after the camera fix:
+
+- Open `/escena/?f=0#placa` at 390×844 and 1440×900. Wait for `dataset.listo === '1'`, `__vivo.cargado === true`, destination resources ready, `settled === true`, and `actual === 3`.
+- At 390×844, confirm both rear tires and the ground contact shadow are in frame and the Veracruz plate is readable. Save a capture.
+- At 1440×900, confirm the stop 4 camera position, look-at and lens match the pre-fix values; compare with the existing 1440 verification to confirm desktop framing is unchanged.
+- Confirm no page or console errors at either viewport.
