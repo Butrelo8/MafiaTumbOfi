@@ -7,7 +7,7 @@ import { bandSocialUrls } from '../data/socials'
 import { loadCatalog } from '../lib/catalog'
 const lider = (await loadCatalog()).releases[0]
 const paradas = [
-  ['cabina', 'Música', 1], ['caja', 'Redes', 2], ['gira', 'Dónde andamos', 5], ['placa', 'Contratación', 6],
+  ['cabina', 'Música', 1], ['caja', 'Redes', 2], ['gira', 'Dónde andamos', 3], ['placa', 'Contratación', 4],
 ] as const
 ---
 <!doctype html>
@@ -23,10 +23,14 @@ const paradas = [
       --gold: oklch(78% 0.15 85); --ink: #f2eee6; --gold-deep: #8b6c36; --cap: #26221b; --dur-press: 120ms; --dur-state: 250ms; --ease-out: ease-out; --focus-ring: oklch(78% 0.15 85 / 0.7); --panel: oklch(7% 0 0 / 0.72);
     }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 16px/1.5 'Archivo', system-ui, sans-serif; overflow-x: clip; }
-    #lienzo, #respaldo { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; object-fit: cover; }
+    #lienzo, #respaldo { position: fixed; inset: 0; width: 100vw; height: 100dvh; }
     #respaldo { z-index: 0; }
+    #respaldo img { display: block; width: 100%; height: 100%; object-fit: cover; }
     #lienzo { z-index: 1; opacity: 0; transition: opacity 0.6s; }
     #lienzo.listo { opacity: 1; }
+    .still img { display: block; width: 100%; max-width: 60rem; height: auto; }
+    .sin-webgl #lienzo, .sin-webgl #respaldo { display: none; }
+    .sin-webgl .still { display: block; }
     nav { position: fixed; z-index: 2; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
       display: flex; gap: 4px; padding: 4px; background: var(--panel); border-radius: 999px; max-width: calc(100vw - 32px); overflow-x: auto; }
     nav button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none;
@@ -62,7 +66,6 @@ const paradas = [
       #lienzo, #respaldo { display: none; }
       section { background: var(--bg); }
       .still { display: block; }
-      .still img { display: block; width: 100%; max-width: 60rem; height: auto; }
     }
     @media (max-width: 600px) { nav button { padding: 0 10px; font-size: 14px; } #creditos { display: none; } }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
@@ -71,7 +74,10 @@ const paradas = [
 <body>
   <h1>Mafia Tumbada · en vivo</h1>
   <header id="acciones"><button id="sonido" type="button" aria-pressed="false">Sonido</button><a href={bandSocialUrls.whatsapp} target="_blank" rel="noopener noreferrer">Contratar</a></header>
-  <img id="respaldo" src="/prototipo/parada-1.webp" alt="" aria-hidden="true" />
+  <picture id="respaldo" aria-hidden="true">
+    <source media="(min-width: 601px)" srcset="/prototipo/parada-1-h.webp" />
+    <img src="/prototipo/parada-1-v.webp" alt="" />
+  </picture>
   <canvas id="lienzo" role="img" aria-label="La troca de Mafia Tumbada rodando de noche por la carretera, con la banda adentro"></canvas>
   <main>
     {paradas.map(([id, label, still], i) => (
@@ -101,8 +107,8 @@ const paradas = [
         {id === 'placa' && <p id="placa-cue" class="cue" hidden>Toca la placa para escribirnos</p>}
         <a href={i < paradas.length - 1 ? '#' + paradas[i + 1][0] : '#fin'}>Saltar escena</a>
         <picture class="still">
-          <source media="(prefers-reduced-motion: reduce)" srcset={'/prototipo/parada-' + still + '.webp'} />
-          <img alt="" loading="lazy" />
+          <source media="(min-width: 601px)" srcset={'/prototipo/parada-' + still + '-h.webp'} />
+          <img src={'/prototipo/parada-' + still + '-v.webp'} alt="" loading="lazy" decoding="async" />
         </picture>
       </section>
     ))}

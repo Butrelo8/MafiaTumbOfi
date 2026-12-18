@@ -651,12 +651,7 @@ function f32(a: BufferAttribute | InterleavedBufferAttribute) {
 }
 
 function respaldo() {
-  const img = document.getElementById('respaldo') as HTMLImageElement
-  if (reducido) return
-  const v = Object.assign(document.createElement('video'), { src: '/prototipo/bucle.mp4', poster: img.src, muted: true, loop: true, playsInline: true, autoplay: true })
-  v.id = 'respaldo'
-  v.setAttribute('aria-hidden', 'true')
-  img.replaceWith(v)
+  if (!reducido) document.documentElement.classList.add('sin-webgl')
 }
 
 export type { GLTF, Texture }

@@ -5,6 +5,7 @@ export default defineConfig({
   site: 'https://mafiatumbada.com',
   integrations: [tailwind()],
   vite: {
+    cacheDir: '.astro/vite-cache',
     server: {
       port: 4321,
       // WSL on /mnt/e: inotify doesn't fire, HMR silently serves stale files.
