@@ -132,3 +132,22 @@ PW=/mnt/e/tmp/pw-vivo/node_modules/playwright-core node scripts/probar-riel-scro
 ```
 
 Required results: `encuadre` passes at 390 and 1440 with all four rest cameras matching `cameras.json` and every cut-side canvas luma < 0.16, especially `1440-1-despues`; `jinetes` passes; the GLB sweep reports 0 visible intersections and prints the clearance values. Stop the static server afterward. The visual gate of the owner scrolling the rail remains pending.
+
+### Sonnet verification of the moved entrada1 pose (2026-12-18, `cc/skibidibit` 1c9c2bb + this commit)
+
+Result: the moved position alone made `entrada1` worse (1440 despues .191, was .166). Applied the first angle ticket 32 lists, as the same yaw -15 / pitch -60 vector from the new position: `entrada1.mira` `[1.72, 0.2, 0.457]` -> `[1.922, 0.852, 0.631]` (`src/lib/vivoRuta.ts`, one line; position, lens and every other pose unchanged). The second angle was not needed. SwiftShader, deviceScaleFactor 1.
+
+```text
+bun test                      116 pass, 0 fail;  bun run build ok
+comprobar-riel-glb.ts         0 visible intersections, min clearance with sway .1198 m (unchanged: look-at does not enter the sweep)
+encuadre 1440: all 4 rest cameras equal cameras.json; 390: stops 0-2 equal it, stop 3 differs on purpose (ticket 33 portrait pose, see there)
+cut-side canvas luma (limit < .16)      antes / despues
+  390  leg 0  .064 / .081     leg 1  .103 / .144     leg 2  .074 / .081
+  1440 leg 0  .109 / .076     leg 1  .103 / .151     leg 2  .104 / .052
+jinetes (triangles, 7,669,597 samples)  sale0 .199  entra0 2.122  sale1 1.175  entra1 .268  sale2 .105  entra2 1.910 m  (needs .074-.094)  PASS
+medir-peso phone entry        entry_bytes=1847968 (cap 3000000), after_bytes 7326560, gesto 1 842269 of 1048576
+```
+
+Not passing in the committed test script (no code changed by me): `node scripts/probar-riel-scroll.mjs` stops (a) in `abierta` at line 94, `locator('#caja a')` now matches 5 links (Instagram, TikTok, YouTube, Facebook and "Saltar escena" in `nav[aria-label=Redes]`), a strict-mode violation; (b) in `encuadre` at 390, `stop 3 position`, because ticket 33's portrait rear B no longer equals the 19-stills camera. The numbers above come from an uncommitted copy that logs the stop-3 mismatch at 390 instead of asserting it. Not run: `retenidos`, `fallos`, `horno`, because of (a).
+
+Screenshots: `E:\tmp\mto-v32\reposo-{390,1440}-{0..3}.png`, `corte-{390,1440}-{0..2}-{antes,despues}.png`.

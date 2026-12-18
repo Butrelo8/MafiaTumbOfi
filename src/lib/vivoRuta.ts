@@ -20,7 +20,7 @@ export const PARADAS: Parada[] = [rec('19-stop1-consola-v'), rec('19-stop2-techo
  * showed the cast. Cut luma is checked by scripts/probar-riel-scroll.mjs. */
 export const CORTES: { salida: Parada; entrada: Parada }[] = [
   { salida: { pos: [1.72, -0.82, 1.735], mira: [1.72, -0.565, 0.815], lens: 22 }, entrada: { pos: [1.3, -2.38, 2.72], mira: [1.308, -2.05, 1.652], lens: 30 } },
-  { salida: { pos: [1.26, -1.08, 2.72], mira: [0.887, -0.707, 2.093], lens: 30 }, entrada: { pos: [1.72, 0.1, 1.66], mira: [1.72, 0.2, 0.457], lens: 30 } },
+  { salida: { pos: [1.26, -1.08, 2.72], mira: [0.887, -0.707, 2.093], lens: 30 }, entrada: { pos: [1.72, 0.1, 1.66], mira: [1.922, 0.852, 0.631], lens: 30 } },
   { salida: { pos: [1.72, -1.34, 1.62], mira: [1.72, -0.405, 0.381], lens: 30 }, entrada: { pos: [1.8, -2.38, 1.58], mira: [1.8, -1.63, 1.32], lens: 32 } },
 ]
 

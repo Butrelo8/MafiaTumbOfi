@@ -43,3 +43,17 @@ For portrait viewports, stop 4 B now eases to a centered, farther-back pose: pos
 `bun test`: 116 passed. `bun run build`: passed. The phone entry weight remains unmeasured: `scripts/medir-peso.mjs` stopped at `execSync('npm root -g')` with `spawnSync /bin/sh EPERM` in this worktree. No Chromium captures were available.
 
 Sonnet verifier must shoot `/escena/?f=0#placa` at **390×844** and **1440×900**, waiting for `dataset.listo === '1'`, `__vivo.cargado === true`, destination resources ready, `settled === true`, and `actual === 3`. Confirm both rear tires, ground contact shadow and readable Veracruz plate at 390; confirm the approved stop 4 pose remains unchanged at 1440; check for page/console errors. Run the phone entry weight measurement and confirm it stays below 3,000,000 bytes.
+
+### Sonnet verification (2026-12-18, `cc/skibidibit`, SwiftShader, `?f=0#placa`)
+
+Camera only: this branch has ticket 32's rail and the portrait stop-4 pose, not the tire and shadow geometry (that is `8a0cbdc` on `cc/chefskisbit`). No page error stopped either run.
+
+```text
+390x844   rear B camera [1.72,-4.5,1.5] (blender) look-at [1.72,-2,1.0] lens 28, horizontal fov 49.103: the rear is centred, the whole
+          truck and the Veracruz plate (MT-420-VER) are readable; the bottom of the bumper is at y~490 of 844, so the road below
+          is free for tires and a contact shadow. No tire and no shadow are drawn (cut out in vivo-cortar.mjs, not rebuilt here).
+1440x900  camera, look-at, lens and horizontal fov 58.716 equal the 19-stills values (unchanged); plate readable, no tires drawn.
+medir-peso phone entry  entry_bytes=1847968 (cap 3000000), pass
+```
+
+The tire/shadow done-check ("both tires and ground contact in frame at 390") cannot be judged until the geometry of `cc/chefskisbit` is on top of this branch. Screenshots: `E:\tmp\mto-v32\reposo-390-3.png`, `reposo-1440-3.png`.
