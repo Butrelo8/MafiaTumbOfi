@@ -63,3 +63,30 @@ The geometry is now included on this branch; the remaining rear B visual check i
 Added procedural rear tires at the `rueda0` and `rueda1` transforms from `camion_extras.glb`, with simple rims and a radial-gradient contact shadow. They attach after the exterior cut; their `userData.solo` markers keep them out of static merging. The ticket 33 portrait pose remains `[1.72, -4.5, 1.5]`, look-at `[1.72, -2.0, 1.0]`, lens 28 mm; the landscape camera is unchanged. Vite's cache is under this worktree at `tmp/vite-cache`.
 
 The verifier must run `scripts/probar-riel-scroll.mjs` against the built scene with `SOLO` unset, covering all six modes: `abierta`, `retenidos`, `fallos`, `horno`, `encuadre` and `jinetes`. Then inspect the `encuadre` captures `reposo-390-3.png` and `reposo-1440-3.png`: at **390×844** and **1440×900**, confirm both rear tires and the contact shadow are in frame, the Veracruz plate is readable, and the page and console have no errors. Chromium is unavailable in this worktree, so those browser and visual checks remain pending.
+
+### Sonnet verification of tires and shadow (2026-12-18, `cc/copingbit` dff62d9; snap Chromium 159 SwiftShader, deviceScaleFactor 1, `servir-dist` on 4421)
+
+Result: the rail checks pass; the committed `probar-riel-scroll.mjs` still fails in two places (stale 390 oracle); the tires and shadow are drawn but barely readable at 390.
+
+```text
+probar-riel-scroll.mjs, full run (SOLO unset)      FAIL in abierta, line 156 (direct #placa at 390 compares the camera with the
+                                                   19-stills -v pose, not the ticket-33 portrait pose [1.72,-4.5,1.5]); the run aborts there
+per mode, committed script:  retenidos  FAIL at "destination pose appears directly once ready" (line 221, same stale oracle, destination 3)
+                             fallos PASS (exterior 1 -> 3, camino 4 -> 8)   horno PASS (1 bake 404, 1 cast request)
+                             jinetes PASS   encuadre PASS (390 and 1440)
+with those two oracles replaced by the portrait pose (temporary copy, not committed): abierta PASS, retenidos PASS (exterior, camino, reparto)
+encuadre fov_h  390: 58.934 / 46.446 / 46.446 / 49.103   1440: 78.579 / 61.928 / 61.928 / 58.716
+cut-side canvas luma (limit < .16)           antes / despues
+  390   leg0 .064/.081   leg1 .103/.144   leg2 .074/.081
+  1440  leg0 .109/.076   leg1 .103/.151   leg2 .104/.052      entrada1 (leg1 despues): .144 at 390, .151 at 1440, both < .16 PASS
+jinetes (7,669,597 triangle samples)  sale0 .199  entra0 2.122  sale1 1.175  entra1 .268  sale2 .105  entra2 1.910 m  (needs .074-.094)
+medir-peso phone entry  entry_bytes=1849494 (cap 3000000)  after_bytes=7326569  gesto 1 842269 of 1048576   pass
+```
+
+Fix for the script (not applied here, Codex's): `abierta` line 156 and `retenidos` line 221 must use `[1.72, -4.5, 1.5]` for stop 4 when the viewport is 390 wide, as `encuadre` already does.
+
+Rear B shots: `E:\Cursor Projects\MTO-v-copingbit\docs\wayfinder\escenas\assets\33-verificacion\reposo-390-3.png`, `reposo-1440-3.png`.
+
+- 390x844: whole truck centred, Veracruz plate MT-420-VER readable, bumper bottom at y~490. Under the bumper, at both wheel positions, there are only two very faint dark soft shapes on the road: with the image brightened 2.5x they read as the tire bottoms plus a soft shadow; at normal brightness they are close to invisible. No tire silhouette is recognisable. Not a pass for "tires and shadow drawn" in the sense of a visible grounding: owner's eye needed.
+- 1440x900: the approved pose is unchanged (equal to the 19-stills `-h` values); plate readable; a dark soft shadow shows on the road under the right rear corner, the left one is hidden behind the plate; tires are not recognisable either.
+- Page errors: none stopped any run.
