@@ -35,8 +35,10 @@ async function scroll(page, stop) {
 const count = (page) => page.evaluate(() => ({ calls: window.__vivo.calls, triangles: window.__vivo.tris, state: window.__vivo.estado() }))
 try {
   for (const [label, url] of [['main', before], ['after', after]]) for (const width of [390, 1440]) {
+    if (process.env.ONLY_LABEL && process.env.ONLY_LABEL !== label) continue
+    if (process.env.ONLY_WIDTH && Number(process.env.ONLY_WIDTH) !== width) continue
     const key = `${label}-${width}`, rows = result[key] ??= { cold: [], immediate: [], reverse: [], driving: [], errors: [] }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (process.env.STILLS_ONLY ? 0 : 4); i++) {
       if (rows.cold[i]) continue
       const { context, page, errors } = await pageFor(url, width, `#${ids[i]}`)
       try {
@@ -47,7 +49,7 @@ try {
       console.log(key, 'cold', i, rows.cold[i].calls, rows.cold[i].triangles)
       save()
     }
-    if (!rows.driving[3]) {
+    if (!process.env.STILLS_ONLY && !rows.driving[3]) {
       const { context, page, errors } = await pageFor(url, width)
       try {
       // Scroll before the first rendered frame, while resources are still loading.
@@ -63,7 +65,7 @@ try {
       save()
       console.log(key, 'scroll cases complete')
     }
-    if (ids.some((_, i) => !existsSync(`${out}/${key}-stop${i + 1}.png`))) {
+    if (!process.env.MEASURE_ONLY && ids.some((_, i) => !existsSync(`${out}/${key}-stop${i + 1}.png`))) {
       const still = await pageFor(url, width, '', true)
       try {
       await still.page.waitForFunction(() => window.__vivo?.ttff > 0, null, wait)

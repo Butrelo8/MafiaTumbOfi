@@ -1,0 +1,81 @@
+entry_bytes=2373527 after_bytes=6141294 limit=3000000 pass
+bytes_total  entry_bytes  after_bytes  start_ms_from_first_frame  request
+    3473618            0      3473618                      17156  GET http://127.0.0.1:4419/vivo/reparto.glb
+    1198006      1198006            0                      -4951  GET http://127.0.0.1:4419/vivo/parada-brazos.glb
+     902713            0       902713                          4  GET http://127.0.0.1:4419/vivo/parada-carroceria.glb
+     726417            0       726417                          4  GET http://127.0.0.1:4419/vivo/parada-carga.glb
+     565153       565153            0                      -4951  GET http://127.0.0.1:4419/vivo/parada-cabina.glb
+     244337            0       244337                      13157  GET http://127.0.0.1:4419/vivo/portico_b.glb
+     192652       192652            0                      -4952  GET http://127.0.0.1:4419/vivo/draco/draco_decoder.wasm
+     145242       145242            0                      -5156  GET http://127.0.0.1:4419/_astro/vivoSecciones.Deln9F2W.js
+     125341            0       125341                      13156  GET http://127.0.0.1:4419/vivo/coche_basic.glb
+     108841            0       108841                      13156  GET http://127.0.0.1:4419/vivo/coche_taxi.glb
+     108481            0       108481                      13157  GET http://127.0.0.1:4419/vivo/arco_c.glb
+     107265            0       107265                      13156  GET http://127.0.0.1:4419/vivo/coche_high.glb
+     106109            0       106109                      13156  GET http://127.0.0.1:4419/vivo/coche_short.glb
+      93657            0        93657                      14500  GET http://127.0.0.1:4419/vivo/cabina-horno-reparto-p.bin
+      62912        62912            0                      -4951  GET http://127.0.0.1:4419/vivo/cabina-horno-p.bin
+      60011        60011            0                      -6358  GET http://127.0.0.1:4419/prototipo/parada-1-v.webp
+      41895            0        41895                      13370  GET http://127.0.0.1:4419/vivo/letreros.png
+      35495          225        35270                       -772  GET http://127.0.0.1:4419/vivo/placa-veracruz.webp
+      34589        34589            0                      -4761  GET http://127.0.0.1:4419/vivo/arboles_izq.webp
+      34299        34299            0                      -4763  GET http://127.0.0.1:4419/vivo/suelo.webp
+      28313            0        28313                          2  GET http://127.0.0.1:4419/music/putifresa.webp
+      27071        27071            0                      -4761  GET http://127.0.0.1:4419/vivo/arboles_der.webp
+      21512            0        21512                      17090  GET http://127.0.0.1:4419/_astro/vivoCaras.DmTrPHWz.js
+      17525            0        17525                          2  GET http://127.0.0.1:4419/vivo/llantera.webp
+      14925        14925            0                      -6272  GET http://127.0.0.1:4419/_astro/archivo-latin-400-normal.C81ewxNO.woff2
+      14045        14045            0                      -6268  GET http://127.0.0.1:4419/_astro/archivo-latin-600-normal.3BBy0ZsW.woff2
+      10245        10245            0                      -4952  GET http://127.0.0.1:4419/vivo/draco/draco_wasm_wrapper.js
+       2297         2297            0                      -6418  GET http://127.0.0.1:4419/escena/
+       1931         1931            0                      -6358  GET http://127.0.0.1:4419/_astro/catalog.BfNBulf_.css
+       1891         1891            0                      -6358  GET http://127.0.0.1:4419/_astro/escena.DIq37O0L.css
+       1760         1760            0                      -4761  GET http://127.0.0.1:4419/vivo/ancho.webp
+       1691         1691            0                      -6252  GET http://127.0.0.1:4419/_astro/clickEvents.CaMgYsXr.js
+       1361         1361            0                      -6358  GET http://127.0.0.1:4419/_astro/escena.astro_astro_type_script_index_0_lang.DIgP6LnP.js
+       1068         1068            0                      -5157  GET http://127.0.0.1:4419/_astro/fechasGira.CCU613C5.js
+       1009         1009            0                      -4761  GET http://127.0.0.1:4419/vivo/faros.webp
+        844          844            0                      -4952  GET http://127.0.0.1:4419/vivo/vivo.json
+        150          150            0                      -5177  POST http://127.0.0.1:4419/e
+        150          150            0                      -5108  GET http://127.0.0.1:4419/data/fechas.json
+          0            0            0                      -3542  GET blob:http://127.0.0.1:4419/bac718c4-428c-41d4-ba58-8b4d27d8a397
+          0            0            0                      -3542  GET blob:http://127.0.0.1:4419/bac718c4-428c-41d4-ba58-8b4d27d8a397
+          0            0            0                      -3542  GET blob:http://127.0.0.1:4419/bac718c4-428c-41d4-ba58-8b4d27d8a397
+          0            0            0                      -3538  GET blob:http://127.0.0.1:4419/bac718c4-428c-41d4-ba58-8b4d27d8a397
+          0            0            0                      -3541  GET blob:http://127.0.0.1:4419/77fcc9a9-737d-4841-8750-ea5c56f570fe
+          0            0            0                      -2936  GET blob:http://127.0.0.1:4419/e54a7101-994e-4075-8e34-ff1e037e467d
+          0            0            0                      -2936  GET blob:http://127.0.0.1:4419/e073a185-e16d-4529-a239-463289c354b0
+          0            0            0                      -2936  GET blob:http://127.0.0.1:4419/0e684982-2339-4523-8364-d53feb18021f
+          0            0            0                      -2935  GET blob:http://127.0.0.1:4419/9502c137-8f9b-4c74-82c2-5980cb120126
+          0            0            0                      12772  GET blob:http://127.0.0.1:4419/5bfa3936-5b0f-4e00-ad43-e6983013e5dc
+          0            0            0                      12773  GET blob:http://127.0.0.1:4419/2092cee3-8c3c-4245-8d19-11facedac76b
+          0            0            0                      12774  GET blob:http://127.0.0.1:4419/b98d368b-27bb-4e37-ae57-926a37ad008d
+          0            0            0                      12775  GET blob:http://127.0.0.1:4419/89a734a4-ff3b-4c7d-bd54-df15c351db97
+          0            0            0                      12776  GET blob:http://127.0.0.1:4419/9f67132b-994e-41c2-90f9-bc8f44e6fb64
+          0            0            0                      12777  GET blob:http://127.0.0.1:4419/2c675f05-22c7-4830-915c-24ee33db1aec
+          0            0            0                      12778  GET blob:http://127.0.0.1:4419/cf3618e1-2d2b-454b-a420-d2ef01b297a4
+          0            0            0                      12778  GET blob:http://127.0.0.1:4419/d763a464-7aa2-4ee0-8e6d-2d2fd2016b48
+          0            0            0                      12778  GET blob:http://127.0.0.1:4419/9ff56d71-c0fc-436f-a2c5-6d71e25fbb71
+          0            0            0                      12778  GET blob:http://127.0.0.1:4419/2d85ef26-d031-435b-9c52-9994c5217093
+          0            0            0                      12780  GET blob:http://127.0.0.1:4419/0e86fc97-70c3-4c86-b711-0321d17eede6
+          0            0            0                      12798  GET blob:http://127.0.0.1:4419/0a4ef3d6-5a25-46ec-9453-626864e40f05
+          0            0            0                      12798  GET blob:http://127.0.0.1:4419/d5170c3a-25bb-4473-a678-0e678aeecdd6
+          0            0            0                      12798  GET blob:http://127.0.0.1:4419/379916f2-a975-44c4-8e11-babdfe19ac48
+          0            0            0                      13765  GET blob:http://127.0.0.1:4419/7cd0f2ac-b9e3-436d-8f3d-15021842aee7
+          0            0            0                      13771  GET blob:http://127.0.0.1:4419/b3ff4b69-c9fc-45a5-83b5-e2141a2bfb54
+          0            0            0                      13776  GET blob:http://127.0.0.1:4419/07b101f6-97b1-4d70-b78f-057fed56026d
+          0            0            0                      13813  GET blob:http://127.0.0.1:4419/c591f6cc-5157-4f8f-ad6d-d365c99eaf57
+          0            0            0                      20364  GET blob:http://127.0.0.1:4419/79a424e7-7210-4511-9c88-496f7ad73044
+          0            0            0                      20365  GET blob:http://127.0.0.1:4419/ec7a3204-d1c9-466b-a174-a3c0d9a8471c
+          0            0            0                      20365  GET blob:http://127.0.0.1:4419/3be31bb7-e92b-4528-a4b4-11449fa29d4c
+          0            0            0                      20365  GET blob:http://127.0.0.1:4419/2ef43e4a-d90e-44ed-9597-6e3f6a35265e
+          0            0            0                      20365  GET blob:http://127.0.0.1:4419/248afe0a-3845-41b0-8b8d-773afc541eca
+          0            0            0                      20365  GET blob:http://127.0.0.1:4419/6b334b1e-a559-4f94-8933-15b94e5e270a
+          0            0            0                      20365  GET blob:http://127.0.0.1:4419/048ca0b5-80b6-401f-a368-e86c50fc3da7
+          0            0            0                      20365  GET blob:http://127.0.0.1:4419/f2f13825-5659-48a0-8bbc-3a79add66ed5
+          0            0            0                      20366  GET blob:http://127.0.0.1:4419/d7c68140-b87f-43d1-898f-cd5edc016e60
+gesto 1: bytes=0 limit=1048576 pass
+gesto 2: bytes=0 limit=1048576 pass
+gesto 3: bytes=0 limit=1048576 pass
+gesto 4: bytes=0 limit=1048576 pass
+gesto 5: bytes=0 limit=1048576 pass
