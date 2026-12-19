@@ -26,7 +26,8 @@ async function settle(page, stop, all = true) {
     const s = window.__vivo?.estado()
     return s && s.actual === i && s.reposo && Math.abs(s.progreso - i) < 0.01 && window.__vivo.cargado && (!all || Object.values(s.listo).every((v) => v === 'listo'))
   }, { i: stop, all }, wait)
-  await page.waitForTimeout(500)
+  // Read counters only after the renderer has presented the settled state, even at slow software-GL rates.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 }
 async function scroll(page, stop) {
   await page.evaluate((i) => scrollTo(0, document.querySelectorAll('main section')[i].offsetTop), stop)

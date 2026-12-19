@@ -28,7 +28,7 @@ bun test && bun run build
 
 In progress on `cc/laggingbit`: phones request WebP faces, the frame probe samples every settled stop again on return, required resources start ahead of speculative downloads, and the roadside and traffic are culled conservatively. A browser check confirmed hidden traffic instance buffers stop updating. The test suite and production build pass.
 
-Chromium phone entry passed at 2,373,527 bytes; the five gesture checks also passed. The full transfer report, screenshots and raw measurements are in `docs/wayfinder/escenas/assets/35-frame-pacing/`. The 390-pixel samples below show draw calls / triangles, main → branch; each cell is one rendered frame, not a GPU frame-time verdict. Cold stop 1 has different resources loaded at sample time because the branch preloads the road before the cast.
+Chromium phone entry passed at 2,373,527 bytes; the five gesture checks also passed. The full transfer report, screenshots and raw measurements are in `docs/wayfinder/escenas/assets/35-frame-pacing/`. The 390-pixel samples below show draw calls / triangles, main → branch. **These samples are provisional:** the measuring script originally waited for readiness but could read counters from the preceding frame. It now waits two animation frames and both builds must be measured again before using the table as evidence. Cold stop 1 also has different resources loaded at sample time because the branch preloads the road before the cast. Software GL is not a GPU frame-time verdict.
 
 | Case | Stop 1 | Stop 2 | Stop 3 | Stop 4 |
 | --- | --- | --- | --- | --- |
@@ -37,6 +37,6 @@ Chromium phone entry passed at 2,373,527 bytes; the five gesture checks also pas
 | Reverse | 88 / 1,101,892 → 87 / 1,086,206 | 96 / 1,106,070 → 96 / 1,089,018 | 84 / 1,096,344 → 83 / 1,080,658 | 100 / 1,106,186 → 99 / 1,090,500 |
 | Sustained driving | 88 / 1,101,892 → 87 / 1,086,206 | 96 / 1,106,070 → 96 / 1,089,018 | 84 / 1,096,344 → 81 / 1,079,012 | 100 / 1,106,186 → 97 / 1,088,854 |
 
-The desktop branch measurements and side-by-side image review remain in progress. The Mac still has to run `scripts/medir-frame-webkit.mjs`; Linux WebKit could not start because system libraries are missing. Physical-device frame pacing and visible losses remain unverified until those checks finish.
+All four phone stills were compared pixel by pixel with main at the same frozen camera: mean absolute RGB differences were 0.193, 0, 0.188 and 0.006 on a 0–255 scale. The first two desktop stills differed by less than 0.001. No significant loss was detected in these captures; the other desktop stills and reliable before/after measurements remain in progress. The Mac still has to run `scripts/medir-frame-webkit.mjs`; Linux WebKit could not start because system libraries are missing. Physical-device frame pacing remains unverified.
 
 gotchas: Car GLBs have an authored offset of roughly 300 m, making an origin-centered culling radius too large to cull anything → transform each model's actual bounding box by the instance matrix.
