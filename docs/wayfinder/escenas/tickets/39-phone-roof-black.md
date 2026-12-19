@@ -1,12 +1,12 @@
 ---
 title: Phone roof under the pink ring renders black
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: done
+gist: Phone roof under the ring now renders navy; entry is 1,846,571 B; main 6628e99.
 ---
 
 ## Question

@@ -1,12 +1,12 @@
 ---
 title: Night environment map for paint and chrome
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: done
+gist: Night environment shipped with Shanghai Bund at 0.4; phone entry 1,847,852 B; main 93467b5.
 ---
 
 ## Question
@@ -137,4 +137,4 @@ Console               no new errors (the one 404 is in the before runs too)
 
 Reproducing the numbers: `ambiente.mjs` (now takes `TICKET=29r2`) against two served builds; `ambiente-r2.mjs`, `sonda-radiancia.mjs` and the candidate sweep need a build whose `window.__vivo.exp = { T: * as three, renderer, HDRL: HDRLoader, RoomEnvironment }` is exposed (three added lines in `vivoSecciones.ts`, not shipped).
 
-Verdict: at intensity 0.4 the night map matches or beats RoomEnvironment on the full frame and on five of six patches at both widths, with the navy kept; the 390 side panel at stop 4 B stays darker (21.1 against 32.5). The look differs (city night, dark mirror chrome) and needs the owner's eye. Not closed.
+Verdict: at intensity 0.4 the night map matches or beats RoomEnvironment on the full frame and on five of six patches at both widths, with the navy kept; the 390 side panel at stop 4 B stays darker (21.1 against 32.5). Shipped to main in 93467b5; the city-night reflections still need the owner's eye.

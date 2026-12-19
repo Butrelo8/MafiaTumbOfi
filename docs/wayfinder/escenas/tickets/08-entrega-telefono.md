@@ -1,12 +1,12 @@
 ---
 title: Phone delivery, pre-rendered clips (plan v2) or the live three.js scene
 type: grilling
-status: open
+status: closed
 assignee:
 gate: owner
 blocked_by: [01]
-closed_as:
-gist:
+closed_as: answered
+gist: Ticket 28 answered it: live three.js on phone; Mac WebKit passed and owner iPhone 2026-12-18: “is good for now”.
 ---
 
 ## Question

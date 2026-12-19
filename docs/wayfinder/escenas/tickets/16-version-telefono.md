@@ -4,7 +4,7 @@ type: build
 status: open
 assignee:
 gate:
-blocked_by: [08, 09]
+blocked_by: [09]
 closed_as:
 gist:
 ---

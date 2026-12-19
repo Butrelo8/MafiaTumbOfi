@@ -1,12 +1,12 @@
 ---
 title: Complete the band in the opening frame
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: done
+gist: Simplified four-rider bodies now appear in the opening frame and swap to detail; main 6628e99.
 ---
 
 ## Question

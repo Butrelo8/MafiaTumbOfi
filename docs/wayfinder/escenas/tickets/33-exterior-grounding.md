@@ -1,12 +1,12 @@
 ---
 title: Rear tires and a ground contact shadow
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: done
+gist: Rear tires and contact shadow shipped; visual grounding remains weak at 390 and incomplete at 1440; main 6628e99.
 ---
 
 ## Question

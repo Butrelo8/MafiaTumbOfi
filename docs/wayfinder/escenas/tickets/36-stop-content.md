@@ -1,12 +1,12 @@
 ---
 title: Give each stop its content
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: done
+gist: Stop links, dates empty state and phone plate cue shipped; main 6628e99.
 ---
 
 ## Question

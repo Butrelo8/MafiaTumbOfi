@@ -1,12 +1,12 @@
 ---
 title: Build the four-stop scroll rail without crossing the truck
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: done
+gist: Four-stop rail shipped; superseded by ticket 19 round 3’s new stop set, now being built; main 6628e99.
 ---
 
 ## Question

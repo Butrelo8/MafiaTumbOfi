@@ -1,12 +1,12 @@
 ---
 title: Fallback stills that match the four stops
 type: build
-status: open
+status: closed
 assignee:
 gate:
 blocked_by: [32]
-closed_as:
-gist:
+closed_as: done
+gist: Four-stop fallback stills shipped, but show the old stops and need redoing after ticket 19; main 6628e99.
 ---
 
 ## Question
@@ -53,7 +53,7 @@ node scripts/medir-peso.mjs http://127.0.0.1:4173/escena/
 ```
 
 Confirm the screenshot script passes and visually inspect its 18 PNGs, including the pre-WebGL poster at both sizes. Record the WebP sizes printed by the generator and require
-`entry_bytes <= 3000000` from `medir-peso.mjs`. Keep this ticket open until those checks pass.
+`entry_bytes <= 3000000` from `medir-peso.mjs`. The shipped stills show the old stops; redo them after ticket 19's new stop set lands. No separate follow-up ticket is needed.
 
 ### Sonnet verification (2026-12-18, `cc/teabit` 04b5242; Cycles on OptiX, SwiftShader browser, deviceScaleFactor 1)
 

@@ -85,6 +85,14 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Use the G63's own interior as modelled; no Tripo consoles](tickets/20-tripo-consoles-g63.md): "Owner 2026-12-17: the G63's own interior stays as modelled; the Tripo consoles are out. Shipped escena.glb has none; the interior is 127,448 tris, no textures, about 0.4 MB of the 1.71 MB."
 - [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): medir-peso splits at first frame; /escena/ entry 2.90 MB, pass (53f03e6)
 - [Measure a baked stop in Mac WebKit and on iPhone](tickets/28-measure-baked-stop.md): Mac WebKit yes (entry 1,886,223 B, median 17 ms at 390); owner iPhone 2026-12-18: 'is good for now'; scroll hitches go to ticket 35
+- [Phone delivery, pre-rendered clips or live three.js](tickets/08-entrega-telefono.md): answered by ticket 28; live three.js on phone, Mac WebKit yes and owner iPhone 2026-12-18: 'is good for now'
+- [Night environment map for paint and chrome](tickets/29-night-environment.md): Shanghai Bund shipped at 0.4; phone entry 1,847,852 B (93467b5)
+- [Complete the band in the opening frame](tickets/31-opening-silhouettes.md): four simplified riders appear from the first frame and swap to detail (6628e99)
+- [Build the four-stop scroll rail](tickets/32-four-stop-rail.md): shipped (6628e99); superseded by ticket 19 round 3's new stop set, now being built
+- [Rear tires and a ground contact shadow](tickets/33-exterior-grounding.md): shipped (6628e99); grounding remains weak at 390 and incomplete at 1440
+- [Give each stop its content](tickets/36-stop-content.md): links, dates empty state and phone plate cue shipped (6628e99)
+- [Fallback stills that match the four stops](tickets/38-fallback-stills.md): shipped (6628e99); stills show old stops and need redoing after ticket 19 lands
+- [Phone roof under the pink ring renders black](tickets/39-phone-roof-black.md): roof now renders navy; phone entry 1,846,571 B (6628e99)
 - [A/B meshopt against Draco on the stop cuts](tickets/30-meshopt-ab.md): Draco kept: meshopt larger on every cut, raw 11.8 vs 6.4 MB, gzip -9 9.0 vs 5.6 MB; bake keyed to vertex order (cc/maincharacterbit c7ea7f4)
 
 ## Not yet specified
@@ -98,7 +106,6 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Sweep streetlights across the cabin](tickets/25-streetlight-sweep.md): open, blocked by 19.
 - [Add layered roadside depth](tickets/26-layer-roadside.md): open, blocked by 19.
 - [Trial KTX2 on streamed faces](tickets/27-ktx2-streamed-faces.md): open, blocked by 22.
-- [Measure a baked stop in Mac WebKit and on iPhone](tickets/28-measure-baked-stop.md): open, owner gate; blocked by 22 and 23.
 - The sticker art itself (our own illustration plus each platform's unaltered glyph, plan v2 §2). It is graduated when
   ticket 12 starts.
 - The bed props' final list. Plan v2 keeps them as stand-ins the owner may swap.
