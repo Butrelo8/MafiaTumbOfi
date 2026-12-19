@@ -18,6 +18,7 @@ import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
+import { crearSondeo } from '../lib/vivoSondeo'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -228,7 +229,7 @@ export async function arrancar() {
   }
   addEventListener('resize', ajustar)
   ajustar()
-  const sonda: number[] = []
+  const sondear = crearSondeo()
   let barridoActivo = true, barridoGan = 1
 
   function cuadro(ahora: number) {
@@ -305,9 +306,9 @@ export async function arrancar() {
     medida.renderMs.push(performance.now() - r0)
     medida.calls = renderer.info.render.calls
     medida.tris = renderer.info.render.triangles
-    // frame probe once everything is in: median over 60 frames above 20 ms -> DPR 1 and the pole lights off
-    if (medida.cargado && !medida.sondeo && sonda.push(medida.frameMs.at(-1)!) > 60) {
-      const med = [...sonda].sort((x, y) => x - y)[30]
+    // Probe each settled stop after the cast arrives, including visits in reverse.
+    const med = sondear(actual, medida.cargado, reposo, medida.frameMs.at(-1)!)
+    if (med !== null) {
       medida.sondeo = `mediana ${med.toFixed(1)} ms`
       if (med > 20 && !FIJO) {
         dpr = Math.min(dpr, 1); renderer.setPixelRatio(dpr); ajustar(); medida.dpr = dpr
@@ -337,7 +338,7 @@ export async function arrancar() {
     const [caras, luzRep] = await Promise.all([import('./vivoCaras'), SIN_LUCES ? leerHorno('/vivo/cabina-horno-reparto-p.bin') : null])
     // a phone draws the cast unlit, from its bake: without it the riders would swap in dark. Fail before the 4 MB download and keep the arms
     if (SIN_LUCES && !luzRep) throw new Error('missing cast bake cabina-horno-reparto-p.bin')
-    const reparto = await caras.cargarCaras(renderer, draco, q.get('caras') === 'webp') // debug control for the upload and stills
+    const reparto = await caras.cargarCaras(renderer, draco, TELEFONO || q.get('caras') === 'webp')
     const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
     await listo(reparto.scene)
     caras.subirCaras(renderer, grupo)

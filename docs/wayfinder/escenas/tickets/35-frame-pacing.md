@@ -23,3 +23,9 @@ Cost: 7-12 h; ≈0 entry, phone streamed -0.91 to -1.21 MB, medium upload risk (
 ```sh
 bun test && bun run build
 ```
+
+## Resolution
+
+In progress on `cc/laggingbit`: phones request WebP faces and the frame probe samples each settled stop again on return. The probe has a regression test. `bun test` and `bun run build` pass.
+
+Still required: prioritize the next cut, suppress hidden draw and animation work, compare draw calls and triangles at each stop against main, capture and compare both viewport sizes, and run `scripts/medir-frame-webkit.mjs` on a Mac. The Mac script has not been validated on Mac; Linux WebKit could not start because system libraries are missing. Real-device frame pacing and visible losses remain unverified.
