@@ -142,8 +142,7 @@ export async function arrancar() {
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
 
-  // The rail is a pure function of the scroll position (src/lib/vivoRuta.ts): the four owner-picked cameras held at rest, the move
-  // in the middle half of each section, a cut where the camera would cross the truck. DOM navigation owns aria-current.
+  // The rail holds the four selected cameras and cuts between them. DOM navigation owns aria-current.
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
   let actual = 0, progreso = 0, reposo = true
   const mira = new Vector3()
@@ -192,7 +191,7 @@ export async function arrancar() {
   const inicial = montarReparto(brazos, luzCab, 'brazos')
   camion.add(inicial.grupo)
   mezclas.push(...inicial.animaciones)
-  const filaRotulo = [0, 1, 4, 5]
+  const filaRotulo = [0, 3, 1, 4]
   // Each streamed resource is 'no' (not asked), 'curso', 'listo' (attached and compiled) or 'fallo'. A failure clears the in-flight
   // state and is not retried per frame: it is retried when the viewer navigates or enters a new stop (see reintentar).
   const estado: Record<Recurso, 'no' | 'curso' | 'listo' | 'fallo'> = { exterior: 'no', camino: 'no', reparto: 'no' }
@@ -277,7 +276,7 @@ export async function arrancar() {
       for (const r of solicitudes(objetivo, estado)) pedir(r)
     }
     riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo'))
-    const ganA = actual === 0 || actual === 2 ? 1 : 0
+    const ganA = actual === 0 || actual === 1 ? 1 : 0
     if (lamparasGan !== ganA) {
       lamparasGan = FIJO || reducido ? ganA : ganA > lamparasGan ? Math.min(ganA, lamparasGan + dt / 0.6) : Math.max(ganA, lamparasGan - dt / 0.6)
       for (const l of lamparas) l.intensity = l.userData.base * lamparasGan
@@ -603,7 +602,14 @@ function ocluirCabina(g: Object3D) {
 function vidrios(o: Object3D) {
   o.traverse((m) => {
     const mat = (m as Mesh).material as Material & { name: string } | undefined
-    if (mat && /vidrio|mica|glass|pet/i.test(mat.name)) Object.assign(mat, { transparent: true, opacity: 0.15, depthWrite: false })
+    if (mat && /vidrio|mica|glass|pet/i.test(mat.name)) {
+      Object.assign(mat, { transparent: true, opacity: mat.name === 'web_vidrio' ? 0.68 : 0.15, depthWrite: false })
+      if (mat.name === 'web_vidrio') {
+        const vidrio = mat as MeshStandardMaterial
+        vidrio.vertexColors = false
+        vidrio.color.setRGB(0.015, 0.02, 0.025)
+      }
+    }
   })
 }
 

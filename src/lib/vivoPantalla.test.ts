@@ -4,7 +4,7 @@ import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.js
 import { fovVertical } from './vivoRuta'
 import { geometriaPantalla, preservarPantallaRelease } from './vivoPantalla'
 
-const parada = stills['19-stop1-consola-v']
+const parada = stills['19-r3-inside-b-v']
 const convertir = ([x, y, z]: number[]) => new Vector3(x, z, -y)
 const frente = [
   new Vector3(-0.34, -0.15, 0.02), new Vector3(0.34, -0.15, 0.02),

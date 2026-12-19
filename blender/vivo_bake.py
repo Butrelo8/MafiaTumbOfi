@@ -173,8 +173,11 @@ def cabina():
     # cameras that see the cabin: stops 1 and 3, the steps between, and the three first keys of the old rail
     a, b = cams["19-stop1-consola-h"], cams["19-stop3-fechas-h"]
     CAMS = [(Vector(a["pos"]), Vector(a["mira"])), (Vector(b["pos"]), Vector(b["mira"]))]
+    CAMS += [(Vector(cams["19-r3-inside-b-h"]["pos"]), Vector(cams["19-r3-inside-b-h"]["mira"]))]
     CAMS += [(Vector(p), Vector(m)) for p, m in (((1.72, -0.75, 1.88), (1.72, 6, 1.45)), ((1.72, 0.45, 1.8), (1.72, 8, 1.55)), ((1.72, 1.55, 1.95), (1.72, 9, 1.3)))]
     CAMS += [(Vector(a["pos"]).lerp(Vector(b["pos"]), u), Vector(a["mira"]).lerp(Vector(b["mira"]), u)) for u in (0.25, 0.5, 0.75)]
+    CAMS_CABINA = CAMS[:]
+    CAMS += [(Vector(cams["19-r3-front-b-h"]["pos"]), Vector(cams["19-r3-front-b-h"]["mira"]))]
 
     def mundo(o):
         oe = o.evaluated_get(dg)
@@ -200,11 +203,11 @@ def cabina():
             off += len(p)
         return BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist(), epsilon=1e-5)
 
-    def vistos(bvh, pos, nor):
+    def vistos(bvh, pos, nor, cameras=None):
         """Mask of world points seen (62 degree cone, wider than a portrait frame's corner, front-facing, unoccluded) from any camera."""
         ok = np.zeros(len(pos), bool)
         cos50 = math.cos(math.radians(62))
-        for cp_, cm in CAMS:
+        for cp_, cm in (CAMS if cameras is None else cameras):
             eje = np.array(cm - cp_)
             eje /= np.linalg.norm(eje)
             d = pos - np.array(cp_)
@@ -289,7 +292,7 @@ def cabina():
     hornear(blancos, "combinado")
     for o in blancos:
         pos, nor, _ = mundo(o)
-        m = vistos(bvh, pos, nor)
+        m = vistos(bvh, pos, nor, CAMS_CABINA)
         idx = np.nonzero(m)[0].astype(np.int32)
         todo = leer(o)
         if o.name.endswith(("g63_aluminio", "g63_plastico")):

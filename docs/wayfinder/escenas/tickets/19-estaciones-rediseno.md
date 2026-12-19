@@ -44,6 +44,8 @@ The two stop drafts are `docs/wayfinder/escenas/assets/19-estaciones-astra.md` a
 
 ## Resolution
 
+Round 3 picks (owner 2026-12-19): inside B opens the page (Música / Videos), then front three-quarter B with the band behind tinted glass (La banda), roof cargo 2A (Redes), and passenger-side rear 4B with the plate (Fechas / Contratación). Tour dates are DOM copy beside the truck, below it on narrow screens. The 2 → 3 transition is a cut. The implementation also cuts 1 → 2 and 3 → 4 to avoid crossing the body.
+
 Step 1 (work in progress; owner 2026-12-17): Ticket 10 is dropped, as recorded in
 `docs/wayfinder/escenas/tickets/10-apertura-cycles.md`. Band-member camera buttons are dropped (already recorded in
 `docs/wayfinder/escenas/tickets/09-riel-scroll.md` and `docs/wayfinder/escenas/tickets/10-apertura-cycles.md`). Both

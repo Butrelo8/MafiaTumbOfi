@@ -43,10 +43,10 @@ function cortar(doc, node, incluir) {
 
 // Use the volume shared by the console and windshield views, in glTF axes.
 // Keep any face touching the volume so large surfaces still cover the edges.
-function cabina(p, ...vertices) {
+function cabina(p, minY, ...vertices) {
   const pos = p.getAttribute('POSITION')
   const points = vertices.map((i) => pos.getElement(i, []))
-  return [[0.82, 2.62], [0.95, 1.98], [-1.72, 1.45]].every(([min, max], axis) =>
+  return [[0.82, 2.62], [minY, 1.98], [-1.72, 1.45]].every(([min, max], axis) =>
     points.some((v) => v[axis] >= min) && points.some((v) => v[axis] <= max))
 }
 
@@ -58,7 +58,7 @@ for (const interior of [true, false]) {
   }
   for (const n of carro.listChildren()) {
     const name = n.getName()
-    if (/^g63_/.test(name)) cortar(doc, n, (p, a, b, c) => cabina(p, a, b, c) === interior)
+    if (/^g63_/.test(name)) cortar(doc, n, (p, a, b, c) => cabina(p, /^(g63_carpaint|g63_pinza)$/.test(name) ? 0.95 : 0.0, a, b, c) === interior)
     else if (interior ? name !== 'vest_flecos' && !/^k5_bebida/.test(name) : !/^vest_(banderin|emblema|fresa)$/.test(name)) {
       n.traverse((h) => h.dispose())
     }
@@ -67,7 +67,7 @@ for (const interior of [true, false]) {
 }
 
 const carga = await abrir('camion_extras')
-for (const n of camion(carga).listChildren()) if (/^(rack_|rueda)/.test(n.getName())) n.dispose()
+for (const n of camion(carga).listChildren()) if (/^(rack_|rueda[01])/.test(n.getName())) n.dispose()
 await guardar(carga, 'parada-carga')
 
 // The opening cast: the animated arms at full detail (their per-vertex bake in cabina-horno-p.bin is keyed to these exact meshes), plus every
@@ -75,8 +75,8 @@ await guardar(carga, 'parada-carga')
 // Same skeleton, same clips: when the detailed cast replaces it at the current animation time the pose is identical, only the detail changes.
 // SIL_TRIS and SIL_CABEZA = triangles kept per rider body and head (the full body is ~145 k, its head ~36 k).
 await MeshoptSimplifier.ready
-const SIL_TRIS = Number(process.env.SIL_TRIS ?? 7000) // everything below the head
-const SIL_CABEZA = Number(process.env.SIL_CABEZA ?? 6000) // the head and cap: it is what the front riders show the camera (the manager's cap looked faceted at one uniform budget)
+const SIL_TRIS = Number(process.env.SIL_TRIS ?? 1500) // everything below the head
+const SIL_CABEZA = Number(process.env.SIL_CABEZA ?? 1500) // heads and caps in the opening cut
 // Attribute-aware: the atlas UVs weigh in (position-only collapse smears the texture across its seams), and the vertices that touch the
 // full-detail arms (`fijas`, as position keys) stay put, so the body meets the arms edge to edge. The head (triangles weighted >= 0.5 to
 // the Head bone, two vertices of three) is simplified apart from the rest, with the vertices on their shared edge locked.

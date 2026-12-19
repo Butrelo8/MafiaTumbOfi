@@ -8,12 +8,16 @@ function glb(name) {
   const doc = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)))
   assert.ok(doc.extensionsRequired.includes('KHR_draco_mesh_compression'))
   assert.ok(doc.nodes.some((n) => n.name === 'camion'))
-  assert.ok(doc.nodes.every((n) => !/^(pantalla_camion|p3_|rack_|rueda\d)/.test(n.name)))
+  assert.ok(doc.nodes.every((n) => !/^(pantalla_camion|p3_|rack_|rueda[01])/.test(n.name)))
+  if (name !== 'parada-carga') assert.ok(doc.nodes.every((n) => !/^rueda[23]/.test(n.name)))
   return doc
 }
 
 test('el corte inicial incluye consola y brazos animados dentro del presupuesto de recursos', () => {
   const cabina = glb('parada-cabina')
+  const piel = cabina.nodes.find((n) => n.name === 'g63_piel_blanca')
+  const posicion = cabina.meshes[piel.mesh].primitives[0].attributes.POSITION
+  assert.ok(cabina.accessors[posicion].min[1] < 0.55, 'el corte inicial incluye la parte baja de la cabina')
   assert.ok(cabina.nodes.some((n) => n.name === 'g63_pantalla'))
   assert.ok(!cabina.nodes.some((n) => n.name === 'g63_luz_calavera'))
   const brazos = glb('parada-brazos')

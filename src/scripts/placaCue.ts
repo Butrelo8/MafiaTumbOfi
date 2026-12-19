@@ -1,7 +1,7 @@
 /** "Toca la placa para escribirnos": shown to touch visitors once the rear-plate stop is current and the scene has drawn, gone after the first tap on the plate. */
 export function placaCue() {
   const cue = document.getElementById('placa-cue')
-  const parada = document.getElementById('p-placa')
+  const parada = document.getElementById('p-gira')
   if (!cue || !parada) return
   const tactil = matchMedia('(pointer: coarse)'), quieto = matchMedia('(prefers-reduced-motion: reduce)')
   let tocada = false, espera = 0

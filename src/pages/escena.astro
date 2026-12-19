@@ -7,7 +7,7 @@ import { bandSocialUrls } from '../data/socials'
 import { loadCatalog } from '../lib/catalog'
 const lider = (await loadCatalog()).releases[0]
 const paradas = [
-  ['cabina', 'Música', 1], ['caja', 'Redes', 2], ['gira', 'Dónde andamos', 3], ['placa', 'Contratación', 4],
+  ['cabina', 'Música y videos', 1], ['banda', 'La banda', 2], ['caja', 'Redes', 3], ['gira', 'Fechas y contratación', 4],
 ] as const
 ---
 <!doctype html>
@@ -50,6 +50,7 @@ const paradas = [
     section a { min-height: 44px; box-sizing: border-box; }
     section a:focus-visible { outline: 3px solid var(--focus-ring); }
     .cuerpo { pointer-events: auto; display: block; box-sizing: border-box; max-width: 30rem; margin: 0 0 .5rem; padding: .5rem 1rem; background: var(--panel); list-style: none; }
+    #gira .cuerpo { max-width: min(24rem, 25vw); }
     .cuerpo p, .cuerpo ul { margin: 0; padding: 0; list-style: none; }
     div.cuerpo > * + * { margin-top: .5rem; }
     .cuerpo a:not(.boton) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
@@ -67,7 +68,7 @@ const paradas = [
       section { background: var(--bg); }
       .still { display: block; }
     }
-    @media (max-width: 600px) { nav button { padding: 0 10px; font-size: 14px; } #creditos { display: none; } }
+    @media (max-width: 600px) { nav button { padding: 0 10px; font-size: 14px; } #creditos { display: none; } #gira .cuerpo { margin: 55vh 0 0; max-width: 100%; } }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
   </style>
 </head>
@@ -75,8 +76,8 @@ const paradas = [
   <h1>Mafia Tumbada · en vivo</h1>
   <header id="acciones"><button id="sonido" type="button" aria-pressed="false">Sonido</button><a href={bandSocialUrls.whatsapp} target="_blank" rel="noopener noreferrer">Contratar</a></header>
   <picture id="respaldo" aria-hidden="true">
-    <source media="(min-width: 601px)" srcset="/prototipo/parada-1-h.webp" />
-    <img src="/prototipo/parada-1-v.webp" alt="" />
+    <source media="(min-width: 601px)" srcset="/prototipo/r3-1-h.webp" />
+    <img src="/prototipo/r3-1-v.webp" alt="" />
   </picture>
   <canvas id="lienzo" role="img" aria-label="La troca de Mafia Tumbada rodando de noche por la carretera, con la banda adentro"></canvas>
   <main>
@@ -87,8 +88,10 @@ const paradas = [
           <div class="cuerpo">
             <Boton href={lider.href} target="_blank" lleno>Escuchar {lider.title} en {lider.label}</Boton>
             <p><a href={bandSocialUrls.appleMusic} target="_blank" rel="noopener noreferrer">Escúchanos en Apple Music</a></p>
+            <p><a href={bandSocialUrls.youtube} target="_blank" rel="noopener noreferrer">Ver videos</a></p>
           </div>
         )}
+        {id === 'banda' && <div class="cuerpo"><p>La Mafia Tumbada es un grupo de corridos tumbados y regional mexicano de Xalapa, Veracruz.</p><a href="/#grupo">Conoce a la banda</a></div>}
         {id === 'caja' && (
           <ul class="cuerpo redes">
             {[['Instagram', bandSocialUrls.instagram], ['TikTok', bandSocialUrls.tiktok], ['YouTube', bandSocialUrls.youtube], ['Facebook', bandSocialUrls.facebook]].map(([nombre, href]) => (
@@ -100,15 +103,14 @@ const paradas = [
           <div class="cuerpo">
             <p id="fechas-vacio"><a href={bandSocialUrls.instagram} target="_blank" rel="noopener noreferrer">Las próximas fechas salen primero en nuestro Instagram</a></p>
             <ul id="fechas-lista" hidden></ul>
-            <Boton href={bandSocialUrls.whatsapp} target="_blank">Contratar</Boton>
+            <Boton href={bandSocialUrls.whatsapp} id="placa-whatsapp" target="_blank">Contratar</Boton>
           </div>
         )}
-        {id === 'placa' && <Boton href={bandSocialUrls.whatsapp} id="placa-whatsapp" target="_blank">Escribir por WhatsApp</Boton>}
-        {id === 'placa' && <p id="placa-cue" class="cue" hidden>Toca la placa para escribirnos</p>}
+        {id === 'gira' && <p id="placa-cue" class="cue" hidden>Toca la placa para escribirnos</p>}
         <a href={i < paradas.length - 1 ? '#' + paradas[i + 1][0] : '#fin'}>Saltar escena</a>
         <picture class="still">
-          <source media="(min-width: 601px)" srcset={'/prototipo/parada-' + still + '-h.webp'} />
-          <img src={'/prototipo/parada-' + still + '-v.webp'} alt="" loading="lazy" decoding="async" />
+          <source media="(min-width: 601px)" srcset={'/prototipo/r3-' + still + '-h.webp'} />
+          <img src={'/prototipo/r3-' + still + '-v.webp'} alt="" loading="lazy" decoding="async" />
         </picture>
       </section>
     ))}

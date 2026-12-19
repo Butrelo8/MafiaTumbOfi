@@ -10,6 +10,13 @@ const datos = JSON.parse(glb.toString('utf8', 20, 20 + jsonLength)) as {
 }
 
 describe('vivoSuelo', () => {
+  test('the streamed exterior retains the original front wheels', () => {
+    const carga = readFileSync(new URL('../../public/vivo/parada-carga.glb', import.meta.url))
+    const json = JSON.parse(carga.toString('utf8', 20, 20 + carga.readUInt32LE(12))) as typeof datos
+    for (const nombre of ['rueda2', 'rueda3']) {
+      expect(json.nodes.find((n) => n.name === nombre)?.translation).toEqual(datos.nodes.find((n) => n.name === nombre)?.translation)
+    }
+  })
   test('rear tires sit on the road at the rear wheel nodes from the truck GLB', () => {
     for (const rueda of RUEDAS_TRASERAS) {
       const fuente = datos.nodes.find((n) => n.name === rueda.nombre)
