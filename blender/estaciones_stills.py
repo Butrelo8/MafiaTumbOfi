@@ -51,6 +51,17 @@ for m in bpy.data.materials:
         if bsdf and "Alpha" in bsdf.inputs:
             bsdf.inputs["Alpha"].default_value = 0.15
 
+# Round 3 only: the imported glass uses vertex-colour links, so replace those links for a visible tint.
+if KV.get("tint"):
+    for m in bpy.data.materials:
+        if m.name.split(".")[0] == "web_vidrio" and m.use_nodes:
+            bsdf = m.node_tree.nodes.get("Principled BSDF")
+            for socket in (bsdf.inputs["Alpha"], bsdf.inputs["Base Color"]):
+                for link in list(socket.links):
+                    m.node_tree.links.remove(link)
+            bsdf.inputs["Alpha"].default_value = float(KV["tint"])
+            bsdf.inputs["Base Color"].default_value = (0.015, 0.02, 0.025, 1)
+
 sc.render.engine = "CYCLES"
 sc.cycles.samples = int(KV.get("samples", 32))
 sc.cycles.use_denoising = True

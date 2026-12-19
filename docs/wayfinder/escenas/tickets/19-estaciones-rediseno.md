@@ -83,3 +83,14 @@ Step 2 closed (owner 2026-12-17): stop 4 is B, the passenger-side three-quarter.
 centre panel; tapping it opens WhatsApp to book (today booking lives only in the page's Contratar button).
 
 Still open: the portrait strip.
+
+Step 2, round 3 (owner 2026-12-19; draft for review): “2 and 1. One shot on the inside.” The seated cast looks awkward from inside, especially backs of heads at the former stops 1 and 3. Use exactly one inside stop; all other stops are outside, with cast only as silhouettes through tinted glass. This supersedes the previous stop order, not the picks of roof 2A and rear 4B.
+
+1. **Opening / Consola:** low between the front seats, tight on console and dash, shoulders at the edges; **Cabina / Música + Pantalla / Videos** remain here. A and B are framing candidates.
+2. **Frente:** front three-quarter, band behind the dark windshield; **Costado / La banda**. A and B are framing candidates.
+3. **Techo:** reuse the previous roof 2A stills and camera; **Caja / Redes**.
+4. **Costado pasajero:** the chosen previous rear 4B camera, with rear plate; **Gira / fechas + Placa / Contratación**. Place the dates as a DOM overlay in the open space alongside the truck (below the image on narrow screens), clear of the plate and its booking hotspot.
+
+For the A candidates in this order, straight-line camera distances are 4.33 m, 6.91 m and 2.71 m. These are camera-to-camera distances, not collision-free travel paths; the long second move and the interior-to-exterior transition need a route or cut designed and reviewed. Roof and rear picks retain their original cameras, and no page or bake changes are proposed here.
+
+Visual review: the front windshield tint still leaves the driver’s eyes and hand discernible; the silhouettes-only check remains open. The round 3 stills and contact sheets are in `assets/19-stills/r3/`; see its README for methods and limitations.
