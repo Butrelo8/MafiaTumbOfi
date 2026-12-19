@@ -17,10 +17,19 @@ function panel(rects: number[][]) {
 export function roadside() {
   const group = new Group(), matrix = new Matrix4()
   const make = (rects: number[][], color: number, points: [number, number][]) => {
-    const mesh = new InstancedMesh(panel(rects), new MeshBasicMaterial({ color, side: DoubleSide }), points.length)
-    points.forEach(([x, y], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, -y)))
-    mesh.instanceMatrix.needsUpdate = true
-    group.add(mesh)
+    const geo = panel(rects), mat = new MeshBasicMaterial({ color, side: DoubleSide })
+    // Keep nearby instances together: a single 3 km-wide bound makes every post and fence draw at every camera.
+    const tramos = new Map<number, [number, number][]>()
+    for (const p of points) {
+      const k = Math.floor(p[1] / 192), tramo = tramos.get(k) ?? []
+      tramo.push(p); tramos.set(k, tramo)
+    }
+    for (const tramo of tramos.values()) {
+      const mesh = new InstancedMesh(geo, mat, tramo.length)
+      tramo.forEach(([x, y], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, -y)))
+      mesh.instanceMatrix.needsUpdate = true
+      group.add(mesh)
+    }
   }
   const posts: [number, number][] = [], fences: [number, number][] = []
   // Cover both ends of the 768 m wrap, including the full visible distance at either phase.

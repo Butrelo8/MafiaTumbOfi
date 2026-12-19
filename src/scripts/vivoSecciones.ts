@@ -11,13 +11,14 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { evaluar, fovVertical, PARADAS, requisitos, type Recurso, type V3 } from '../lib/vivoRuta'
+import { evaluar, fovVertical, PARADAS, requisitos, solicitudes, type Recurso, type V3 } from '../lib/vivoRuta'
 import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
+import { crearSondeo } from '../lib/vivoSondeo'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -204,8 +205,9 @@ export async function arrancar() {
   const reintentar = () => { for (const r of Object.keys(estado) as Recurso[]) if (estado[r] === 'fallo') estado[r] = 'no' }
   addEventListener('hashchange', reintentar)
   const alcance = () => +(estado.exterior === 'listo') + +(estado.camino === 'listo') // legacy diagnostic: cuts streamed in
-  const autos: { x: number; z: number; v: number; vQuiere: number; mismo: boolean; modelo: number; hueco: number }[] = []
+  const autos: { x: number; z: number; v: number; vQuiere: number; mismo: boolean; modelo: number; hueco: number; color: Color }[] = []
   const flotas: InstancedMesh[][] = [] // per car model, one InstancedMesh per merged material
+  const cajasFlota: Box3[] = [] // model-local bounds, including the GLB's authored offset
   const M = new Matrix4(), GIRO = new Matrix4().makeRotationY(Math.PI)
   // gantry titles (public/vivo/letreros.png, one 170 px row per stop): the label shows the current stop's row, changed only on a
   // frame where no label copy is in the view, so a title never changes while you can read it
@@ -228,7 +230,7 @@ export async function arrancar() {
   }
   addEventListener('resize', ajustar)
   ajustar()
-  const sonda: number[] = []
+  const sondear = crearSondeo()
   let barridoActivo = true, barridoGan = 1
 
   function cuadro(ahora: number) {
@@ -265,21 +267,14 @@ export async function arrancar() {
     for (const a of autos) {
       if (vivo) a.z -= a.v * dt
       if (a.mismo ? a.z < -420 : a.z > 140) reciclar(a, false)
-      M.makeTranslation(a.x, 0, a.z)
-      if (!a.mismo) M.multiply(GIRO)
-      for (const im of flotas[a.modelo]) im.setMatrixAt(a.hueco, M)
     }
-    for (const f of flotas) for (const im of f) im.instanceMatrix.needsUpdate = true
     // Native scrolling drives the rail, directly: no damping, so a jump never flies through the sections in between
     objetivo = avance()
     const quiere = Math.round(objetivo)
     if (quiere !== quiereAntes) { quiereAntes = quiere; reintentar() }
     if (!primero) {
-      // downloads follow the requested position, not the displayed one: the exterior and the cast start after the first frame,
-      // the road at the roof or beyond, or whenever the requested view needs it
-      pedir('exterior'); pedir('reparto')
-      if (objetivo >= 0.5) pedir('camino')
-      for (const r of requisitos(objetivo)) pedir(r)
+      // A direct jump starts all required resources; otherwise load one next-cut resource at a time.
+      for (const r of solicitudes(objetivo, estado)) pedir(r)
     }
     riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo'))
     const ganA = actual === 0 || actual === 2 ? 1 : 0
@@ -291,10 +286,30 @@ export async function arrancar() {
     cam.fov = fovVertical(lens, aspecto)
     cam.updateProjectionMatrix()
     cam.lookAt(mira)
+    cam.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    for (let modelo = 0; modelo < flotas.length; modelo++) {
+      let visibles = 0
+      for (const a of autos) if (a.modelo === modelo) {
+        M.makeTranslation(a.x, 0, a.z)
+        if (!a.mismo) M.multiply(GIRO)
+        if (!frustum.intersectsBox(cajaR.copy(cajasFlota[modelo]).applyMatrix4(M))) continue
+        for (const im of flotas[modelo]) {
+          im.setMatrixAt(visibles, M)
+          if (im.instanceColor) im.setColorAt(visibles, a.color)
+        }
+        visibles++
+      }
+      for (const im of flotas[modelo]) {
+        im.count = visibles
+        if (visibles) {
+          im.instanceMatrix.needsUpdate = true
+          if (im.instanceColor) im.instanceColor.needsUpdate = true
+        }
+      }
+    }
     placa.revisar()
     if (texRotulo && letreroVisto !== actual) {
-      cam.updateMatrixWorld()
-      frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
       if (!cajasRotulo.some((b) => frustum.intersectsBox(cajaR.copy(b).translate(vias.position)))) {
         letreroVisto = actual
         texRotulo.offset.y = 1 - (filaRotulo[actual] + 1) * FILA
@@ -305,9 +320,9 @@ export async function arrancar() {
     medida.renderMs.push(performance.now() - r0)
     medida.calls = renderer.info.render.calls
     medida.tris = renderer.info.render.triangles
-    // frame probe once everything is in: median over 60 frames above 20 ms -> DPR 1 and the pole lights off
-    if (medida.cargado && !medida.sondeo && sonda.push(medida.frameMs.at(-1)!) > 60) {
-      const med = [...sonda].sort((x, y) => x - y)[30]
+    // Probe each settled stop after the cast arrives, including visits in reverse.
+    const med = sondear(actual, medida.cargado, reposo, medida.frameMs.at(-1)!)
+    if (med !== null) {
       medida.sondeo = `mediana ${med.toFixed(1)} ms`
       if (med > 20 && !FIJO) {
         dpr = Math.min(dpr, 1); renderer.setPixelRatio(dpr); ajustar(); medida.dpr = dpr
@@ -337,7 +352,7 @@ export async function arrancar() {
     const [caras, luzRep] = await Promise.all([import('./vivoCaras'), SIN_LUCES ? leerHorno('/vivo/cabina-horno-reparto-p.bin') : null])
     // a phone draws the cast unlit, from its bake: without it the riders would swap in dark. Fail before the 4 MB download and keep the arms
     if (SIN_LUCES && !luzRep) throw new Error('missing cast bake cabina-horno-reparto-p.bin')
-    const reparto = await caras.cargarCaras(renderer, draco, q.get('caras') === 'webp') // debug control for the upload and stills
+    const reparto = await caras.cargarCaras(renderer, draco, TELEFONO || q.get('caras') === 'webp')
     const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
     await listo(reparto.scene)
     caras.subirCaras(renderer, grupo)
@@ -366,7 +381,7 @@ export async function arrancar() {
   }
 
   async function cargarCamino() {
-    autos.length = flotas.length = cajasRotulo.length = 0 // a retry after a failed attach starts clean
+    autos.length = flotas.length = cajasFlota.length = cajasRotulo.length = 0 // a retry after a failed attach starts clean
     const [coches, portico, arco, atlas] = await Promise.all([
       Promise.all(['basic', 'high', 'short', 'taxi'].map((m) => cargar(`/vivo/coche_${m}.glb`))),
       cargar('/vivo/portico_b.glb'), cargar('/vivo/arco_c.glb'), textura('/vivo/letreros.png'),
@@ -412,25 +427,29 @@ export async function arrancar() {
     const tinte = [0x8a1c1c, 0x1d3f7a, 0xd8d8d8, 0x202020, 0x6b6b6b, 0xc9a227]
     const plan = [...[0, 1, 2, 3].map((i) => ({ mismo: true, i })), ...[0, 1, 2, 3, 4].map((i) => ({ mismo: false, i: i + 4 }))]
     const porModelo = coches.map(() => 0)
-    for (const p of plan) autos.push({ x: 0, z: 0, v: 0, vQuiere: 0, mismo: p.mismo, modelo: p.i % coches.length, hueco: porModelo[p.i % coches.length]++ })
+    for (const p of plan) autos.push({ x: 0, z: 0, v: 0, vQuiere: 0, mismo: p.mismo, modelo: p.i % coches.length, hueco: porModelo[p.i % coches.length]++, color: new Color(p.i % 3 ? tinte[p.i % tinte.length] : 0xffffff) })
     const flota = new Group()
     coches.forEach((g, m) => {
       fusionar(g.scene, () => false)
       g.scene.updateMatrixWorld(true)
       const inv = new Matrix4().copy(g.scene.matrixWorld).invert()
       const ims: InstancedMesh[] = []
+      const caja = new Box3()
       g.scene.traverse((o) => {
         const me = o as Mesh
         if (!me.isMesh) return
         const geo = me.geometry.clone().applyMatrix4(new Matrix4().multiplyMatrices(inv, me.matrixWorld))
+        geo.computeBoundingBox()
+        caja.union(geo.boundingBox!)
         const im = new InstancedMesh(geo, me.material, porModelo[m])
         im.frustumCulled = false // the instances move; the bounds from the first frame would cull them
         const mat = me.material as MeshStandardMaterial
         const tintable = mat.vertexColors || (!mat.emissiveMap && (mat.emissive?.getHex() ?? 0) === 0) // merged body: lamps stay lit through the emissive lookup
-        if (tintable) autos.forEach((a, i) => { if (a.modelo === m) im.setColorAt(a.hueco, new Color(i % 3 ? tinte[i % tinte.length] : 0xffffff)) })
+        if (tintable) autos.forEach((a) => { if (a.modelo === m) im.setColorAt(a.hueco, a.color) })
         ims.push(im)
       })
       flotas[m] = ims
+      cajasFlota[m] = caja
       flota.add(...ims)
     })
     autos.forEach((a, i) => reciclar(a, true, i))

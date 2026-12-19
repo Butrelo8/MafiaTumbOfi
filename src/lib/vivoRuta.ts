@@ -68,6 +68,19 @@ export function requisitos(p: number): Recurso[] {
   return [...new Set(paradas.flatMap((k) => NECESITA[k]))]
 }
 
+/** Required views first, then the next cut and finally the remaining background resources. */
+export function prioridadRecursos(p: number): Recurso[] {
+  const siguiente = Math.min(3, Math.floor(p) + 1)
+  return [...new Set([...requisitos(p), ...requisitos(siguiente), 'exterior', 'camino', 'reparto'] as Recurso[])]
+}
+
+export function solicitudes(p: number, estado: Record<Recurso, 'no' | 'curso' | 'listo' | 'fallo'>): Recurso[] {
+  const urgentes = requisitos(p).filter((r) => estado[r] === 'no')
+  if (urgentes.length || Object.values(estado).includes('curso')) return urgentes
+  const siguiente = prioridadRecursos(p).find((r) => estado[r] === 'no')
+  return siguiente ? [siguiente] : []
+}
+
 /** Blender lens (mm, 36 mm horizontal sensor) -> three.js vertical fov (degrees) at aspect w/h. Portrait keeps 0.75 of the
  * horizontal half-angle, as the stills were rendered (cameras.json 'page_fov'). Stop 4's portrait pose is supplied by
  * evaluar() so desktop stills and their camera values stay unchanged. */

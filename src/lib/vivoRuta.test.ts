@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { CORTES, evaluar, fovVertical, PARADAS, requisitos, type Parada, type V3 } from './vivoRuta'
+import { CORTES, evaluar, fovVertical, PARADAS, prioridadRecursos, requisitos, solicitudes, type Parada, type V3 } from './vivoRuta'
 
 // The approved cameras are read from the ticket-19 file itself, the oracle: the route module must hold them exactly.
 const JSON_STILLS = new URL('../../docs/wayfinder/escenas/assets/19-stills/cameras.json', import.meta.url)
@@ -94,6 +94,17 @@ describe('vivoRuta: four approved stops, three cuts', () => {
     expect(requisitos(2).sort()).toEqual(['camino', 'exterior', 'reparto'])
     expect(requisitos(3).sort()).toEqual(['camino', 'exterior'])
     expect(requisitos(0.8)).toEqual(['exterior']) // held at the roof
+  })
+
+  test('requests the destination and next cut before background resources', () => {
+    expect(prioridadRecursos(0)).toEqual(['exterior', 'camino', 'reparto'])
+    expect(prioridadRecursos(3)).toEqual(['exterior', 'camino', 'reparto'])
+    expect(prioridadRecursos(2)).toEqual(['exterior', 'camino', 'reparto'])
+    expect(solicitudes(0, { exterior: 'no', camino: 'no', reparto: 'no' })).toEqual(['exterior'])
+    expect(solicitudes(0, { exterior: 'curso', camino: 'no', reparto: 'no' })).toEqual([])
+    expect(solicitudes(0, { exterior: 'listo', camino: 'no', reparto: 'no' })).toEqual(['camino'])
+    expect(solicitudes(3, { exterior: 'curso', camino: 'no', reparto: 'no' })).toEqual(['camino'])
+    expect(solicitudes(2, { exterior: 'listo', camino: 'fallo', reparto: 'no' })).toEqual(['reparto'])
   })
 
   test('lens to fov: the stills\' own horizontal fov, portrait and landscape', () => {
