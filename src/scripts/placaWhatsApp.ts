@@ -52,7 +52,9 @@ export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: 
   })
   window.addEventListener('pointercancel', () => { inicio = null })
   return { revisar() { // each frame: leaving rear B clears the hover, the cursor and a press that began there
-    if (elegible() && placa.parent) return
+    const lista = elegible() && !!placa.parent
+    if (document.documentElement.dataset.placa !== (lista ? '1' : '0')) document.documentElement.dataset.placa = lista ? '1' : '0' // placaCue.ts reads it
+    if (lista) return
     encima = false; inicio = null
     if (canvas.style.cursor) canvas.style.cursor = ''
   } }
