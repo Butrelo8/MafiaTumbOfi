@@ -60,8 +60,8 @@ const paradas = [
     #fechas-lista :global(time) { flex: none; color: var(--gold); font-weight: 600; }
     #fechas-lista :global(span) { flex: 1 1 12rem; }
     #fechas-lista :global(a) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
-    .cue { pointer-events: none; display: table; margin: .5rem 0 0; padding: .25rem 1rem; background: var(--panel); color: var(--muted); font-size: 14px; }
-    .cue[hidden] { display: none; }
+    /* phones only: on desktop the section's Tecla says "Escribir por WhatsApp" instead */
+    .cue, .solo-tel { display: none; }
     .still { display: none; }
     @media (prefers-reduced-motion: reduce) {
       #lienzo, #respaldo { display: none; }
@@ -82,7 +82,12 @@ const paradas = [
       #caja .redes { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 8px; margin-left: auto; font-size: 12px; }
       #caja .redes li + li { border-top: 0; }
       #caja > a { margin-left: auto; }
-      #gira .cuerpo { margin: 55vh 0 0; max-width: calc(100vw - 32px); }
+      .solo-pc { display: none; }
+      .solo-tel { display: inline; }
+      /* the cue takes the last 29 px of the 55vh gap under the plate and keeps its box while hidden, so the dates never jump */
+      #gira .cue { display: table; visibility: visible; pointer-events: none; box-sizing: border-box; height: 29px; margin: calc(55vh - 29px) 0 0; padding: 4px 12px; background: var(--panel); color: var(--muted); font-size: 14px; line-height: 21px; }
+      #gira .cue[hidden] { visibility: hidden; }
+      #gira .cuerpo { margin: 0; max-width: calc(100vw - 32px); }
     }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
   </style>
@@ -114,14 +119,14 @@ const paradas = [
             ))}
           </ul>
         )}
+        {id === 'gira' && <p id="placa-cue" class="cue" hidden>WhatsApp · Toca la placa</p>}
         {id === 'gira' && (
           <div class="cuerpo">
             <p id="fechas-vacio"><a href={bandSocialUrls.instagram} target="_blank" rel="noopener noreferrer">Las próximas fechas salen primero en nuestro Instagram</a></p>
             <ul id="fechas-lista" hidden></ul>
-            <Boton href={bandSocialUrls.whatsapp} id="placa-whatsapp" target="_blank">Contratar</Boton>
+            <Boton href={bandSocialUrls.whatsapp} id="placa-whatsapp" target="_blank"><span class="solo-tel">Contratar</span><span class="solo-pc">Escribir por WhatsApp</span></Boton>
           </div>
         )}
-        {id === 'gira' && <p id="placa-cue" class="cue" hidden>Toca la placa para escribirnos</p>}
         <a href={i < paradas.length - 1 ? '#' + paradas[i + 1][0] : '#fin'}>Saltar escena</a>
         <picture class="still">
           <source media="(min-width: 601px)" srcset={'/prototipo/r3-' + still + '-h.webp'} />
