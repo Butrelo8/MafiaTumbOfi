@@ -1,14 +1,17 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three'
 import catalog from '../data/catalog.json'
+import { fovVertical, PARADAS } from './vivoRuta'
 
 const lanzamiento = catalog.releases[0]
 
-/** Keeps the named glass mesh available after the cabin's static meshes are merged. */
+/** Keeps the usable named glass patch available after the cabin bake splits and merges its meshes. */
 export function preservarPantallaRelease(raiz: Object3D) {
-  const pantalla = raiz.getObjectByName('g63_pantalla') as Mesh | undefined
-  if (!pantalla?.isMesh) return false
+  const pantallas: Mesh[] = []
+  raiz.traverse((o) => { if ((o as Mesh).isMesh && o.name === 'g63_pantalla') pantallas.push(o as Mesh) })
+  const pantalla = pantallas.sort((a, b) => (b.geometry.index?.count ?? b.geometry.attributes.position.count) - (a.geometry.index?.count ?? a.geometry.attributes.position.count))[0]
+  if (!pantalla) return undefined
   pantalla.userData.solo = true
-  return true
+  return pantalla
 }
 
 function envolventeConvexa(puntos: Vector2[]) {
@@ -125,7 +128,7 @@ export function geometriaPantalla(pantalla: Mesh, camara: Camera, escena?: Scene
   return g
 }
 
-function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string) {
+function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, telefono: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 256
@@ -134,9 +137,10 @@ function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string) {
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.drawImage(imagen, 10, 10, 236, 236)
   ctx.fillStyle = '#f5f1e9'
-  ctx.font = '700 30px system-ui, sans-serif'
+  ctx.font = '700 34px system-ui, sans-serif'
   ctx.textBaseline = 'middle'
-  ctx.fillText(titulo, 266, 105, 232)
+  ctx.fillText(titulo, 266, telefono ? 128 : 105, 232)
+  if (telefono) return new CanvasTexture(canvas)
   ctx.fillStyle = '#d1c8b8'
   ctx.font = '500 19px system-ui, sans-serif'
   ctx.fillText(subtitulo, 266, 151, 232)
@@ -148,22 +152,28 @@ function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string) {
   return new CanvasTexture(canvas)
 }
 
-/** Loads the current catalog cover after first paint and pins it to the console display. */
-export async function cargarPantallaRelease(raiz: Object3D, camara: Camera, renderer: WebGLRenderer, escena: Scene) {
-  const pantalla = raiz.getObjectByName('g63_pantalla') as Mesh | undefined
-  if (!pantalla?.isMesh) return
+/** Loads the current catalog cover after first paint and pins it to the preserved console patch. */
+export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean) {
+  if (!pantalla) return undefined
   const cubierta = await new TextureLoader().loadAsync(lanzamiento.cover)
-  const textura = portada(cubierta.image as CanvasImageSource, lanzamiento.title, lanzamiento.subtitle)
+  const textura = portada(cubierta.image as CanvasImageSource, lanzamiento.title, lanzamiento.subtitle, telefono)
   cubierta.dispose()
   textura.colorSpace = SRGBColorSpace
   textura.wrapS = ClampToEdgeWrapping
   textura.wrapT = ClampToEdgeWrapping
   textura.minFilter = LinearFilter
   const material = new MeshBasicMaterial({ map: textura, side: DoubleSide, toneMapped: false, depthWrite: false })
-  const superficie = new Mesh(geometriaPantalla(pantalla, camara, escena), material)
+  const aspecto = camara.aspect || 1
+  const interior = new PerspectiveCamera(fovVertical(PARADAS[0].lens, aspecto), aspecto, camara.near, camara.far)
+  const convertir = ([x, y, z]: [number, number, number]) => new Vector3(x, z, -y)
+  interior.position.copy(convertir(PARADAS[0].pos))
+  interior.lookAt(convertir(PARADAS[0].mira))
+  interior.updateMatrixWorld(true)
+  const superficie = new Mesh(geometriaPantalla(pantalla, interior, escena), material)
   superficie.name = 'pantalla-release'
   superficie.userData.solo = true
   superficie.renderOrder = 2
-  await renderer.compileAsync(superficie, camara, escena)
+  await renderer.compileAsync(superficie, interior, escena)
   pantalla.add(superficie)
+  return superficie
 }

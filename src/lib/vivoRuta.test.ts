@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { evaluar, fovVertical, PARADAS, prioridadRecursos, requisitos, solicitudes } from './vivoRuta'
+import { desplazamientoVerticalPantalla, evaluar, fovVertical, PARADAS, prioridadRecursos, requisitos, solicitudes } from './vivoRuta'
 
 const stills = JSON.parse(readFileSync(new URL('../../docs/wayfinder/escenas/assets/19-stills/cameras.json', import.meta.url), 'utf8')).stills
 const claves = ['19-r3-inside-b-v', '19-r3-front-b-v', '19-stop2-techo-v', '19-r3-rear-b-v']
@@ -34,6 +34,16 @@ describe('round-three route', () => {
       const horizontal = 2 * Math.atan(Math.tan(verticalHalf) * aspect) * 180 / Math.PI
       expect(horizontal).toBeCloseTo(stills[key].fov_h_deg, 2)
     }
+  })
+  test('the opening card clears the phone copy and comes into frame on desktop', () => {
+    expect(desplazamientoVerticalPantalla(
+      { left: 130, top: 178, right: 268, bottom: 247 },
+      [{ left: 16, top: 146, right: 280, bottom: 220 }, { left: 16, top: 228, right: 145, bottom: 272 }],
+    )).toBe(110)
+    expect(desplazamientoVerticalPantalla(
+      { left: 554, top: -179, right: 909, bottom: -1 },
+      [],
+    )).toBe(203)
   })
   test('stream the complete exterior and cast before the front view', () => {
     expect(requisitos(0)).toEqual([])

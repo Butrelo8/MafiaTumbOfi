@@ -65,6 +65,16 @@ async function framing() {
       const state = await go(page, i)
       selected[i] = state
       assert.equal(state.actual, i, `${width}: stop ${i + 1}`)
+      if (i === 0) {
+        await page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
+        const cover = await page.evaluate(() => {
+          const card = window.__vivo.escena.getObjectByName('pantalla-release')
+          const view = window.__vivo.cam.view
+          return { triangles: card.parent.geometry.index.count / 3, offset: view?.enabled ? view.offsetY : null }
+        })
+        assert.equal(cover.triangles, 191, `${width}: cover uses the 191-triangle baked glass patch`)
+        assert.ok(cover.offset < 0, `${width}: opening camera shifts the cover below the controls`)
+      }
       if (width < 600) {
         const layout = await page.evaluate(() => {
           const nav = document.querySelector('#escenas'), buttons = [...nav.querySelectorAll('button')]
@@ -140,6 +150,8 @@ async function framing() {
         const state = await go(page, p)
         assert.equal(state.actual, Math.round(p), `${width}: cut state ${p}`)
         assert.equal(state.reposo, true, `${width}: camera leg ${p} must remain a cut`)
+        const offset = await page.evaluate(() => window.__vivo.cam.view?.enabled ?? false)
+        assert.equal(offset, p < 0.5, `${width}: opening view offset clears and returns at ${p}`)
       }
     }
     console.log(`${width}: captured stops ${stops.map((i) => i + 1).join(', ')}${process.env.R3_STOP ? '' : `; rear move${sweepDistance === undefined ? ' checked' : ` swept clear by ${sweepDistance.toFixed(3)}m`}`}`)
@@ -147,7 +159,41 @@ async function framing() {
   }
 }
 
+async function portada() {
+  // The cover may finish after the viewer scrolls away from stop 1; it must still fit the original glass.
+  let releaseCover, requestedCover
+  const coverHold = new Promise((r) => { releaseCover = r })
+  const coverRequested = new Promise((r) => { requestedCover = r })
+  const delayedCover = await pageAt(390, (pg) => pg.route('**/music/putifresa.webp', async (r) => { requestedCover(); await coverHold; await r.continue() }))
+  await ready(delayedCover.page)
+  await coverRequested
+  assert.equal(await delayedCover.page.evaluate(() => !!window.__vivo.escena.getObjectByName('pantalla-release')), false)
+  await go(delayedCover.page, 0.49)
+  releaseCover()
+  await delayedCover.page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
+  const late = await delayedCover.page.evaluate(() => {
+    const card = window.__vivo.escena.getObjectByName('pantalla-release')
+    return { triangles: card.parent.geometry.index.count / 3, offset: window.__vivo.cam.view?.enabled ?? false }
+  })
+  assert.equal(late.triangles, 191, 'delayed cover uses the usable baked patch')
+  assert.equal(late.offset, false, 'cover load after the controls scroll away clears their offset')
+  await go(delayedCover.page, 0)
+  await delayedCover.page.setViewportSize({ width: 844, height: 390 })
+  await delayedCover.page.waitForFunction(() => Math.abs(window.__vivo.cam.aspect - 844 / 390) < 0.001, null, timeouts)
+  await delayedCover.page.setViewportSize({ width: 390, height: 844 })
+  await delayedCover.page.waitForFunction(() => Math.abs(window.__vivo.cam.aspect - 390 / 844) < 0.001, null, timeouts)
+  assert.ok(await delayedCover.page.evaluate(() => window.__vivo.cam.view.offsetY < 0), 'return and rotation recalculate the opening offset')
+  await go(delayedCover.page, 0.49)
+  assert.equal(await delayedCover.page.evaluate(() => window.__vivo.cam.view?.enabled ?? false), false, 'scrolling away clears the offset')
+  await go(delayedCover.page, 0)
+  assert.ok(await delayedCover.page.evaluate(() => window.__vivo.cam.view?.offsetY < 0), 'returning to stop 1 reapplies the offset')
+  await delayedCover.context.close()
+  console.log('console cover: delayed load, return, rotation and offset clear passed')
+}
+
 async function injection() {
+  await portada()
+
   // Hold the first GLB: readable HTML and native nav must paint before the 3D scene.
   let releaseOpening, requestedOpening
   const openingHold = new Promise((r) => { releaseOpening = r })
@@ -226,7 +272,8 @@ async function injection() {
 
 try {
   await framing()
-  if (!process.env.R3_STOP) await injection()
+  if (process.env.R3_COVER) await portada()
+  else if (!process.env.R3_STOP) await injection()
 } finally {
   await browser.close()
 }
