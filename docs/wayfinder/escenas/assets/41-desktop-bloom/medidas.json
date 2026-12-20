@@ -1,0 +1,113 @@
+{
+  "1440-con": {
+    "paradas": [
+      {
+        "frame": 2099.9000000000015,
+        "render": 2.5,
+        "bloom": true,
+        "calls": 72,
+        "tris": 1090190,
+        "dpr": 1
+      },
+      {
+        "frame": 283.29999999998836,
+        "render": 2.9000000059604645,
+        "bloom": true,
+        "calls": 95,
+        "tris": 1168378,
+        "dpr": 1
+      },
+      {
+        "frame": 5466.5,
+        "render": 1.600000023841858,
+        "bloom": true,
+        "calls": 86,
+        "tris": 1166726,
+        "dpr": 1
+      },
+      {
+        "frame": 4033.2000000000116,
+        "render": 1.9000000059604645,
+        "bloom": true,
+        "calls": 99,
+        "tris": 1173864,
+        "dpr": 1
+      }
+    ],
+    "errores": []
+  },
+  "1440-sin": {
+    "paradas": [
+      {
+        "frame": 3816.5,
+        "render": 1.9000000059604645,
+        "bloom": false,
+        "calls": 72,
+        "tris": 1090190,
+        "dpr": 1
+      },
+      {
+        "frame": 5049.6999999999825,
+        "render": 2.7000000178813934,
+        "bloom": false,
+        "calls": 95,
+        "tris": 1168378,
+        "dpr": 1
+      },
+      {
+        "frame": 5699.699999999953,
+        "render": 1.899999976158142,
+        "bloom": false,
+        "calls": 86,
+        "tris": 1166726,
+        "dpr": 1
+      },
+      {
+        "frame": 11999.5,
+        "render": 1.699999988079071,
+        "bloom": false,
+        "calls": 99,
+        "tris": 1173864,
+        "dpr": 1
+      }
+    ],
+    "errores": []
+  },
+  "390-con": {
+    "paradas": [
+      {
+        "frame": 516.5,
+        "render": 2,
+        "bloom": false,
+        "calls": 83,
+        "tris": 1100872,
+        "dpr": 1
+      },
+      {
+        "frame": 1466.6000000000058,
+        "render": 2.5999999940395355,
+        "bloom": false,
+        "calls": 102,
+        "tris": 1168378,
+        "dpr": 1
+      },
+      {
+        "frame": 1816.5999999999913,
+        "render": 1.5999999940395355,
+        "bloom": false,
+        "calls": 100,
+        "tris": 1170070,
+        "dpr": 1
+      },
+      {
+        "frame": 1483.2999999999884,
+        "render": 1.2999999821186066,
+        "bloom": false,
+        "calls": 106,
+        "tris": 1171948,
+        "dpr": 1
+      }
+    ],
+    "errores": []
+  }
+}

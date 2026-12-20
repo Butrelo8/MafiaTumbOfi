@@ -22,7 +22,7 @@ async function settle(page, i) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 }
 try {
-  for (const [width, variantes] of [[1440, ['sin', 'con']], [390, ['con']]]) for (const v of variantes) {
+  for (const [width, variantes] of [[1440, ['con', 'sin']], [390, ['con']]]) for (const v of variantes) {
     const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, deviceScaleFactor: 1 })
     const page = await ctx.newPage(), errores = []
     page.on('pageerror', (e) => errores.push(e.message))
