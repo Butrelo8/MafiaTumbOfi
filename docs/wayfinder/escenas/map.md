@@ -110,6 +110,10 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Bake the light on the three outside stops](tickets/40-outside-stop-bakes.md): open, from Kimi's per-stop lightmaps.
 - [Restrained bloom on desktop lamps](tickets/41-desktop-bloom.md): open, unblocked.
 - [Finish the near roadside kit](tickets/42-roadside-kit.md): open, blocked by 26 and 37.
+- [Put the release cover back on the console screen](tickets/43-console-cover.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
+- [Show the band as silhouettes through the windshield](tickets/44-windshield-silhouettes.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
+- [Restore the roof rack bars and round the pink ring](tickets/45-rack-and-ring.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
+- [Mount the plate and put the WhatsApp cue beside it](tickets/46-plate-mount-cue.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
 - The sticker art itself (our own illustration plus each platform's unaltered glyph, plan v2 §2). It is graduated when
   ticket 12 starts.
 - The bed props' final list. Plan v2 keeps them as stand-ins the owner may swap.
