@@ -137,6 +137,7 @@ export async function arrancar() {
   rigidos.add(flecos)
   if (luzCab) console.info('[vivo] baked cabin meshes', hornearCabina(raiz, luzCab, TELEFONO, OCLUSION)) // the baked cabin light (ticket 23), before the static meshes merge
   const barrido = SIN_LUCES ? barridoCabina(raiz) : null
+  const reflejos = { uPaso: { value: 1.75 }, uFuerza: { value: 0 } }
   for (const g of rigidos) fusionar(g, (o) => rigidos.has(o))
   UNI_CABINA.uOcl.value = OCLUSION
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
@@ -256,11 +257,15 @@ export async function arrancar() {
       if (a0 < 0 || di < Math.abs(posPostes[a0].z + z)) { a1 = a0; a0 = i } else if (a1 < 0 || di < Math.abs(posPostes[a1].z + z)) a1 = i
     }
     ;[a0, a1].forEach((k, i) => { if (k >= 0 && postes[i]) postes[i].position.copy(posPostes[k]).setZ(posPostes[k].z + z) })
-    if (barrido && a0 >= 0) {
+    if (a0 >= 0) {
       const paso = barridoPoste(posPostes[a0].z + z + 1)
       barridoGan = atenuarBarrido(barridoGan, barridoActivo, dt)
-      barrido.uPaso.value = paso.x
-      barrido.uFuerza.value = paso.fuerza * barridoGan
+      if (barrido) {
+        barrido.uPaso.value = paso.x
+        barrido.uFuerza.value = paso.fuerza * barridoGan
+      }
+      reflejos.uPaso.value = paso.x
+      reflejos.uFuerza.value = paso.fuerza * barridoGan
     }
     // traffic
     for (const a of autos) {
@@ -365,13 +370,16 @@ export async function arrancar() {
 
   async function cargarExterior() {
     const exterior = await Promise.all(['carroceria', 'carga'].map((n) => cargar(`/vivo/parada-${n}.glb`)))
-    for (const g of exterior) {
+    for (const [i, g] of exterior.entries()) {
       const parte = g.scene.getObjectByName('camion')!
+      const zona: 'trasera' | 'carga' = i === 0 ? 'trasera' : 'carga'
       vidrios(parte)
+      prepararReflejoExterior(parte, zona)
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
       fusionar(parte, () => false)
       ocluirCabina(parte)
+      barrerExterior(parte, zona, reflejos)
       await listo(g.scene)
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
@@ -520,6 +528,69 @@ function charcoFaros(t: Texture) {
   const p = new Mesh(quad([[-8.5, -12, 0.02], [12.5, -12, 0.02], [12.5, 44, 0.02], [-8.5, 44, 0.02]], [[0, 0], [1, 0], [1, 1], [0, 1]]), m)
   p.renderOrder = 1
   return p
+}
+
+function reflejoObjetivo(n: string, zona: 'carga' | 'trasera') {
+  return zona === 'carga' ? /^k3_(guitarra|maleta)_/.test(n) : /^g63_(aluminio|carbono|carpaint|cromo|plastico|rin_negro)/.test(n)
+}
+
+function prepararReflejoExterior(g: Object3D, zona: 'carga' | 'trasera') {
+  g.traverse((o) => { if ((o as Mesh).isMesh && reflejoObjetivo(o.name, zona)) o.userData.solo = true })
+}
+
+/** A narrow amber streak on the roof cases and rear wheel / bumper, driven by the same passing-pole sweep as the dash. */
+function barrerExterior(g: Object3D, zona: 'carga' | 'trasera', u: { uPaso: { value: number }; uFuerza: { value: number } }) {
+  g.traverse((o) => {
+    const m = o as Mesh
+    if (!m.isMesh || !reflejoObjetivo(m.name, zona)) return
+    const parchear = (material: Material): Material => {
+      const base = material as MeshStandardMaterial
+      if (!base.isMeshStandardMaterial) return material
+      const reflejo = base.clone()
+      const anterior = reflejo.onBeforeCompile
+      reflejo.onBeforeCompile = (s, renderer) => {
+        anterior(s, renderer)
+        Object.assign(s.uniforms, u)
+        s.vertexShader = s.vertexShader.replace('varying vec3 vCab;', 'varying vec3 vCab;\nvarying vec3 vReflejo;')
+          .replace('vCab = (modelMatrix * vec4(transformed, 1.0)).xyz;', 'vCab = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvReflejo = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+        const area = zona === 'carga' ? '' : `
+  float radio = length(vReflejo.xy - vec2(1.72, 1.22));
+  float rin = (1.0 - smoothstep(0.07, 0.15, abs(radio - 0.52))) * smoothstep(1.40, 1.48, vReflejo.z) * (1.0 - smoothstep(1.78, 1.86, vReflejo.z));
+  float defensa = smoothstep(0.18, 0.27, vReflejo.y) * (1.0 - smoothstep(0.62, 0.72, vReflejo.y)) * smoothstep(1.78, 1.86, vReflejo.z) * (1.0 - smoothstep(1.98, 2.06, vReflejo.z));`
+        const superficie = zona === 'carga' ? '1.0' : 'max(rin, defensa)'
+        if (!s.vertexShader.includes('varying vec3 vReflejo;')) {
+          s.vertexShader = s.vertexShader.includes('varying vec3 vCab;')
+            ? s.vertexShader.replace('varying vec3 vCab;', 'varying vec3 vCab;\nvarying vec3 vReflejo;')
+            : s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vReflejo;')
+        }
+        if (!s.vertexShader.includes('vReflejo =')) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvReflejo = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+        if (!s.fragmentShader.includes('uniform float uPaso, uFuerza;')) {
+          s.fragmentShader = s.fragmentShader.includes('varying vec3 vCab;')
+            ? s.fragmentShader.replace('varying vec3 vCab;', 'varying vec3 vCab;\nvarying vec3 vReflejo;\nuniform float uPaso, uFuerza;')
+            : s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vReflejo;\nuniform float uPaso, uFuerza;')
+        }
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  ${area}
+  float superficie = ${superficie};
+  float franja = 1.0 - smoothstep(0.01, 0.045, abs(vReflejo.x - uPaso));
+  totalEmissiveRadiance += vec3(0.22, 0.075, 0.018) * superficie * franja * uFuerza;`)
+      }
+      reflejo.customProgramCacheKey = () => `barrido-exterior-${zona}`
+      return reflejo
+    }
+    let cambiado = false
+    const reemplazar = (material: Material) => {
+      const siguiente = parchear(material)
+      cambiado ||= siguiente !== material
+      return siguiente
+    }
+    const materiales = Array.isArray(m.material) ? m.material.map(reemplazar) : reemplazar(m.material)
+    if (cambiado) {
+      m.material = materiales
+      m.userData.solo = true
+    }
+  })
 }
 
 /** A strip of amber radiance over the baked dash, in world coordinates. No texture or extra draw call. */
