@@ -12,7 +12,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { evaluar, fovVertical, PARADAS, requisitos, solicitudes, type Recurso, type V3 } from '../lib/vivoRuta'
-import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
+import { leerHorno, hornearCabina, hornearReparto, hornearExterior, reservarExterior } from '../lib/vivoHorno'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
@@ -373,17 +373,22 @@ export async function arrancar() {
   }
 
   async function cargarExterior() {
-    const exterior = await Promise.all(['carroceria', 'carga'].map((n) => cargar(`/vivo/parada-${n}.glb`)))
+    const t = TELEFONO ? 'p' : 'd'
+    // the outside stops' baked light (ticket 40), streamed with the cuts: matte radiance, warm bounce, occlusion; null = light them live
+    const [mate, calido, oclusion, exterior] = await Promise.all([leerHorno(`/vivo/exterior-horno-${t}.bin`), leerHorno(`/vivo/exterior-calido-${t}.bin`), leerHorno(`/vivo/exterior-oclu-${t}.bin`), Promise.all(['carroceria', 'carga'].map((n) => cargar(`/vivo/parada-${n}.glb`)))])
+    const radiancia = mate || calido ? new Map([...(mate ?? []), ...(calido ?? [])]) : null
     for (const [i, g] of exterior.entries()) {
       const parte = g.scene.getObjectByName('camion')!
       const zona: 'trasera' | 'carga' = i === 0 ? 'trasera' : 'carga'
       vidrios(parte)
       prepararReflejoExterior(parte, zona)
+      reservarExterior(parte, radiancia, oclusion)
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
       fusionar(parte, () => false)
       ocluirCabina(parte)
       barrerExterior(parte, zona, reflejos)
+      hornearExterior(parte, radiancia, oclusion, TELEFONO) // last: the bake wraps the patches above
       await listo(g.scene)
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)

@@ -27,3 +27,35 @@ Cost: Kimi's estimate D +0.4–0.8 / P +0.3–0.7 MB per stop streamed, 16–24 
 - Record the bake files and byte sizes per stop; phone entry stays under 3,000,000 bytes (`scripts/medir-peso.mjs`).
 - Before/after stills of stops 2, 3 and 4 at 390 and 1440; paint and chrome still reflect.
 - visual: owner checks the outside stops read grounded and lit by the road, not flat.
+
+## Resolution (away run, 2026-12-20, Sonnet; owner visual check still open)
+
+**Method.** `GT_EXTERIOR=2,3,4 GT_LARGO=0.12 GT_SUAVE=4 blender/vivo_bake.py … cabina 128` (Cycles OPTIX, 128 spp, about 2 min) imports the shipped
+`parada-carroceria.glb` and `parada-carga.glb`, adds an asphalt plane under the tyres, a moon, the pole lamp and a low warm area light behind the truck
+(the headlights of a following car), and keeps only vertices the stop cameras see (stop 2 front, stop 3 roof, stop 4 rear and the swept leg to it).
+`scripts/vivo-horno-empaquetar.py <npz> <dir> 0.8 1 0 0.5` (with `HORNO_CALIDO=0.1`) packs three streams per tier:
+
+- matte parts (`g63_goma|plastico|rin_negro|pinza`, `carga_red*`, wheels): Combined radiance, `exterior-horno-{d,p}.bin`. Phone: unlit `MeshBasicMaterial` on the
+  baked triangles. Desktop: emissive `horno` plus live specular (`materialHorno`, now chaining the sweep patch).
+- glossy parts (`carpaint|cromo|aluminio|carbono`): they keep the lights and ticket 29's environment. `exterior-calido-*.bin` adds a warm bounce (emissive, tinted by
+  the paint) and `exterior-oclu-*.bin` scales the indirect light (hemisphere and environment) by the ambient occlusion (strength 0.8).
+- the textured `k3_*` props stay live (`subdividir` carries no uv); they occlude the roof paint under the cargo in the AO bake.
+
+Page: `hornearExterior` runs in `cargarExterior` after the sweep patches, so the bake streams with the cuts after the first frame; missing files leave the live light.
+
+**Files and sizes** (`public/vivo/`, bytes, desktop / phone): `exterior-horno` 28,523 / 25,953, `exterior-calido` 12,958 / 11,825, `exterior-oclu` 12,614 / 11,091.
+Total 54,095 desktop, 48,869 phone, against Kimi's 0.3-0.7 MB per stop. Not per stop: one set serves the three stops (the union of what they see).
+
+**Measured** (`node scripts/medir-peso.mjs http://127.0.0.1:4496/escena/`, phone profile): `entry_bytes=2331747 after_bytes=6210863 limit=3000000 pass`; the three phone
+bake files load after the first frame (26,192 + 12,064 + 11,330 B on the wire), none in the entry. `bun test` 133 pass, 0 fail; `bun run build` completes.
+
+**Stills** (`assets/40-bake/parada{2,3,4}-{1440,390}-antes-despues.jpg`, left before, right after, `PARADA=n scripts/vivo-horno-tomas.mjs`).
+
+**Known gaps / not verified**
+- Stop 4 tail lamps and stop 2 brake calipers read redder than before (the matte bake lights the red lens and the calipers); cause for the lamps not isolated. Exposure call (`0.8`) or exclude `pinza`.
+- The warm "headlight bounce" is a car behind the truck (stop 4 reading); stop 2 and 3 have no light of their own in the bake. The amber sweep (`barrerExterior`) is lost on baked matte triangles (bumper, wheel).
+- Phone paint and chrome were not made unlit (audit warning): they only gain occlusion and the warm bounce. Mid-day variant, real phone GPU, Safari: not checked.
+- Textured cargo props are not baked. Wheel nodes with several primitives share one name in the bake, only the vertex-count check keeps them apart.
+- Round 1-3 tuning of the exposure was by eye on stop 4 only; stops 2 and 3 use the same numbers.
+
+visual: owner checks the outside stops read grounded and lit by the road, not flat.
