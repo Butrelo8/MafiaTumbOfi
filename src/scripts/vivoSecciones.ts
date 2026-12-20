@@ -333,6 +333,7 @@ export async function arrancar() {
         dpr = Math.min(dpr, 1); renderer.setPixelRatio(dpr); ajustar(); medida.dpr = dpr
         postes.forEach((p) => (p.visible = false))
         barridoActivo = false
+        verge?.activar(false)
         medida.sondeo += ' -> dpr 1, sin postes'
       }
     }
@@ -345,6 +346,7 @@ export async function arrancar() {
       requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)))
       verge = roadside()
       verge.destello(reflejos.uFuerza.value)
+      verge.activar(barridoActivo)
       scene.add(verge)
       cargarPantallaRelease(raiz, cam, renderer, scene).catch((e) => console.warn('[vivo] pantalla', e))
     }
