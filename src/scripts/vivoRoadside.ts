@@ -16,8 +16,26 @@ function panel(rects: number[][]) {
 
 export function roadside() {
   const group = new Group(), matrix = new Matrix4()
-  const make = (rects: number[][], color: number, points: [number, number][]) => {
+  const flash = { uFuerza: { value: 0 } }
+  const make = (rects: number[][], color: number, points: [number, number][], reflector = false) => {
     const geo = panel(rects), mat = new MeshBasicMaterial({ color, side: DoubleSide })
+    if (reflector) {
+      mat.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, flash)
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPoste;')
+          .replace('#include <project_vertex>', `#include <project_vertex>
+  vec4 poste = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    poste = instanceMatrix * poste;
+  #endif
+  vPoste = (modelMatrix * poste).xyz;`)
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPoste;\nuniform float uFuerza;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+  float destello = smoothstep(-24.0, -12.0, vPoste.z) * (1.0 - smoothstep(1.0, 7.0, vPoste.z));
+  diffuseColor.rgb += vec3(1.15, 0.62, 0.19) * destello * uFuerza;`)
+      }
+      mat.customProgramCacheKey = () => 'poste-reflector-faro'
+    }
     // Keep nearby instances together: a single 3 km-wide bound makes every post and fence draw at every camera.
     const tramos = new Map<number, [number, number][]>()
     for (const p of points) {
@@ -39,7 +57,7 @@ export function roadside() {
     if ((i + (side > 0 ? 7 : 2)) % 13 > 1) fences.push([side > 0 ? 12 : -13, y])
   }
   make([[-.09, .09, 0, 1.05]], 0xaaa69a, posts)
-  make([[-.095, .095, .72, .88]], 0xe8c487, posts)
+  make([[-.095, .095, .72, .88]], 0xe8c487, posts, true)
   make([[-.06, .06, 0, 1.25], [-6, 6, .4, .45], [-6, 6, .95, 1]], 0x665c4b, fences)
 
   // One pre-painted, transparent strip: the shop is always beyond the fence, in front of the treeline.
@@ -54,7 +72,9 @@ export function roadside() {
       group.add(shop)
     }
   })
-  return group
+  return Object.assign(group, {
+    destello: (intensidad: number) => { flash.uFuerza.value = intensidad },
+  })
 }
 
 export const roadsidePeriod = PERIODO

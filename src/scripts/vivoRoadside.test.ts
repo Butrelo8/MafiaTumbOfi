@@ -31,5 +31,13 @@ test('roadside chunks retain every original instance and bound each one', () => 
     expect(rounded(found.get(0xe8c487)!)).toEqual(posts.sort())
     expect(rounded(found.get(0x665c4b)!)).toEqual(fences.sort())
     expect(group.children.filter((x) => x instanceof InstancedMesh).length).toBeGreaterThan(3)
+
+    const reflector = group.children.find((x) => x instanceof InstancedMesh && (x.material as MeshBasicMaterial).color.getHex() === 0xe8c487)!
+    const material = reflector.material as MeshBasicMaterial
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' }
+    material.onBeforeCompile(shader as never, {} as never)
+    group.destello(0.65)
+    expect(shader.uniforms).toHaveProperty('uFuerza.value', 0.65)
+    expect(shader.fragmentShader).toContain('smoothstep(-24.0, -12.0, vPoste.z)')
   } finally { TextureLoader.prototype.load = load }
 })

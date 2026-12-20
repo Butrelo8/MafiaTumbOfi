@@ -105,7 +105,7 @@ export async function arrancar() {
   // ---- the world: road3 as built, moved under the truck and wrapped every period as ruta.py does
   const vias = new Group()
   scene.add(vias)
-  let verge: Group | undefined
+  let verge: ReturnType<typeof roadside> | undefined
   vias.add(mundoHorneado(horno))
   scene.add(charcoFaros(horno[2]))
   // pole sweep on the truck: a real light only at the two poles nearest the cab, following the world
@@ -266,6 +266,7 @@ export async function arrancar() {
       }
       reflejos.uPaso.value = paso.x
       reflejos.uFuerza.value = paso.fuerza * barridoGan
+      verge?.destello(paso.fuerza * barridoGan)
     }
     // traffic
     for (const a of autos) {
@@ -343,6 +344,7 @@ export async function arrancar() {
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
       requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)))
       verge = roadside()
+      verge.destello(reflejos.uFuerza.value)
       scene.add(verge)
       cargarPantallaRelease(raiz, cam, renderer, scene).catch((e) => console.warn('[vivo] pantalla', e))
     }
