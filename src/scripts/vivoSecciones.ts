@@ -240,7 +240,12 @@ export async function arrancar() {
       bounds.top = Math.min(bounds.top, y); bounds.bottom = Math.max(bounds.bottom, y)
     }
     const paneles = [...document.querySelectorAll<HTMLElement>('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')]
-      .map((e) => e.getBoundingClientRect()).map(({ left, top, right, bottom }) => ({ left, top, right, bottom }))
+      // panels as they sit with stop 1 at rest (section top at the viewport top), so the offset holds while scrolling
+      .map((e) => {
+        const { left, top, right, bottom } = e.getBoundingClientRect()
+        const dy = getComputedStyle(e).position === 'fixed' ? 0 : scrollY - (document.getElementById('cabina')?.offsetTop ?? 0)
+        return { left, top: top + dy, right, bottom: bottom + dy }
+      })
     const desplazamiento = desplazamientoVerticalPantalla(bounds, paneles)
     if (desplazamiento) cam.setViewOffset(innerWidth, innerHeight, 0, -desplazamiento, innerWidth, innerHeight)
     else cam.clearViewOffset()
@@ -255,7 +260,6 @@ export async function arrancar() {
     cam.updateMatrixWorld(true)
     ajustarEncuadre()
   }
-  addEventListener('scroll', () => { if (actual === 0) ajustarEncuadre() }, { passive: true })
   addEventListener('resize', ajustar)
   ajustar()
   const sondear = crearSondeo()
