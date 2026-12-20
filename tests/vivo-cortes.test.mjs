@@ -37,3 +37,15 @@ test('la carga mantiene sus calcas y la carrocería contiene la trasera', () => 
   assert.ok(carga.materials.some((m) => m.name === 'calcas_atlas' && m.alphaMode === 'MASK'))
   assert.ok(glb('parada-carroceria').nodes.some((n) => n.name === 'g63_luz_calavera'))
 })
+
+test('la dona queda redonda, suave y en su posición original', () => {
+  const carga = glb('parada-carga')
+  const dona = carga.nodes.find((n) => n.name === 'k3_dona.004')
+  assert.deepEqual(dona.translation, [1.7200000286102295, 2.1764628887176514, 1.0551999807357788])
+  const donaPrimitiva = carga.meshes[dona.mesh].primitives[0]
+  assert.equal(carga.accessors[donaPrimitiva.indices].count / 3, 1152)
+  const bounds = carga.accessors[donaPrimitiva.attributes.POSITION]
+  for (const [axis, diameter] of [[0, 0.844], [1, 0.244], [2, 0.844]]) {
+    assert.ok(Math.abs(bounds.max[axis] - bounds.min[axis] - diameter) < 0.002)
+  }
+})

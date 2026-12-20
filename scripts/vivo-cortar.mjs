@@ -1,7 +1,8 @@
 // Cut the optimized source assets into the live rail's GLBs.
-// GT=<gltf-transform deps dir> bun scripts/vivo-cortar.mjs [public/vivo]
+// GT=<gltf-transform deps dir> bun scripts/vivo-cortar.mjs [public/vivo] [--cargo-only]
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { TorusGeometry } from 'three'
 
 const req = createRequire(join(process.env.GT ?? '.', 'node_modules', 'x.js'))
 const { NodeIO } = req('@gltf-transform/core')
@@ -70,6 +71,14 @@ if (!cargoOnly) {
 }
 
 const carga = await abrir('camion_extras')
+const dona = camion(carga).listChildren().find((n) => n.getName() === 'k3_dona.004')
+const geometriaDona = new TorusGeometry(0.30, 0.122, 12, 48).rotateX(-Math.PI / 2)
+const donaPrimitiva = dona.getMesh().listPrimitives()[0]
+donaPrimitiva
+  .setIndices(carga.createAccessor().setType('SCALAR').setArray(geometriaDona.index.array))
+  .setAttribute('POSITION', carga.createAccessor().setType('VEC3').setArray(geometriaDona.attributes.position.array))
+  .setAttribute('NORMAL', carga.createAccessor().setType('VEC3').setArray(geometriaDona.attributes.normal.array))
+  .setAttribute('TEXCOORD_0', carga.createAccessor().setType('VEC2').setArray(geometriaDona.attributes.uv.array))
 for (const n of camion(carga).listChildren()) if (/^rueda[01]/.test(n.getName())) n.dispose()
 await guardar(carga, 'parada-carga')
 if (cargoOnly) process.exit(0)
