@@ -176,7 +176,7 @@ async function portada() {
     return { triangles: card.parent.geometry.index.count / 3, offset: window.__vivo.cam.view?.enabled ?? false }
   })
   assert.equal(late.triangles, 191, 'delayed cover uses the usable baked patch')
-  assert.equal(late.offset, false, 'cover load after the controls scroll away clears their offset')
+  assert.equal(late.offset, true, 'a cover that loads while stop 1 is still active gets the same rest offset')
   await go(delayedCover.page, 0)
   await delayedCover.page.setViewportSize({ width: 844, height: 390 })
   await delayedCover.page.waitForFunction(() => Math.abs(window.__vivo.cam.aspect - 844 / 390) < 0.001, null, timeouts)
@@ -184,11 +184,11 @@ async function portada() {
   await delayedCover.page.waitForFunction(() => Math.abs(window.__vivo.cam.aspect - 390 / 844) < 0.001, null, timeouts)
   assert.ok(await delayedCover.page.evaluate(() => window.__vivo.cam.view.offsetY < 0), 'return and rotation recalculate the opening offset')
   await go(delayedCover.page, 0.49)
-  assert.equal(await delayedCover.page.evaluate(() => window.__vivo.cam.view?.enabled ?? false), false, 'scrolling away clears the offset')
+  assert.equal(await delayedCover.page.evaluate(() => window.__vivo.cam.view?.enabled ?? false), true, 'the offset holds while stop 1 is active (no camera jump on scroll)')
   await go(delayedCover.page, 0)
   assert.ok(await delayedCover.page.evaluate(() => window.__vivo.cam.view?.offsetY < 0), 'returning to stop 1 reapplies the offset')
   await delayedCover.context.close()
-  console.log('console cover: delayed load, return, rotation and offset clear passed')
+  console.log('console cover: delayed load, return, rotation and steady offset passed')
 }
 
 async function injection() {
