@@ -79,3 +79,7 @@ either size. In SwiftShader the exterior cut was in 74 s (390) / 100 s (1440) af
 
 Not verified: real-phone decode and hold time (the rail waits at Stop 2 until the traffic cut is in, 842 kB is about 0.75 s
 on this link), Stop 1 framing (owner visual check), Safari/HEVC. Ticket stays open for the owner's Stop 1 check.
+
+### Re-check on the round 3 stops (2026-12-20)
+
+`node scripts/medir-peso.mjs http://127.0.0.1:4331/escena/`: `entry_bytes=2,330,056`, `after_bytes=6,161,251`, 3,000,000-byte entry cap **pass**. Before the first-frame marker: `parada-cabina.glb` 805,245 B, `parada-brazos.glb` 941,753 B, Draco decoder/wrapper 202,897 B, `vivoSecciones` 147,416 B, `cabina-horno-p.bin` 67,166 B, and road textures. After the marker: cargo and exterior start at +3 ms; `llantera.webp` starts at +0 ms; the full cast starts at +6,232 ms, its bake at +5,952 ms; traffic models start at +9,822 ms and signs at +11,306 ms. No legacy `escena.glb`, `camion_extras.glb`, `mundo.glb` or MP4 request appeared. Stop 1 phone still: `tmp/vivo/verify-r3/390-stop1.png`.
