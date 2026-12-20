@@ -45,7 +45,7 @@ test('roadside chunks retain every original instance and bound each one', () => 
     for (const [i, shop] of shops.entries()) {
       expect(shop.position.z).toBe(-((i - 1) * 768))
       const positions = (shop as Mesh).geometry.getAttribute('position')
-      expect([positions.getX(0), positions.getZ(0)]).toEqual([32, 37])
+      expect([positions.getX(0), positions.getZ(0)]).toEqual([39, 21])
       expect([positions.getX(4), positions.getZ(4)]).toEqual([-45, -67])
     }
 

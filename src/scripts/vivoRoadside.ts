@@ -112,15 +112,16 @@ export function roadside() {
     map.colorSpace = SRGBColorSpace
     const material = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
     const positions: number[] = [], uvs: number[] = [], indices: number[] = []
-    const addShop = (x: number, z0: number, z1: number, reverse: boolean) => {
+    const addShop = (x0: number, z0: number, x1: number, z1: number, h: number, reverse: boolean) => {
       const n = positions.length / 3
-      positions.push(x, 0, z0, x, 0, z1, x, 8, z1, x, 8, z0)
+      positions.push(x0, 0, z0, x1, 0, z1, x1, h, z1, x0, h, z0)
       uvs.push(reverse ? 1 : 0, 0, reverse ? 0 : 1, 0, reverse ? 0 : 1, 1, reverse ? 1 : 0, 1)
       indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
     }
-    // Keep both shops clear of the truck silhouette: stop 2 looks left behind it, stop 4 left toward the horizon.
-    addShop(32, 37, 67, false)
-    addShop(-45, -67, -37, true)
+    // Keep both shops clear of the truck silhouette and in front of the treeline cards (x 40 and -46). Stop 2 looks back over the
+    // truck's left; stop 4 looks left toward the horizon.
+    addShop(39, 21, 39, 49, 7, false)
+    addShop(-45, -67, -45, -37, 8, true)
     const geo = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
       .setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2)).setIndex(indices)
     for (let k = -1; k <= 2; k++) {
