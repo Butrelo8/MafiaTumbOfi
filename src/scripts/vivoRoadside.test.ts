@@ -39,5 +39,10 @@ test('roadside chunks retain every original instance and bound each one', () => 
     group.destello(0.65)
     expect(shader.uniforms).toHaveProperty('uFuerza.value', 0.65)
     expect(shader.fragmentShader).toContain('smoothstep(-24.0, -12.0, vPoste.z)')
+    expect(group.getObjectByName('hitos')?.children).toHaveLength(2)
+    group.activar(false)
+    expect(group.getObjectByName('hitos')?.visible).toBe(false)
+    group.activar(true)
+    expect(group.getObjectByName('hitos')?.visible).toBe(true)
   } finally { TextureLoader.prototype.load = load }
 })
