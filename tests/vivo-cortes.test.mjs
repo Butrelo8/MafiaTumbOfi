@@ -8,7 +8,8 @@ function glb(name) {
   const doc = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)))
   assert.ok(doc.extensionsRequired.includes('KHR_draco_mesh_compression'))
   assert.ok(doc.nodes.some((n) => n.name === 'camion'))
-  assert.ok(doc.nodes.every((n) => !/^(pantalla_camion|p3_|rack_|rueda[01])/.test(n.name)))
+  assert.ok(doc.nodes.every((n) => !/^(pantalla_camion|p3_|rueda[01])/.test(n.name)))
+  assert.equal(doc.nodes.filter((n) => /^rack_/.test(n.name)).length, name === 'parada-carga' ? 15 : 0)
   if (name !== 'parada-carga') assert.ok(doc.nodes.every((n) => !/^rueda[23]/.test(n.name)))
   return doc
 }

@@ -13,6 +13,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule(),
 })
 const dir = process.argv[2] ?? 'public/vivo'
+const cargoOnly = process.argv.includes('--cargo-only')
 const abrir = (n) => io.read(join(dir, n + '.glb'))
 const camion = (doc) => doc.getRoot().listNodes().find((n) => n.getName() === 'camion')
 
@@ -50,25 +51,28 @@ function cabina(p, minY, ...vertices) {
     points.some((v) => v[axis] >= min) && points.some((v) => v[axis] <= max))
 }
 
-for (const interior of [true, false]) {
-  const doc = await abrir('escena')
-  const carro = camion(doc)
-  for (const scene of doc.getRoot().listScenes()) {
-    for (const root of scene.listChildren()) if (root !== carro) root.traverse((n) => n.dispose())
-  }
-  for (const n of carro.listChildren()) {
-    const name = n.getName()
-    if (/^g63_/.test(name)) cortar(doc, n, (p, a, b, c) => cabina(p, /^(g63_carpaint|g63_pinza)$/.test(name) ? 0.95 : 0.0, a, b, c) === interior)
-    else if (interior ? name !== 'vest_flecos' && !/^k5_bebida/.test(name) : !/^vest_(banderin|emblema|fresa)$/.test(name)) {
-      n.traverse((h) => h.dispose())
+if (!cargoOnly) {
+  for (const interior of [true, false]) {
+    const doc = await abrir('escena')
+    const carro = camion(doc)
+    for (const scene of doc.getRoot().listScenes()) {
+      for (const root of scene.listChildren()) if (root !== carro) root.traverse((n) => n.dispose())
     }
+    for (const n of carro.listChildren()) {
+      const name = n.getName()
+      if (/^g63_/.test(name)) cortar(doc, n, (p, a, b, c) => cabina(p, /^(g63_carpaint|g63_pinza)$/.test(name) ? 0.95 : 0.0, a, b, c) === interior)
+      else if (interior ? name !== 'vest_flecos' && !/^k5_bebida/.test(name) : !/^vest_(banderin|emblema|fresa)$/.test(name)) {
+        n.traverse((h) => h.dispose())
+      }
+    }
+    await guardar(doc, interior ? 'parada-cabina' : 'parada-carroceria')
   }
-  await guardar(doc, interior ? 'parada-cabina' : 'parada-carroceria')
 }
 
 const carga = await abrir('camion_extras')
-for (const n of camion(carga).listChildren()) if (/^(rack_|rueda[01])/.test(n.getName())) n.dispose()
+for (const n of camion(carga).listChildren()) if (/^rueda[01]/.test(n.getName())) n.dispose()
 await guardar(carga, 'parada-carga')
+if (cargoOnly) process.exit(0)
 
 // The opening cast: the animated arms at full detail (their per-vertex bake in cabina-horno-p.bin is keyed to these exact meshes), plus every
 // rider's simplified body under `<rig>_cuerpo` (ticket 31), so the first frame already shows heads, caps, shoulders, torsos and the rear riders.
