@@ -14,10 +14,38 @@ function panel(rects: number[][]) {
   return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex(indices)
 }
 
+function polygons(shapes: number[][][]) {
+  const positions: number[] = [], indices: number[] = []
+  for (const points of shapes) {
+    const n = positions.length / 3
+    for (const [x, y] of points) positions.push(x, y, 0)
+    for (let i = 1; i < points.length - 1; i++) indices.push(n, n + i, n + i + 1)
+  }
+  return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex(indices)
+}
+
 export function roadside() {
   const group = new Group(), matrix = new Matrix4()
-  const make = (rects: number[][], color: number, points: [number, number][]) => {
+  const flash = { uFuerza: { value: 0 } }
+  const make = (rects: number[][], color: number, points: [number, number][], reflector = false) => {
     const geo = panel(rects), mat = new MeshBasicMaterial({ color, side: DoubleSide })
+    if (reflector) {
+      mat.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, flash)
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPoste;')
+          .replace('#include <project_vertex>', `#include <project_vertex>
+  vec4 poste = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    poste = instanceMatrix * poste;
+  #endif
+  vPoste = (modelMatrix * poste).xyz;`)
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPoste;\nuniform float uFuerza;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+  float destello = smoothstep(-24.0, -12.0, vPoste.z) * (1.0 - smoothstep(1.0, 7.0, vPoste.z));
+  diffuseColor.rgb += vec3(1.15, 0.62, 0.19) * destello * uFuerza;`)
+      }
+      mat.customProgramCacheKey = () => 'poste-reflector-faro'
+    }
     // Keep nearby instances together: a single 3 km-wide bound makes every post and fence draw at every camera.
     const tramos = new Map<number, [number, number][]>()
     for (const p of points) {
@@ -39,8 +67,34 @@ export function roadside() {
     if ((i + (side > 0 ? 7 : 2)) % 13 > 1) fences.push([side > 0 ? 12 : -13, y])
   }
   make([[-.09, .09, 0, 1.05]], 0xaaa69a, posts)
-  make([[-.095, .095, .72, .88]], 0xe8c487, posts)
+  make([[-.095, .095, .72, .88]], 0xe8c487, posts, true)
   make([[-.06, .06, 0, 1.25], [-6, 6, .4, .45], [-6, 6, .95, 1]], 0x665c4b, fences)
+
+  // Sparse chapel silhouettes sit beyond opposite verges, framed by the front and rear portrait cuts.
+  const landmarks = new Group()
+  landmarks.name = 'hitos'
+  const chapel = polygons([
+    [[-4, 0], [-4, 4], [4, 4], [4, 0]], [[-4, 4], [0, 6.3], [4, 4]],
+    [[1.2, 4], [3.2, 4], [3.2, 8], [1.2, 8]], [[1, 8], [2.2, 9.5], [3.4, 8]],
+    [[2.1, 9.5], [2.3, 9.5], [2.3, 10.4], [2.1, 10.4]], [[1.8, 9.9], [2.6, 9.9], [2.6, 10.1], [1.8, 10.1]],
+  ])
+  const windows = polygons([
+    [[-2.7, 1.4], [-1.8, 1.4], [-1.8, 2.7], [-2.7, 2.7]],
+    [[-.5, 1.4], [.5, 1.4], [.5, 2.7], [-.5, 2.7]],
+    [[1.7, 5.2], [2.7, 5.2], [2.7, 6.6], [1.7, 6.6]],
+  ])
+  const stone = new MeshBasicMaterial({ color: 0x51483d, side: DoubleSide })
+  const glow = new MeshBasicMaterial({ color: 0xeaa75e, side: DoubleSide, toneMapped: false })
+  for (const [x, z] of [[20, 50], [-20, -50]]) {
+    const stop = new Group()
+    stop.position.set(x, 0, z)
+    stop.add(new Mesh(chapel, stone))
+    const lit = new Mesh(windows, glow)
+    lit.position.z = .02
+    stop.add(lit)
+    landmarks.add(stop)
+  }
+  group.add(landmarks)
 
   // One pre-painted, transparent strip: the shop is always beyond the fence, in front of the treeline.
   new TextureLoader().load('/vivo/llantera.webp', (map) => {
@@ -54,7 +108,10 @@ export function roadside() {
       group.add(shop)
     }
   })
-  return group
+  return Object.assign(group, {
+    destello: (intensidad: number) => { flash.uFuerza.value = intensidad },
+    activar: (activo: boolean) => { landmarks.visible = activo },
+  })
 }
 
 export const roadsidePeriod = PERIODO
