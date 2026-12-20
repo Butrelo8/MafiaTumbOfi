@@ -30,6 +30,7 @@ export function aislarParabrisas(camion: Object3D, raiz: Object3D) {
   const piezas: { doble: Mesh; simple: Mesh }[] = []
   const vidrios: Mesh[] = []
   raiz.traverse((o) => { if ((o as Mesh).isMesh && ((o as Mesh).material as Material).name === 'web_vidrio' && (o as Mesh).geometry.index) vidrios.push(o as Mesh) })
+  raiz.traverse((o) => { if (/bebida/.test(o.name)) o.traverse((m) => (m.userData.solo = true)) }) // ticket 44: the drink stays its own meshes, to swap at stop 2
   for (const m of vidrios) {
     const pos = m.geometry.attributes.position, idx = m.geometry.index!.array
     const rel = m.matrixWorld.clone().premultiply(aCamion)
@@ -94,18 +95,22 @@ export function crearSiluetas(camion: Object3D, grupo: Object3D) {
       piezas.push({ m, original: m.material, silueta: m.material.transparent ? null : z < -0.3 ? delante : atras }) // a transparent mesh is a cap decal
     }
   })
-  grupo.traverse((o) => { if (/bebida/.test(o.name) && (o as Mesh).isMesh) piezas.push({ m: o as Mesh, original: (o as Mesh).material as Material, silueta: atras }) })
+  const botella = new Set<Mesh>() // the drink is a node `k5_bebida_mano` of plain meshes in the cab, kept out of the static merge by aislarParabrisas
+  camion.traverse((o) => { if (/bebida/.test(o.name)) o.traverse((m) => { if ((m as Mesh).isMesh) botella.add(m as Mesh) }) })
+  for (const m of botella) piezas.push({ m, original: m.material as Material, silueta: atras })
   const poner = (activa: boolean) => {
     for (const p of piezas) {
       p.m.material = activa && p.silueta ? p.silueta : p.original
       p.m.visible = !(activa && !p.silueta)
     }
   }
-  /** Compiles the silhouette programs before the cast is attached: every piece swaps while still detached. */
+  /** Compiles the silhouette programs before the cast is attached: the riders swap while detached, the drink (already on screen) by a detached twin. */
   const calentar = async (listo: (o: Object3D) => Promise<unknown>) => {
-    for (const p of piezas) if (p.silueta) p.m.material = p.silueta
-    await Promise.all(piezas.filter((p) => p.silueta).map((p) => listo(p.m)))
-    for (const p of piezas) p.m.material = p.original
+    const jinetes = piezas.filter((p) => !botella.has(p.m) && p.silueta)
+    for (const p of jinetes) p.m.material = p.silueta!
+    const [una] = botella
+    await Promise.all([...jinetes.map((p) => listo(p.m)), ...(una ? [listo(new Mesh(una.geometry, atras))] : [])])
+    for (const p of jinetes) p.m.material = p.original
   }
   return { poner, calentar }
 }
