@@ -79,9 +79,9 @@ const paradas = [
       #cabina .cuerpo :global(.boton) { grid-column: 1 / -1; }
       #cabina .cuerpo a:not(.boton) { font-size: 11px; white-space: nowrap; }
       #banda .cuerpo { max-width: min(20rem, calc(100vw - 32px)); font-size: 14px; line-height: 1.35; }
-      #caja .redes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+      #caja .redes { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 8px; margin-left: auto; font-size: 12px; }
       #caja .redes li + li { border-top: 0; }
-      #caja .redes li:nth-child(n + 3) { border-top: 1px solid oklch(100% 0 0 / 0.14); }
+      #caja > a { margin-left: auto; }
       #gira .cuerpo { margin: 55vh 0 0; max-width: calc(100vw - 32px); }
     }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }

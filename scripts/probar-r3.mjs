@@ -76,12 +76,22 @@ async function framing() {
               height: b.clientHeight, scrollHeight: b.scrollHeight, scrollWidth: b.scrollWidth })),
             navLeft: navBox.left, navRight: navBox.right,
             compact: ['cabina', 'banda', 'caja'].map((id) => document.querySelector(`#${id} .cuerpo`).getBoundingClientRect().height),
+            redes: document.querySelector('#caja .redes').getBoundingClientRect().toJSON(),
+            redesSkip: document.querySelector('#caja > a').getBoundingClientRect().toJSON(),
           }
         })
         assert.ok(layout.navScrollWidth <= layout.navWidth, `${width}: tab bar clips horizontally`)
         assert.ok(layout.pageWidth <= width, `${width}: page has horizontal overflow`)
         assert.ok(layout.buttons.every((b) => b.left >= layout.navLeft && b.right <= layout.navRight && b.scrollHeight <= b.height + 1 && b.scrollWidth <= b.right - b.left + 1), `${width}: tab label is clipped`)
         assert.ok(layout.compact.every((h) => h <= 132), `${width}: stop copy panel is too tall: ${layout.compact}`)
+        assert.ok(layout.redes.left >= width * 0.55 && layout.redes.right <= width - 12 && layout.redes.height <= 108,
+          `${width}: social panel must sit to the right of the sign: ${JSON.stringify(layout.redes)}`)
+        assert.ok(layout.redesSkip.left >= width * 0.55 && layout.redesSkip.right <= width - 12,
+          `${width}: skip link must sit to the right of the sign: ${JSON.stringify(layout.redesSkip)}`)
+      }
+      if (i === 2) {
+        await page.waitForFunction(() => window.__vivo.estado().listo.camino === 'listo', null, timeouts)
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       }
       await page.screenshot({ path: `${out}/${width}-stop${i + 1}.png`, timeout: 240000 })
     }
@@ -178,7 +188,7 @@ async function injection() {
     let requests = 0, fail = true
     const { context, page } = await pageAt(390, (pg) => pg.route(pattern, (r) => { requests++; fail ? r.abort() : r.continue() }))
     if (name === 'road') await go(page, 2)
-    await scrollTo(page, destination)
+    else await scrollTo(page, destination)
     await page.waitForFunction((key) => window.__vivo.estado().listo[key] === 'fallo', key, timeouts)
     const initial = requests
     await page.waitForTimeout(1200)
