@@ -89,3 +89,11 @@ the live page left dark; the phone roof is darker than live in its upper half an
 exposure calls (`vivo-horno-empaquetar.py` arguments), no re-bake needed.
 
 visual: owner checks the dial spill, sleeve edge and console shadows.
+
+### Re-check on the round 3 stops (2026-12-20)
+
+Captured stop 1 at 1440 and 390 with `scripts/vivo-horno-tomas.mjs`: `assets/23-bake/r3-parada1-1440.png` and
+`assets/23-bake/r3-parada1-390.png`. Both rendered (72 desktop draw calls, 83 phone draw calls). The phone cabin uses the
+baked, unlit path; the `bun test` run passed the explicit `phone: the baked triangles become an unlit mesh` check. The phone
+screen/dial remains bright, consistent with the exposure gap above. Each viewport logged two 404 resource errors; this capture
+did not identify their URLs. The separate owner visual approval remains open.

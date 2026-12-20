@@ -116,3 +116,9 @@ texture, not text. At 1440 the whole face reads, down to TRANSPORTE PRIVADO AUTO
 (Escribir por WhatsApp Tecla top left, Contratar fixed in the header), and at 390 they sit in the same screen as the plate.
 Proposed, not built: when the camera settles at stop 4, a one-line caption under the Tecla, "Toca la placa para escribirnos",
 removed on the first tap or when the camera leaves; the twin stays the Tecla.
+
+### Re-check on the round 3 stops (2026-12-20)
+
+Used the ticket's `placa.mjs` check with the current anchors (`banda` for stop 2 and `gira` for stop 4); the original `caja` / `placa` anchors targeted the prior rail and timed out before reaching the plate. At stop 4 B, `MT-420-VER` reads in both the 390 and 1440 stills. Tap with sound off at both sizes opened `/wa/5212283538827?...`, posted one `{"t":"click","id":"wa_click","p":"/escena/"}` to `/e`, and created 0 AudioContexts. Sound on created 1 AudioContext and posted one `wa_click`. Desktop hover logged 10.8 → 3.6 → 10.8 → 3.6 at 120 ms intervals (two pulses). Screenshots: `tmp/vivo/verify-r3/15-stop4-390.png`, `15-stop4-1440.png`.
+
+The 390 off-plate control coordinate overlapped the visible DOM Contratar button, so its `/wa` popup is not evidence of a plate hit; the desktop off-plate point produced no popup. The required plate tap and sound-off checks pass.

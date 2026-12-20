@@ -61,3 +61,14 @@ Console               no shader or program errors; one 404 on every run (also in
 Shots: `E:\Cursor Projects\MTO-speedrundrone\docs\wayfinder\escenas\assets\merge-check\` (`390-25-izq|centro|der|entre.png`, `390-25-dash-tira.png` crops the dash of all four, `390-25-lento-despues.png`, `1440-25-t000...t132.png` every 12 steps, `1440-25-lento-despues.png`). In the strip the amber stays inside the dashboard box and does not reach the riders.
 
 Not verified: how the two retuned desktop lights read (frames exist; no brightness numbers), real-device frame time, and the owner check that it reads as passing streetlights. Ready for the owner's look; not closed.
+
+### Re-check on the round 3 stops (2026-12-20)
+
+At stop 1 / 390, captured left, centre, right and between-pass frames in `assets/merge-check/recheck-r3-25/`, plus the
+four-frame dash strip and raw measurements. The strip remains a procedural shader (0 image bytes); phone entry measured
+2,330,056 bytes under the 3,000,000-byte cap. The shader was active at the three sweep positions (`uPaso` 1.034 / 1.706 / 2.378;
+`uFuerza` 0.709 / 1.000 / 0.776) and zero between passes. The dash crop's mean RGB lift against the between-pass frame was
+left +3.21, centre +1.07 and right +1.43; the change is localized and subtle in the screenshots. The configured interval is
+64 m / 19.2 m/s = 3.33 s; handoff positions were 63.36 m apart. The step harness reported 7.55 s, but 225 of 339 requested
+steps had no movement, so its time estimate is **not verified**. SwiftShader's 83.4 ms probe tripped at the right capture and
+started the expected fade; two 404 resource errors and a `KHR_parallel_shader_compile` warning were logged.
