@@ -54,3 +54,14 @@ test forces the verge phase; it shows the 768 m wrap repeats exactly, not how it
 Reading the frames: the shop reads as a flat painted strip in the fog on the right, in front of the treeline, with the
 fence in front of it; the posts are thin, pale and unlit (MeshBasicMaterial), one near post at the right edge looks bright
 against the night. Whether that is "quick, distant, right" is the owner's call. Ticket stays open.
+
+### Re-check on the round 3 stops (2026-12-20)
+
+Captured stops 2 and 4 at 390 and 1440 with `scripts/probar-r3.mjs`; all four route captures passed. Reflector posts are
+visible in each still. The tire shop is not recognizable in the 390 stop 2/4 or 1440 stop 4 frames; the 1440 stop 2 frame
+has only an ambiguous pale structure at the far right. This fails the shop visibility check at these stops. The fixed stills
+do not measure how quickly the posts pass.
+
+`llantera.webp` transferred at 17,525 encoded bytes after the first frame in both phone and desktop runs. Total entry was
+2,330,056 bytes on phone and 2,386,000 on desktop, both under the 3,000,000-byte cap. The static preview also returns 404
+for `/e` and `/data/fechas.json`; neither is a roadside asset.
