@@ -124,8 +124,10 @@ function subgeometria(g: BufferGeometry, tris: number[]) {
  * `oclusion` scales the colour the highlights tint with (a metal's reflectance), the page's cab occlusion that three's lights lack. */
 export function materialHorno(m: MeshStandardMaterial, oclusion: number) {
   const c = m.clone()
+  const anterior = m.onBeforeCompile // clone() drops it: the exterior's sweep (barrerExterior) patches the material first
   c.userData.horno = true
-  c.onBeforeCompile = (s) => {
+  c.onBeforeCompile = (s, r) => {
+    anterior.call(m, s, r)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 horno;\nvarying vec3 vHorno;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHorno = horno;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHorno;')
@@ -133,7 +135,7 @@ export function materialHorno(m: MeshStandardMaterial, oclusion: number) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vHorno;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse = vec3(0.0);\nreflectedLight.indirectDiffuse = vec3(0.0);')
   }
-  c.customProgramCacheKey = () => 'horno'
+  c.customProgramCacheKey = () => 'horno' + m.customProgramCacheKey()
   return c
 }
 
@@ -251,4 +253,109 @@ export function hornearReparto(g: Object3D, horno: Horno, tag: string) {
     sin.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb += ${BRILLO_MIN};`) }
     m.material = sin
   })
+}
+
+
+/** The refined geometry of `m` when its vertex count and refinement match the bake `h` (`subdividir`, same rules as the bake), else null. */
+function geometriaFina(m: Mesh, h: Malla) {
+  const src = m.geometry, nv = src.attributes.position.count
+  if (!src.index || nv !== h.v) return null
+  const col0 = src.attributes.color
+  const f = (a: typeof src.attributes.position | undefined) => { const o = new Float32Array(nv * 3); if (a) for (let i = 0; i < nv; i++) for (let c = 0; c < 3; c++) o[i * 3 + c] = a.getComponent(i, c); return o }
+  const fino = subdividir({ pos: f(src.attributes.position), nor: f(src.attributes.normal), col: f(col0), tri: src.index.array }, h.l)
+  if (fino.pos.length / 3 !== h.w) return null
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(fino.pos, 3))
+  g.setAttribute('normal', new BufferAttribute(fino.nor, 3))
+  if (col0) g.setAttribute('color', new BufferAttribute(fino.col, 3))
+  if (src.attributes.uv) { if (fino.pos.length / 3 !== nv) return null; g.setAttribute('uv', src.attributes.uv) } // `subdividir` does not carry uv: a textured part stays live
+  g.setIndex(new BufferAttribute(Uint32Array.from(fino.tri), 1))
+  return g
+}
+
+/** Names of the exterior meshes the bake covers, so the page keeps them out of its static merge (the merge drops the bake's attributes). */
+export function reservarExterior(g: Object3D, radiancia: Horno | null, oclusion: Horno | null) {
+  g.traverse((o) => {
+    if (!(o as Mesh).isMesh) return
+    if (radiancia?.has('ext/' + o.name) || radiancia?.has('warm/' + o.name) || oclusion?.has('oclu/' + o.name)) o.userData.solo = true
+  })
+}
+
+/** Exterior cut (ticket 40), after the page has put its own patches on the materials. Matte parts (`ext/`): the baked triangles move to a new mesh,
+ * phone unlit with the bake as vertex colours, desktop the bake as emissive radiance with the lit material's highlights. Glossy parts (`warm/`,
+ * `oclu/`): they keep the page's lights and environment; the bake adds a warm bounce (tinted by the paint, as emissive) and scales the indirect light
+ * (hemisphere, environment) by the occlusion, so paint and chrome still reflect but sit on the road. Returns how many meshes changed. */
+export function hornearExterior(g: Object3D, radiancia: Horno | null, oclusion: Horno | null, telefono: boolean, oclusionMate = 0.6, fuerzaOclusion = 0.8) {
+  const propios = new Map<Material, Material>()
+  const brillantes = new Map<Material, Material>()
+  const mallas: Mesh[] = []
+  g.traverse((o) => { if ((o as Mesh).isMesh) mallas.push(o as Mesh) })
+  let hechas = 0
+  for (const m of mallas) {
+    const mat = m.material as MeshStandardMaterial
+    if (Array.isArray(mat) || !m.geometry.index) continue
+    const mate = radiancia?.get('ext/' + m.name)
+    const calido = radiancia?.get('warm/' + m.name), oclu = oclusion?.get('oclu/' + m.name)
+    if (mate) {
+      const fina = geometriaFina(m, mate)
+      if (!fina) continue
+      const rank = new Int32Array(mate.w).fill(-1)
+      mate.idx.forEach((v, k) => { rank[v] = k })
+      const ind = fina.index!.array, dentro: number[] = [], fuera: number[] = []
+      for (let t = 0; t < ind.length / 3; t++) (rank[ind[t * 3]] >= 0 && rank[ind[t * 3 + 1]] >= 0 && rank[ind[t * 3 + 2]] >= 0 ? dentro : fuera).push(t)
+      if (!dentro.length) continue
+      const { geo, viejo } = subgeometria(fina, dentro)
+      const col = new Float32Array(viejo.length * 3)
+      viejo.forEach((v, i) => col.set(mate.rgb.subarray(rank[v] * 3, rank[v] * 3 + 3), i * 3))
+      let material: Material
+      if (telefono) {
+        geo.deleteAttribute('color'); geo.setAttribute('color', new BufferAttribute(col, 3))
+        if (!propios.has(mat)) propios.set(mat, Object.assign(new MeshBasicMaterial({ vertexColors: true, side: mat.side }), { name: mat.name }))
+        material = propios.get(mat)!
+      } else {
+        geo.setAttribute('horno', new BufferAttribute(col, 3))
+        if (!propios.has(mat)) propios.set(mat, materialHorno(mat, oclusionMate))
+        material = propios.get(mat)!
+      }
+      const nueva = new Mesh(geo, material)
+      nueva.name = 'horno_' + m.name // not `g63_*`: the sweep (barrerExterior) already ran and must not take this mesh again
+      nueva.userData = { ...m.userData, solo: true }
+      nueva.position.copy(m.position); nueva.quaternion.copy(m.quaternion); nueva.scale.copy(m.scale)
+      m.parent!.add(nueva)
+      if (fuera.length) m.geometry = subgeometria(fina, fuera).geo
+      else m.removeFromParent()
+      hechas++
+    } else if (calido || oclu) {
+      const fina = geometriaFina(m, (calido ?? oclu)!)
+      if (!fina) continue
+      const n = fina.attributes.position.count
+      const horno = new Float32Array(n * 3), oc = new Float32Array(n).fill(1)
+      calido?.idx.forEach((v, k) => horno.set(calido.rgb.subarray(k * 3, k * 3 + 3), v * 3))
+      oclu?.idx.forEach((v, k) => { oc[v] = oclu.rgb[k * 3] })
+      fina.setAttribute('horno', new BufferAttribute(horno, 3))
+      fina.setAttribute('oclu', new BufferAttribute(oc, 1))
+      m.geometry = fina
+      if (!brillantes.has(mat)) brillantes.set(mat, materialBrillante(mat, fuerzaOclusion))
+      m.material = brillantes.get(mat)!
+      hechas++
+    }
+  }
+  return hechas
+}
+
+/** A glossy material that keeps its lights and environment: `horno` adds a warm bounce (times the paint's colour) and `oclu` scales the indirect light. */
+function materialBrillante(m: MeshStandardMaterial, fuerza: number) {
+  const c = m.clone()
+  const anterior = m.onBeforeCompile
+  c.userData.horno = true
+  c.onBeforeCompile = (s, r) => {
+    anterior.call(m, s, r)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 horno;\nattribute float oclu;\nvarying vec3 vHorno;\nvarying float vOclu;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHorno = horno;\nvOclu = oclu;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHorno;\nvarying float vOclu;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vHorno * (0.5 * diffuseColor.rgb + 0.04);')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nfloat oc = mix(1.0, vOclu, ${fuerza.toFixed(3)});\nreflectedLight.indirectDiffuse *= oc;\nreflectedLight.indirectSpecular *= oc;`)
+  }
+  c.customProgramCacheKey = () => 'brillante' + m.customProgramCacheKey()
+  return c
 }

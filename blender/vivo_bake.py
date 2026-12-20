@@ -13,6 +13,11 @@ Writes <out_dir>/cabina-horno.npz (+ .json): per mesh the vertex indices the rai
 (no glossy, the moving hands left out of that pass) and the cast arms' light-only factor (Diffuse direct + indirect, multiplied by the texture
 in the page). scripts/vivo-horno-empaquetar.py turns it into the page's cabina-horno-{d,p}.bin.
 
+Mode `cabina` with GT_EXTERIOR=<stops, e.g. 4 or 2,3,4> and GT_LARGO=0.25 (ticket 40, 2026-12-20) bakes the exterior cuts' light for the outside stops
+(2 front, 3 roof, 4 rear) into <out_dir>/exterior-horno.npz: matte parts (tyres, plastic, wheels, calipers, cargo) get a Combined radiance (`ext/<mesh>`);
+glossy parts (paint, chrome, aluminium, carbon) keep the page's environment and get only a warm-bounce radiance (`warm/<mesh>`, light only, Diffuse
+direct + indirect from the headlights behind the truck) and an ambient-occlusion factor (`oclu/<mesh>`). scripts/vivo-horno-empaquetar.py packs it.
+
 Outputs (PNG, 8-bit):
 - suelo.png: one 192 m road period, top-down orthographic, x -17.6..11.6 (road, paint, shoulders, gravel, verge), y -16..192.
   Rendered with the scene's own AgX look, so the page shows it unlit and not tone-mapped. The last 16 m are cross-faded with
@@ -37,7 +42,7 @@ SPP = int(argv[2]) if len(argv) > 2 else 64
 os.makedirs(OUT, exist_ok=True)
 
 
-LARGO_HORNO = 0.10  # m: edges longer than this split before the cabin bake (the page reads it from the payload header)
+LARGO_HORNO = float(os.environ.get("GT_LARGO", "0.10"))  # m: edges longer than this split before the cabin bake (the page reads it from the payload header)
 
 
 def subdividir(pos, nor, col, tri, largo):
@@ -280,6 +285,9 @@ def cabina():
         o.data.color_attributes["Horno"].data.foreach_get("color", b)
         return b.reshape(-1, 4)[:, :3]
 
+    if os.environ.get("GT_EXTERIOR"):
+        return exterior(locals())
+
     salida, resumen = {}, {}
     # ---- static cabin: Combined without gloss, the cast absent (its hands move; the page lights them in the second pass)
     blancos = [o for o in cab if o.type == "MESH" and re.match(r"cab:g63_(aluminio|carbono|carpaint|goma|pantalla|piel_blanca|piel_cafe|plastico)", o.name)]
@@ -349,6 +357,127 @@ def cabina():
     np.savez(os.path.join(OUT, "cabina-horno.npz"), **salida)
     json.dump({"spp": SPP, "meshes": resumen}, open(os.path.join(OUT, "cabina-horno.json"), "w"), indent=1)
     print("BAKE listo cabina", flush=True)
+
+
+def exterior(k):
+    """Exterior bake of the outside stops (ticket 40); `k` is cabina()'s local scope (importar, refinar, preparar, hornear, leer, mundo, arbol, vistos...)."""
+    import json
+    sc, O, cams, cab, ext = k["sc"], k["O"], k["cams"], k["cab"], k["ext"]
+    mundo, arbol, vistos, refinar, preparar, hornear, leer = (k[n] for n in ("mundo", "arbol", "vistos", "refinar", "preparar", "hornear", "leer"))
+    paradas = [int(x) for x in os.environ["GT_EXTERIOR"].split(",")]
+    for o in list(O):  # the cabin's dome and dial lights stay out of the exterior's light
+        if o.type == "LIGHT":
+            bpy.data.objects.remove(o)
+    if 2 in paradas or 3 in paradas:
+        k["importar"]("parada-carga", "carga")
+    carga = [o for o in O if o.name.startswith("carga:")]
+    mallas = [o for o in ext + carga if o.type == "MESH"]
+    cam = lambda n: (Vector(cams[n]["pos"]), Vector(cams[n]["mira"]))
+    CAMS = []
+    if 2 in paradas:
+        CAMS += [cam("19-r3-front-b-h"), cam("19-r3-front-b-v")]
+    if 3 in paradas:
+        CAMS += [cam("19-stop2-techo-h"), cam("19-stop2-techo-v")]
+    if 4 in paradas:  # the rear stop and the swept leg from the roof stop (vivoRuta.evaluar: smoothstep between the two poses)
+        (rp, rm), (tp, tm) = cam("19-r3-rear-b-h"), cam("19-stop2-techo-h")
+        for u in (0.0, 0.25, 0.5, 0.75, 1.0):
+            t = u * u * (3 - 2 * u)
+            CAMS.append((tp.lerp(rp, t), tm.lerp(rm, t)))
+    zs = [mundo(o)[0][:, 2].min() for o in mallas if o.name.split(":")[1].startswith("g63_goma")]
+    suelo_z = float(min(zs))
+    print("EXT suelo z", round(suelo_z, 3), "camaras", len(CAMS), "paradas", paradas, flush=True)
+    me = bpy.data.meshes.new("suelo_bake")
+    me.from_pydata([(-40, -40, suelo_z), (40, -40, suelo_z), (40, 40, suelo_z), (-40, 40, suelo_z)], [], [(0, 1, 2, 3)])
+    suelo = bpy.data.objects.new("suelo_bake", me)
+    sc.collection.objects.link(suelo)
+    ms = bpy.data.materials.new("asfalto")
+    ms.use_nodes = True
+    ms.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.05, 0.05, 0.055, 1)
+    ms.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
+    me.materials.append(ms)
+    suelo.visible_camera = False
+
+    def foco(nombre, tipo, loc, mira, energia, color, **kw):
+        ld = bpy.data.lights.new(nombre, tipo)
+        ld.energy, ld.color = energia, color
+        for a, b in kw.items():
+            setattr(ld, a, b)
+        lo = bpy.data.objects.new(nombre, ld)
+        sc.collection.objects.link(lo)
+        lo.location = loc
+        if mira is not None:
+            lo.rotation_euler = (Vector(mira) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        return lo
+    E = lambda n, d: float(os.environ.get(n, d))
+    cal = (1.0, 0.74, 0.44)
+    # luz_poste: the road's sodium lamp (vivo.json / blender/mundo.py), brought to the rear's side of the truck; faros_atras: the headlights of a car close
+    # behind (stop 4), low, warm and wide
+    poste = foco("poste", "POINT", (3.95, -6.0, 8.75), None, E("GT_POSTE", "4000"), cal, shadow_soft_size=0.3)
+    foco("faros_atras", "AREA", (1.2, -5.0, suelo_z + 0.55), (1.72, -2.0, suelo_z + 0.45), E("GT_FAROS", "250"), (1.0, 0.86, 0.62), shape="RECTANGLE", size=1.4, size_y=0.25)
+    frios = [foco("luna", "SUN", (0, 0, 10), (0.3, 0.2, 0), E("GT_LUNA", "0.08"), (0.6, 0.7, 1.0), angle=0.1), poste]  # the page's pole lamps stay live on the glossy parts: their bounce is the headlights only
+    fondo = sc.world.node_tree.nodes["Background"].inputs
+    fondo[0].default_value = (0.020, 0.028, 0.050, 1)
+    fondo[1].default_value = E("GT_MUNDO", "1.0")
+    sc.world.light_settings.distance = E("GT_AO", "1.2")
+    bvh = arbol([o for o in cab + ext + carga if o.type == "MESH" and "vidrio" not in o.name] + [suelo])
+    MATE = re.compile(r"(?:ext:g63_(goma|plastico|rin_negro|pinza)|carga:(rueda\d|carga_red))")  # the k3_* props are textured: `subdividir` carries no uv, they stay live (they still occlude)
+    BRILLO = re.compile(r"ext:g63_(carpaint|cromo|aluminio|carbono)")
+    mates = [o for o in mallas if MATE.match(o.name)]
+    brillos = [o for o in mallas if BRILLO.match(o.name)]
+    orig = {}
+    for o in mates + brillos:
+        orig[o.name] = refinar(o)
+        preparar(o)
+    salida, resumen = {}, {}
+
+    def suavizar(v, tri, veces):
+        """Averages each vertex with its mesh neighbours `veces` times: an AO or bounce value per vertex of a coarse face smears into fans and streaks around
+        small details (a badge, a handle), a few passes of the neighbour mean remove them without changing the broad gradient."""
+        a = np.concatenate([tri[:, 0], tri[:, 1], tri[:, 2], tri[:, 1], tri[:, 2], tri[:, 0]])
+        b = np.concatenate([tri[:, 1], tri[:, 2], tri[:, 0], tri[:, 0], tri[:, 1], tri[:, 2]])
+        grado = np.maximum(np.bincount(a, minlength=len(v)), 1)[:, None]
+        for _ in range(veces):
+            suma = np.zeros_like(v)
+            np.add.at(suma, a, v[b])
+            v = 0.5 * v + 0.5 * suma / grado
+        return v
+
+    def guardar(prefijo, o, escalar=False, suave=0):
+        pos, nor, tri = mundo(o)
+        idx = np.nonzero(vistos(bvh, pos, nor, CAMS))[0].astype(np.int32)
+        todo = leer(o)
+        if suave:
+            todo = suavizar(todo, tri, suave)
+        rgb = todo[idx]
+        if escalar:
+            rgb = np.repeat(rgb[:, :1], 3, axis=1)
+        kk = prefijo + "/" + o.name.split(":", 1)[1]
+        salida[kk + "/idx"], salida[kk + "/rgb"], salida[kk + "/total"], salida[kk + "/w"] = idx, rgb.astype(np.float32), np.array([orig[o.name][0]]), np.array([len(pos)])
+        resumen[kk] = {"vertices": len(pos), "vistos": int(len(idx)), "rgb_media": [round(float(x), 4) for x in rgb.mean(0)] if len(idx) else None}
+        print("EXT", kk, resumen[kk], flush=True)
+    print("EXT hornear mate", [o.name for o in mates], "spp", SPP, flush=True)
+    hornear(mates, "combinado")
+    for o in mates:
+        guardar("ext", o)
+    print("EXT hornear oclusion", [o.name for o in brillos], flush=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in brillos:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = brillos[0]
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS", use_clear=True)
+    for o in brillos:
+        guardar("oclu", o, escalar=True, suave=int(E("GT_SUAVE", "4")))
+    print("EXT hornear calido", flush=True)
+    for l in frios:
+        l.hide_render = True
+    fondo[1].default_value = 0.0
+    hornear(brillos, "luz")
+    for o in brillos:
+        guardar("warm", o, suave=int(E("GT_SUAVE", "4")))
+    salida["largo"] = np.array([LARGO_HORNO])
+    np.savez(os.path.join(OUT, "exterior-horno.npz"), **salida)
+    json.dump({"spp": SPP, "paradas": paradas, "meshes": resumen}, open(os.path.join(OUT, "exterior-horno.json"), "w"), indent=1)
+    print("BAKE listo exterior", flush=True)
 
 
 if MODOS == ["cabina"]:
