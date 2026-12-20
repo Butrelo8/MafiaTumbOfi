@@ -7,7 +7,9 @@ HORNO_REF_NPZ is for when one rider's pose changed and the others must keep thei
 rider's mean light, so one moved rider would shift all of them a little. With it, the exposure reference and the gain come from the older bake
 (packed with the same arguments) and only the riders whose light changed come out different.
 
-Writes <out_dir>/cabina-horno-{d,p}.bin (desktop, phone) for the opening cut (cabina + brazos: in the first download) and
+Given blender/vivo_bake.py's exterior bake (exterior-horno.npz, ticket 40) it writes <out_dir>/exterior-horno-{d,p}.bin (matte radiance `ext/*`, exposure = argument 3),
+exterior-calido-{d,p}.bin (warm bounce `warm/*`, argument 3 times HORNO_CALIDO, default 1) and exterior-oclu-{d,p}.bin (ambient occlusion `oclu/*`, always at
+exposure 1), same layout (one gain each, so the dim matte values do not share a quantisation range with the bright bounce). Writes <out_dir>/cabina-horno-{d,p}.bin (desktop, phone) for the opening cut (cabina + brazos: in the first download) and
 <out_dir>/cabina-horno-reparto-p.bin (the whole cast on phones, loaded with reparto.glb after the first frame). Each file is a gzip stream
 (the page reads it through DecompressionStream) of:
   u32 header length, header JSON {"gain": g, "bits": [lumabits, chromabits], "mesh": [{"k": "cabina/g63_plastico", "v": vertices of
@@ -33,6 +35,10 @@ claves = sorted({k.rsplit("/", 1)[0] for k in npz.files if "/" in k})
 CAST = [k for k in claves if k.startswith(("brazos/", "reparto/"))]
 APERTURA = [k for k in claves if k.startswith(("cabina/", "brazos/"))]
 REPARTO = [k for k in claves if k.startswith("reparto/")]
+RADIANCIA = [k for k in claves if k.startswith("ext/")]
+CALIDO_K = [k for k in claves if k.startswith("warm/")]
+OCLUSION_EXT = [k for k in claves if k.startswith("oclu/")]
+CALIDO = float(os.environ.get("HORNO_CALIDO", "1"))
 
 
 def varint(a):
@@ -54,10 +60,14 @@ def _luz(k, z=npz):
 # each cast rig's exposure is pulled toward the common level by (reference / its mean) ** 0.6 (reference: the geometric mean of the rigs' means)
 _RIGS = sorted({k.rsplit("/", 1)[0] for k in npz.files if k.endswith("/rgb") and k.startswith("reparto/")})
 _BASE = np.load(os.environ["HORNO_REF_NPZ"]) if os.environ.get("HORNO_REF_NPZ") else npz  # the bake whose level (reference and gain) is kept
-_REF = float(np.exp(np.mean([np.log(_luz(k, _BASE)) for k in _RIGS])))
+_REF = float(np.exp(np.mean([np.log(_luz(k, _BASE)) for k in _RIGS]))) if _RIGS else 1.0
 
 
 def exp(k, z=npz):
+    if k.startswith("oclu/"):
+        return 1.0
+    if k.startswith("warm/"):
+        return EXPOSICION * CALIDO
     if not k.startswith(("brazos/", "reparto/")):
         return EXPOSICION
     rig = k.split("/")[1]
@@ -96,9 +106,13 @@ def empaquetar(ks, bits):
 # the cast is lit live on desktop (its hands move): its payload is for phones only
 # desktop adds the baked radiance to the live lights (hemisphere, environment), so it takes DESKTOP times the phone's exposure
 DESKTOP = float(sys.argv[6]) if len(sys.argv) > 6 else 0.3
-for nombre, ks, tiers in (("cabina-horno", APERTURA, (("d", (8, 6)), ("p", (7, 6)))), ("cabina-horno-reparto", REPARTO, (("p", (7, 6)),))):
+EXT_TIERS = (("d", (8, 6)), ("p", (7, 6)))
+for nombre, ks, tiers in (("cabina-horno", APERTURA, (("d", (8, 6)), ("p", (7, 6)))), ("cabina-horno-reparto", REPARTO, (("p", (7, 6)),)),
+                          ("exterior-horno", RADIANCIA, EXT_TIERS), ("exterior-calido", CALIDO_K, EXT_TIERS), ("exterior-oclu", OCLUSION_EXT, EXT_TIERS)):
+    if not ks:
+        continue
     for t, bits in tiers:
         EXPOSICION = EXPOSICION_FASE * (DESKTOP if t == "d" else 1.0)
-        b = empaquetar([k for k in ks if t == "p" or k.startswith("cabina/")], bits)
+        b = empaquetar([k for k in ks if t == "p" or not k.startswith(("brazos/", "reparto/"))], bits)
         open(f"{sal}/{nombre}-{t}.bin", "wb").write(b)
-        print(f"{nombre}-{t}.bin", len(b), "bytes", sum(len(npz[k + '/idx']) for k in ks if t == 'p' or k.startswith('cabina/')), "vertices")
+        print(f"{nombre}-{t}.bin", len(b), "bytes", sum(len(npz[k + '/idx']) for k in ks if t == 'p' or not k.startswith(('brazos/', 'reparto/'))), "vertices")

@@ -12,7 +12,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { evaluar, fovVertical, PARADAS, requisitos, solicitudes, type Recurso, type V3 } from '../lib/vivoRuta'
-import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
+import { leerHorno, hornearCabina, hornearReparto, hornearExterior, reservarExterior } from '../lib/vivoHorno'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
@@ -218,20 +218,26 @@ export async function arrancar() {
 
   // ---- loop
   const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, cargado: false,
-    fases: {} as Record<string, number>, dpr, telefono: TELEFONO, sondeo: '',
+    fases: {} as Record<string, number>, dpr, telefono: TELEFONO, sondeo: '', bloom: false,
     clips: brazos.animations.map((c) => c.name), autos: 0, escena: scene, lamparas, cam, mira, mezclas,
     estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
+  let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
   function ajustar() {
     const w = innerWidth, h = innerHeight
     renderer.setSize(w, h, false)
+    bloom?.ajustar(w, h, dpr)
     cam.aspect = w / h
   }
   addEventListener('resize', ajustar)
   ajustar()
   const sondear = crearSondeo()
   let barridoActivo = true, barridoGan = 1
+  // desktop only, after the first frames: the module is its own chunk and a phone never asks for it (?sinbloom: measuring aid)
+  if (!TELEFONO && !q.has('sinbloom')) {
+    addEventListener('vivo-primer-cuadro', () => import('../lib/vivoBloom').then((m) => { bloom = m.crearBloom(renderer, scene, cam, innerWidth, innerHeight, dpr) }).catch((e) => console.warn('[vivo] bloom', e)), { once: true })
+  }
 
   function cuadro(ahora: number) {
     const dt = Math.min(0.05, (ahora - antes) / 1000)
@@ -321,15 +327,20 @@ export async function arrancar() {
       }
     }
     const r0 = performance.now()
-    renderer.render(scene, cam)
+    if (bloom) bloom.render(); else renderer.render(scene, cam)
     medida.renderMs.push(performance.now() - r0)
-    medida.calls = renderer.info.render.calls
-    medida.tris = renderer.info.render.triangles
+    medida.calls = bloom ? bloom.medida.calls : renderer.info.render.calls
+    medida.tris = bloom ? bloom.medida.tris : renderer.info.render.triangles
+    medida.bloom = !!bloom
     // Probe each settled stop after the cast arrives, including visits in reverse.
     const med = sondear(actual, medida.cargado, reposo, medida.frameMs.at(-1)!)
     if (med !== null) {
       medida.sondeo = `mediana ${med.toFixed(1)} ms`
-      if (med > 20 && !FIJO) {
+      if (med > 20 && !FIJO && bloom) {
+        // the cheaper step first: bloom off, the next settled stop is probed again
+        bloom.dispose(); bloom = null; medida.bloom = false
+        medida.sondeo += ' -> sin bloom'
+      } else if (med > 20 && !FIJO) {
         dpr = Math.min(dpr, 1); renderer.setPixelRatio(dpr); ajustar(); medida.dpr = dpr
         postes.forEach((p) => (p.visible = false))
         barridoActivo = false
@@ -343,6 +354,7 @@ export async function arrancar() {
       canvas.classList.add('listo')
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
+      dispatchEvent(new Event('vivo-primer-cuadro'))
       requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)))
       verge = roadside()
       verge.destello(reflejos.uFuerza.value)
@@ -373,17 +385,22 @@ export async function arrancar() {
   }
 
   async function cargarExterior() {
-    const exterior = await Promise.all(['carroceria', 'carga'].map((n) => cargar(`/vivo/parada-${n}.glb`)))
+    const t = TELEFONO ? 'p' : 'd'
+    // the outside stops' baked light (ticket 40), streamed with the cuts: matte radiance, warm bounce, occlusion; null = light them live
+    const [mate, calido, oclusion, exterior] = await Promise.all([leerHorno(`/vivo/exterior-horno-${t}.bin`), leerHorno(`/vivo/exterior-calido-${t}.bin`), leerHorno(`/vivo/exterior-oclu-${t}.bin`), Promise.all(['carroceria', 'carga'].map((n) => cargar(`/vivo/parada-${n}.glb`)))])
+    const radiancia = mate || calido ? new Map([...(mate ?? []), ...(calido ?? [])]) : null
     for (const [i, g] of exterior.entries()) {
       const parte = g.scene.getObjectByName('camion')!
       const zona: 'trasera' | 'carga' = i === 0 ? 'trasera' : 'carga'
       vidrios(parte)
       prepararReflejoExterior(parte, zona)
+      reservarExterior(parte, radiancia, oclusion)
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
       fusionar(parte, () => false)
       ocluirCabina(parte)
       barrerExterior(parte, zona, reflejos)
+      hornearExterior(parte, radiancia, oclusion, TELEFONO) // last: the bake wraps the patches above
       await listo(g.scene)
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
