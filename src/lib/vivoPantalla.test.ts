@@ -51,8 +51,27 @@ describe('console release screen', () => {
     const screen = pantalla()
     root.add(screen)
 
-    expect(preservarPantallaRelease(root)).toBe(true)
+    expect(preservarPantallaRelease(root)).toBe(screen)
     expect(screen.userData.solo).toBe(true)
+  })
+
+  test('keeps the 191-triangle baked patch when the split leaves a five-triangle name match first', () => {
+    const root = new Group()
+    const patch = (triangles: number) => {
+      const geometry = new BufferGeometry()
+      geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3))
+      geometry.setIndex(Array.from({ length: triangles * 3 }, (_, i) => i % 3))
+      const mesh = new Mesh(geometry, new MeshBasicMaterial())
+      mesh.name = 'g63_pantalla'
+      return mesh
+    }
+    const first = patch(5)
+    const front = patch(191)
+    root.add(first, front)
+
+    expect(preservarPantallaRelease(root)).toBe(front)
+    expect(front.geometry.index!.count / 3).toBe(191)
+    expect(front.userData.solo).toBe(true)
   })
 
   for (const [ancho, alto] of [[390, 844], [1440, 900]]) {

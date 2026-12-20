@@ -11,7 +11,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { evaluar, fovVertical, PARADAS, requisitos, solicitudes, type Recurso, type V3 } from '../lib/vivoRuta'
+import { desplazamientoVerticalPantalla, evaluar, fovVertical, PARADAS, requisitos, solicitudes, type Bounds2D, type Recurso, type V3 } from '../lib/vivoRuta'
 import { leerHorno, hornearCabina, hornearReparto } from '../lib/vivoHorno'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
@@ -70,7 +70,6 @@ export async function arrancar() {
   const SIN_LUCES = TELEFONO && !!luzCab // phones with the bake: the cabin is unlit, so no dome, dial light or face lamps to pay for
 
   const raiz = cabina.scene
-  preservarPantallaRelease(raiz)
   scene.add(raiz)
   const camion = raiz.getObjectByName('camion')!
   const placa = placaWhatsApp(camion, cam, canvas, () => actual === 3 && reposo)
@@ -136,6 +135,7 @@ export async function arrancar() {
   for (const m of flecoPartes) flecos.attach(m)
   rigidos.add(flecos)
   if (luzCab) console.info('[vivo] baked cabin meshes', hornearCabina(raiz, luzCab, TELEFONO, OCLUSION)) // the baked cabin light (ticket 23), before the static meshes merge
+  const pantalla = preservarPantallaRelease(raiz)
   const barrido = SIN_LUCES ? barridoCabina(raiz) : null
   for (const g of rigidos) fusionar(g, (o) => rigidos.has(o))
   UNI_CABINA.uOcl.value = OCLUSION
@@ -222,11 +222,40 @@ export async function arrancar() {
     estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
+  let portadaRelease: Mesh | undefined, encuadreParada = -1
+  function ajustarEncuadre() {
+    if (actual !== 0 || !portadaRelease) { cam.clearViewOffset(); return }
+    const proyector = cam.clone() as PerspectiveCamera
+    proyector.clearViewOffset()
+    proyector.position.copy(cam.position)
+    proyector.lookAt(mira)
+    proyector.updateMatrixWorld(true)
+    portadaRelease.updateWorldMatrix(true, false)
+    const posiciones = portadaRelease.geometry.attributes.position as BufferAttribute
+    const bounds: Bounds2D = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
+    for (let i = 0; i < posiciones.count; i++) {
+      const p = portadaRelease.localToWorld(new Vector3().fromBufferAttribute(posiciones, i)).project(proyector)
+      const x = (p.x + 1) * innerWidth / 2, y = (1 - p.y) * innerHeight / 2
+      bounds.left = Math.min(bounds.left, x); bounds.right = Math.max(bounds.right, x)
+      bounds.top = Math.min(bounds.top, y); bounds.bottom = Math.max(bounds.bottom, y)
+    }
+    const paneles = [...document.querySelectorAll<HTMLElement>('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')]
+      .map((e) => e.getBoundingClientRect()).map(({ left, top, right, bottom }) => ({ left, top, right, bottom }))
+    const desplazamiento = desplazamientoVerticalPantalla(bounds, paneles)
+    if (desplazamiento) cam.setViewOffset(innerWidth, innerHeight, 0, -desplazamiento, innerWidth, innerHeight)
+    else cam.clearViewOffset()
+  }
   function ajustar() {
     const w = innerWidth, h = innerHeight
     renderer.setSize(w, h, false)
     cam.aspect = w / h
+    cam.fov = fovVertical(lens, cam.aspect)
+    cam.updateProjectionMatrix()
+    cam.lookAt(mira)
+    cam.updateMatrixWorld(true)
+    ajustarEncuadre()
   }
+  addEventListener('scroll', () => { if (actual === 0) ajustarEncuadre() }, { passive: true })
   addEventListener('resize', ajustar)
   ajustar()
   const sondear = crearSondeo()
@@ -286,6 +315,7 @@ export async function arrancar() {
     cam.updateProjectionMatrix()
     cam.lookAt(mira)
     cam.updateMatrixWorld()
+    if (encuadreParada !== actual) { encuadreParada = actual; ajustarEncuadre() }
     frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (let modelo = 0; modelo < flotas.length; modelo++) {
       let visibles = 0
@@ -339,7 +369,10 @@ export async function arrancar() {
       requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)))
       verge = roadside()
       scene.add(verge)
-      cargarPantallaRelease(raiz, cam, renderer, scene).catch((e) => console.warn('[vivo] pantalla', e))
+      cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO).then((release) => {
+        portadaRelease = release
+        ajustarEncuadre()
+      }).catch((e) => console.warn('[vivo] pantalla', e))
     }
     requestAnimationFrame(cuadro)
   }

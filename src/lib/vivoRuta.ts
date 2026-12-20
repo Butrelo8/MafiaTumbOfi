@@ -64,3 +64,16 @@ export function fovVertical(lens: number, aspecto: number) {
   const medio = Math.atan(18 / lens) * (aspecto < 1 ? 0.75 : 1)
   return (2 * Math.atan(Math.tan(medio) / aspecto) * 180) / Math.PI
 }
+
+export interface Bounds2D { left: number; top: number; right: number; bottom: number }
+
+/** Moves the opening card below overlapping DOM panels, or just below the viewport top when the card starts off-screen. */
+export function desplazamientoVerticalPantalla(tarjeta: Bounds2D, paneles: Bounds2D[]) {
+  let destino = 24
+  for (const panel of paneles) {
+    const cruzaX = panel.left < tarjeta.right && panel.right > tarjeta.left
+    const cruzaY = panel.top < tarjeta.bottom && panel.bottom > tarjeta.top
+    if (cruzaX && cruzaY) destino = Math.max(destino, panel.bottom + 16)
+  }
+  return Math.max(0, destino - tarjeta.top)
+}
