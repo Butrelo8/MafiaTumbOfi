@@ -1,16 +1,23 @@
-import { DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three'
+import { BoxGeometry, DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three'
+
+const PROFUNDO = .06 // m, backing depth: face to the bumper shoulders
 
 /** Rear plate and its pointer target travel with the truck; the DOM link owns navigation and tracking. `elegible` says the camera
  * rests on rear B: outside it the plate neither flashes nor books. The returned `revisar` runs each frame to drop a stale hover. */
 export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: HTMLCanvasElement, elegible: () => boolean) {
   // the Veracruz face from blender/placa_veracruz.py (1024x512 WebP, rounded corners transparent); the plate joins the truck once it loads
-  const placa = new Mesh(new PlaneGeometry(.58, .29), new MeshBasicMaterial({ side: DoubleSide, toneMapped: false, transparent: true, alphaTest: .5 }))
+  // the white is tinted a little (0xe6e1d3 x the face) so the sheet stops blowing out against the dark body
+  const placa = new Mesh(new PlaneGeometry(.58, .29), new MeshBasicMaterial({ color: 0xe6e1d3, side: DoubleSide, toneMapped: false, transparent: true, alphaTest: .5 }))
   placa.name = 'placa_whatsapp'; placa.userData.solo = true
   placa.position.copy(camion.worldToLocal(new Vector3(1.72, .70, 2.01)))
+  // a shallow dark backing from the bumper shoulders to just behind the face (one extra opaque draw); it is not a raycast target
+  const respaldo = new Mesh(new BoxGeometry(.62, .33, PROFUNDO), new MeshStandardMaterial({ color: 0x0b0b0c, roughness: .75, metalness: .15 }))
+  respaldo.name = 'placa_respaldo'; respaldo.userData.solo = true
+  respaldo.position.copy(placa.position); respaldo.position.z -= .006 + PROFUNDO / 2 // the face stands 6 mm proud of it
   new TextureLoader().load('/vivo/placa-veracruz.webp', (textura) => {
     textura.colorSpace = SRGBColorSpace; textura.anisotropy = 8
     placa.material.map = textura; placa.material.needsUpdate = true
-    camion.add(placa)
+    camion.add(placa, respaldo)
   })
 
   // the tail-light material arrives with the exterior cut (parada-carroceria.glb), after this runs: look it up on the first flash
@@ -52,7 +59,9 @@ export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: 
   })
   window.addEventListener('pointercancel', () => { inicio = null })
   return { revisar() { // each frame: leaving rear B clears the hover, the cursor and a press that began there
-    if (elegible() && placa.parent) return
+    const lista = elegible() && !!placa.parent
+    if (document.documentElement.dataset.placa !== (lista ? '1' : '0')) document.documentElement.dataset.placa = lista ? '1' : '0' // placaCue.ts reads it
+    if (lista) return
     encima = false; inicio = null
     if (canvas.style.cursor) canvas.style.cursor = ''
   } }

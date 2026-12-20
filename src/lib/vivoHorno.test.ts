@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh } from 'three'
-import { decodificarHorno, hornearCabina, hornearReparto, subdividir } from './vivoHorno'
+import { decodificarHorno, hornearCabina, hornearExterior, hornearReparto, reservarExterior, subdividir } from './vivoHorno'
 import fixture from './vivoHorno.subdiv.json'
 
 // the layout scripts/vivo-horno-empaquetar.py writes: u32 header length, JSON, then per mesh varint index deltas and the G, R-G, B-G planes
@@ -164,5 +164,60 @@ describe('baked cabin light', () => {
     expect(cuerpo.material).toBeInstanceOf(MeshBasicMaterial)
     expect(geo.attributes.color.getY(0)).toBeCloseTo(0.5, 5) // no baked vertex: the flat factor
     expect(geo.attributes.color.getX(2)).toBeCloseTo(2, 5) // baked vertex
+  })
+
+  // ticket 40: the exterior cut. Same two-triangle mesh; `ext/` is a matte part, `warm/` + `oclu/` a glossy one
+  const exterior = (k: string, idx: number[], g: number[]) => decodificarHorno(empaquetar(1, [{ k, v: 4, idx, g, dr: g.map(() => 0), db: g.map(() => 0) }]))
+
+  test('exterior matte part, phone: the baked triangles move to an unlit mesh the sweep will not take again', () => {
+    const { g, m } = malla()
+    expect(hornearExterior(g, exterior('ext/g63_plastico', [0, 1, 2], [255, 255, 255]), null, true)).toBe(1)
+    const nueva = g.children.find((c) => c !== m) as Mesh
+    expect(nueva.material).toBeInstanceOf(MeshBasicMaterial)
+    expect(nueva.name).toBe('horno_g63_plastico')
+    expect(nueva.geometry.index!.count).toBe(3)
+    expect(nueva.geometry.attributes.color.getX(0)).toBeCloseTo(1, 5)
+    expect(m.geometry.index!.count).toBe(3)
+  })
+
+  test('exterior matte part, desktop: the bake is emissive `horno` and the sweep patch on the material still runs', () => {
+    const { g, m } = malla()
+    let barrido = 0
+    ;(m.material as MeshStandardMaterial).onBeforeCompile = () => { barrido++ }
+    hornearExterior(g, exterior('ext/g63_plastico', [0, 1, 2], [255, 255, 255]), null, false)
+    const nueva = g.children.find((c) => c !== m) as Mesh
+    const mat = nueva.material as MeshStandardMaterial
+    expect(mat.userData.horno).toBe(true)
+    expect(nueva.geometry.attributes.horno.count).toBe(3)
+    const sombreador = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>' }
+    mat.onBeforeCompile(sombreador as never, undefined as never)
+    expect(barrido).toBe(1)
+    expect(sombreador.fragmentShader).toContain('totalEmissiveRadiance += vHorno')
+  })
+
+  test('exterior glossy part keeps its standard material and lights: it gains `horno` and `oclu`, and its occlusion scales only the indirect light', () => {
+    const { g, m } = malla()
+    const calido = exterior('warm/g63_plastico', [0, 1], [255, 255]), oclu = exterior('oclu/g63_plastico', [0, 1, 2, 3], [255, 128, 128, 255])
+    expect(hornearExterior(g, calido, oclu, true)).toBe(1)
+    expect(g.children).toEqual([m])
+    const mat = m.material as MeshStandardMaterial
+    expect(mat).toBeInstanceOf(MeshStandardMaterial)
+    expect(m.geometry.attributes.horno.getX(0)).toBeCloseTo(1, 5)
+    expect(m.geometry.attributes.horno.getX(2)).toBe(0)
+    expect(m.geometry.attributes.oclu.getX(0)).toBeCloseTo(1, 5)
+    expect(m.geometry.attributes.oclu.getX(1)).toBeLessThan(0.3)
+    const sombreador = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>' }
+    mat.onBeforeCompile(sombreador as never, undefined as never)
+    expect(sombreador.fragmentShader).toContain('reflectedLight.indirectSpecular *=')
+    expect(sombreador.fragmentShader).not.toContain('reflectedLight.directDiffuse')
+  })
+
+  test('exterior: `reservarExterior` keeps baked meshes out of the merge; a re-cut mesh keeps its live light', () => {
+    const { g, m } = malla()
+    reservarExterior(g, exterior('ext/g63_plastico', [0], [255]), null)
+    expect(m.userData.solo).toBe(true)
+    const otroCorte = decodificarHorno(empaquetar(1, [{ k: 'ext/g63_plastico', v: 5, idx: [0], g: [255], dr: [0], db: [0] }]))
+    expect(hornearExterior(g, otroCorte, null, true)).toBe(0)
+    expect(g.children).toEqual([m])
   })
 })
