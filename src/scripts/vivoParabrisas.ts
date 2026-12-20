@@ -94,20 +94,18 @@ export function crearSiluetas(camion: Object3D, grupo: Object3D) {
       piezas.push({ m, original: m.material, silueta: m.material.transparent ? null : z < -0.3 ? delante : atras }) // a transparent mesh is a cap decal
     }
   })
-  let bebida: Mesh | undefined
-  camion.traverse((o) => { if (/bebida/.test(o.name) && (o as Mesh).isMesh) { bebida = o as Mesh; piezas.push({ m: bebida, original: bebida.material as Material, silueta: atras }) } })
+  grupo.traverse((o) => { if (/bebida/.test(o.name) && (o as Mesh).isMesh) piezas.push({ m: o as Mesh, original: (o as Mesh).material as Material, silueta: atras }) })
   const poner = (activa: boolean) => {
     for (const p of piezas) {
       p.m.material = activa && p.silueta ? p.silueta : p.original
       p.m.visible = !(activa && !p.silueta)
     }
   }
-  /** Compiles the silhouette programs before the cast is attached: the riders swap while detached, the drink (already on screen) by a detached twin. */
+  /** Compiles the silhouette programs before the cast is attached: every piece swaps while still detached. */
   const calentar = async (listo: (o: Object3D) => Promise<unknown>) => {
-    const jinetes = piezas.filter((p) => p.m !== bebida)
-    for (const p of jinetes) if (p.silueta) p.m.material = p.silueta
-    await Promise.all([...jinetes.filter((p) => p.silueta).map((p) => listo(p.m)), ...(bebida ? [listo(new Mesh(bebida.geometry, atras))] : [])])
-    for (const p of jinetes) p.m.material = p.original
+    for (const p of piezas) if (p.silueta) p.m.material = p.silueta
+    await Promise.all(piezas.filter((p) => p.silueta).map((p) => listo(p.m)))
+    for (const p of piezas) p.m.material = p.original
   }
   return { poner, calentar }
 }
