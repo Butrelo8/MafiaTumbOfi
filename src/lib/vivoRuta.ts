@@ -1,4 +1,4 @@
-// Four selected still cameras; cuts keep the rail outside the truck geometry.
+// Four selected still cameras; two cuts and one swept rear move keep the camera outside the truck.
 import { stills } from '../../docs/wayfinder/escenas/assets/19-stills/cameras.json'
 
 export type V3 = [number, number, number]
@@ -28,12 +28,19 @@ export function evaluar(p: number, _aspecto = 1): Vista {
   const c = Math.min(3, Math.max(0, p)), i = Math.min(Math.floor(c), 2), u = c - i
   const a = PARADAS[i], b = PARADAS[i + 1]
   const vista = (v: Parada, actual: number, reposo: boolean): Vista => ({ ...v, actual, reposo, tramo: i })
+  if (i === 2) {
+    const t = u * u * (3 - 2 * u)
+    const mezclar = (x: V3, y: V3): V3 => x.map((n, k) => n + (y[k] - n) * t) as V3
+    return { pos: mezclar(a.pos, b.pos), mira: mezclar(a.mira, b.mira), lens: a.lens + (b.lens - a.lens) * t,
+      actual: u < 0.5 ? i : i + 1, reposo: u === 0 || u === 1, tramo: i }
+  }
   return u < 0.5 ? vista(a, i, true) : vista(b, i + 1, true)
 }
 
 /** Everything that has to be on screen for the view at p. */
 export function requisitos(p: number): Recurso[] {
-  const v = evaluar(p)
+  const c = Math.min(3, Math.max(0, p)), v = evaluar(c)
+  if (c > 2 && c < 3) return [...new Set([...NECESITA[2], ...NECESITA[3]])]
   const paradas = v.reposo ? [v.actual] : [v.tramo, v.tramo + 1]
   return [...new Set(paradas.flatMap((k) => NECESITA[k]))]
 }

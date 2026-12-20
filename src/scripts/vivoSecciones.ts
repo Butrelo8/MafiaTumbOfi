@@ -142,7 +142,7 @@ export async function arrancar() {
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
 
-  // The rail holds the four selected cameras and cuts between them. DOM navigation owns aria-current.
+  // The rail holds four cameras, cuts the first two legs and moves on the rear leg. DOM navigation owns aria-current.
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
   let actual = 0, progreso = 0, reposo = true
   const mira = new Vector3()
@@ -603,7 +603,7 @@ function vidrios(o: Object3D) {
   o.traverse((m) => {
     const mat = (m as Mesh).material as Material & { name: string } | undefined
     if (mat && /vidrio|mica|glass|pet/i.test(mat.name)) {
-      Object.assign(mat, { transparent: true, opacity: mat.name === 'web_vidrio' ? 0.68 : 0.15, depthWrite: false })
+      Object.assign(mat, { transparent: true, opacity: mat.name === 'web_vidrio' ? 0.9 : 0.15, depthWrite: false })
       if (mat.name === 'web_vidrio') {
         const vidrio = mat as MeshStandardMaterial
         vidrio.vertexColors = false

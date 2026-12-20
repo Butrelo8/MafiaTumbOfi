@@ -1,6 +1,6 @@
 // The cabin's baked light (ticket 23): per-vertex colours from blender/vivo_bake.py `cabina`, packed by scripts/vivo-horno-empaquetar.py
 // (format in its docstring). A mesh whose vertex count differs from the one baked is skipped, so a re-cut GLB falls back to live light.
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Material, type Object3D, type SkinnedMesh } from 'three'
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Material, type Object3D, type SkinnedMesh } from 'three'
 
 export interface Malla { v: number; w: number; l: number; idx: Uint32Array; rgb: Float32Array; resto?: [number, number, number] }
 export type Horno = Map<string, Malla>
@@ -137,6 +137,18 @@ export function materialHorno(m: MeshStandardMaterial, oclusion: number) {
   return c
 }
 
+// The phone bake shares one gain with the cast; restore the small local dash lift here without growing its entry payload.
+function levantarTablero(m: Mesh, colores: Float32Array, posiciones: BufferAttribute) {
+  m.updateWorldMatrix(true, false)
+  const centro = new Vector3(1.498, 1.222, -1.066), punto = new Vector3()
+  for (let i = 0; i < posiciones.count; i++) {
+    punto.fromBufferAttribute(posiciones, i).applyMatrix4(m.matrixWorld)
+    const d = Math.sqrt(((punto.x - centro.x) / 0.64) ** 2 + ((punto.y - centro.y) / 0.52) ** 2 + ((punto.z - centro.z) / 0.42) ** 2)
+    const t = Math.max(0, Math.min(1, (1 - d) / 0.25)), brillo = 0.18 * t * t * (3 - 2 * t)
+    colores[i * 3] += brillo; colores[i * 3 + 1] += brillo; colores[i * 3 + 2] += brillo
+  }
+}
+
 /** Static cabin: for every baked g63 mesh under `g`, the triangles whose three vertices were baked move to a new mesh whose colours are the
  * bake (phone: an unlit MeshBasicMaterial; desktop: `materialHorno`); the mesh keeps the rest. Returns how many meshes were swapped. */
 export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclusion = 0.3) {
@@ -177,6 +189,7 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
       let material: Material
       if (telefono) {
         geo.deleteAttribute('color'); geo.setAttribute('color', new BufferAttribute(col, 3))
+        if (m.name === 'g63_aluminio' || m.name === 'g63_plastico') levantarTablero(m, col, geo.attributes.position as BufferAttribute)
         if (!propios.has(mat)) propios.set(mat, Object.assign(new MeshBasicMaterial({ vertexColors: true, side: mat.side }), { name: mat.name }))
         material = propios.get(mat)!
       } else {

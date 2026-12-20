@@ -1,45 +1,224 @@
-// Capture the four stops and exercise the cuts forward and back on a built preview.
-// node scripts/probar-r3.mjs <url> <output directory>
+// Capture the four stops at phone and desktop sizes; exercise the rear camera move and streamed failures.
+// node scripts/probar-r3.mjs <url> [output directory]
 import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const require = createRequire(import.meta.url)
 const { chromium } = require(`${execSync('npm root -g').toString().trim()}/playwright`)
-const [url, out] = process.argv.slice(2)
-if (!url || !out) throw new Error('usage: node scripts/probar-r3.mjs <url> <output directory>')
+const [url, out = 'tmp/vivo/19-r3/fixes'] = process.argv.slice(2)
+if (!url) throw new Error('usage: node scripts/probar-r3.mjs <url> [output directory]')
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
-try {
-  for (const width of process.env.R3_WIDTH ? [Number(process.env.R3_WIDTH)] : [1440, 390]) {
-    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, deviceScaleFactor: 1 })
-    page.on('pageerror', (error) => console.error(error))
-    page.on('console', (message) => { if (message.type() === 'error') console.error(message.text()) })
-    await page.goto(`${url}?f=0`, { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(() => window.__vivo?.ttff > 0, null, { timeout: 240000 })
-    async function go(p) {
-      await page.evaluate((p) => {
-        const s = document.querySelectorAll('main section'), i = Math.min(Math.floor(p), 2)
-        scrollTo(0, Math.round(s[i].offsetTop + (p - i) * (s[i + 1].offsetTop - s[i].offsetTop)))
-      }, p)
-      await page.waitForFunction((p) => {
-        const s = window.__vivo?.estado()
-        return s && Math.abs(s.objetivo - p) < 0.01 && Math.abs(s.progreso - s.objetivo) < 0.001
-      }, p, { timeout: 240000 })
-      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
-      return page.evaluate(() => window.__vivo.estado())
+const errors = []
+const timeouts = { timeout: 240000, polling: 100 }
+
+async function pageAt(width, routes, waitForScene = true) {
+  const context = await browser.newContext({ viewport: { width, height: width === 1440 ? 900 : 844 }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  page.setDefaultTimeout(240000)
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('popup', (popup) => popup.close())
+  await page.route('**/wa/**', (r) => r.abort())
+  if (routes) await routes(page)
+  await page.goto(`${url}?f=0`, { waitUntil: 'domcontentloaded' })
+  if (waitForScene) await page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
+  return { context, page }
+}
+
+async function scrollTo(page, p) {
+  await page.evaluate((p) => {
+    const s = document.querySelectorAll('main section'), i = Math.min(Math.floor(p), s.length - 2)
+    window.scrollTo(0, Math.round(s[i].offsetTop + (p - i) * (s[i + 1].offsetTop - s[i].offsetTop)))
+  }, p)
+}
+
+async function go(page, p) {
+  await scrollTo(page, p)
+  await page.waitForFunction((p) => {
+    const s = window.__vivo?.estado()
+    return s && Math.abs(s.objetivo - p) < 0.01 && Math.abs(s.progreso - s.objetivo) < 0.001
+  }, p, timeouts)
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  return page.evaluate(() => window.__vivo.estado())
+}
+
+async function ready(page) {
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('lienzo')).opacity === '1', null, timeouts)
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(500)
+}
+
+async function framing() {
+  const widths = process.env.R3_WIDTH ? [Number(process.env.R3_WIDTH)] : [360, 390, 1440]
+  const stops = process.env.R3_STOP ? [Number(process.env.R3_STOP) - 1] : [0, 1, 2, 3]
+  for (const width of widths) {
+    const { context, page } = await pageAt(width)
+    await ready(page)
+    let sweepDistance
+    if (!process.env.R3_STOP && width === widths[0]) {
+      const geom = readFileSync(new URL('./geom-segmento.mjs', import.meta.url), 'utf8').replace('export { segTri }', '')
+      await page.addScriptTag({ content: `${geom};window.segTri=segTri;` })
     }
-    const indices = process.env.R3_STOP ? [Number(process.env.R3_STOP) - 1] : [0, 1, 2, 3]
-    for (const i of indices) {
-      const state = await go(i)
-      assert.equal(state.actual, i)
+    const selected = []
+    for (const i of stops) {
+      const state = await go(page, i)
+      selected[i] = state
+      assert.equal(state.actual, i, `${width}: stop ${i + 1}`)
+      if (width < 600) {
+        const layout = await page.evaluate(() => {
+          const nav = document.querySelector('#escenas'), buttons = [...nav.querySelectorAll('button')]
+          const navBox = nav.getBoundingClientRect()
+          return {
+            navWidth: nav.clientWidth, navScrollWidth: nav.scrollWidth,
+            pageWidth: document.documentElement.scrollWidth,
+            buttons: buttons.map((b) => ({ left: b.getBoundingClientRect().left, right: b.getBoundingClientRect().right,
+              height: b.clientHeight, scrollHeight: b.scrollHeight, scrollWidth: b.scrollWidth })),
+            navLeft: navBox.left, navRight: navBox.right,
+            compact: ['cabina', 'banda', 'caja'].map((id) => document.querySelector(`#${id} .cuerpo`).getBoundingClientRect().height),
+          }
+        })
+        assert.ok(layout.navScrollWidth <= layout.navWidth, `${width}: tab bar clips horizontally`)
+        assert.ok(layout.pageWidth <= width, `${width}: page has horizontal overflow`)
+        assert.ok(layout.buttons.every((b) => b.left >= layout.navLeft && b.right <= layout.navRight && b.scrollHeight <= b.height + 1 && b.scrollWidth <= b.right - b.left + 1), `${width}: tab label is clipped`)
+        assert.ok(layout.compact.every((h) => h <= 132), `${width}: stop copy panel is too tall: ${layout.compact}`)
+      }
       await page.screenshot({ path: `${out}/${width}-stop${i + 1}.png`, timeout: 240000 })
     }
-    for (const p of process.env.R3_STOP ? [] : [2.51, 2.49, 1.51, 1.49, 0.51, 0.49, 0]) {
-      const state = await go(p)
-      assert.equal(state.actual, Math.round(p))
+
+    if (!process.env.R3_STOP) {
+      const sweep = width === widths[0] ? await page.evaluate(([a, b]) => {
+        const root = window.__vivo.escena.getObjectByName('camion')
+        root.updateWorldMatrix(true, true)
+        let best = { distance: Infinity, mesh: '' }, triangles = 0
+        const lo = [0, 1, 2].map((i) => Math.min(a[i], b[i])), hi = [0, 1, 2].map((i) => Math.max(a[i], b[i]))
+        const va = [], vb = [], vc = []
+        root.traverse((o) => {
+          if (!o.isMesh) return
+          if (o.isSkinnedMesh) o.skeleton.update()
+          const pos = o.geometry.attributes.position, idx = o.geometry.index, out = new o.position.constructor()
+          const total = idx ? idx.count : pos.count
+          for (let k = 0; k + 2 < total; k += 3) {
+            const ids = [idx ? idx.getX(k) : k, idx ? idx.getX(k + 1) : k + 1, idx ? idx.getX(k + 2) : k + 2]
+            for (const [j, points] of [va, vb, vc].entries()) {
+              if (o.isSkinnedMesh) o.getVertexPosition(ids[j], out)
+              else out.fromBufferAttribute(pos, ids[j])
+              out.applyMatrix4(o.matrixWorld)
+              points[0] = out.x; points[1] = out.y; points[2] = out.z
+            }
+            const tlo = [0, 1, 2].map((i) => Math.min(va[i], vb[i], vc[i]))
+            const thi = [0, 1, 2].map((i) => Math.max(va[i], vb[i], vc[i]))
+            const sep = Math.hypot(...[0, 1, 2].map((i) => Math.max(0, lo[i] - thi[i], tlo[i] - hi[i])))
+            if (sep >= best.distance) continue
+            const distance = window.segTri(a, b, { a: va, b: vb, c: vc }).d
+            triangles++
+            if (distance < best.distance) best = { distance, mesh: o.name }
+          }
+        })
+        return { ...best, triangles }
+      }, [selected[2].cam, selected[3].cam]) : undefined
+      if (sweep) {
+        assert.ok(sweep.triangles > 0 && sweep.distance > 0.1, `${width}: roof-to-rear camera sweep reaches the body or cargo: ${JSON.stringify(sweep)}`)
+        sweepDistance = sweep.distance
+      }
+      for (const p of [2.1, 2.49, 2.51, 2.9]) {
+        const state = await go(page, p)
+        assert.equal(state.actual, Math.round(p), `${width}: move state ${p}`)
+        assert.equal(state.reposo, false, `${width}: rear leg should move at ${p}`)
+      }
+      for (const p of [1.51, 1.49, 0.51, 0.49, 0]) {
+        const state = await go(page, p)
+        assert.equal(state.actual, Math.round(p), `${width}: cut state ${p}`)
+        assert.equal(state.reposo, true, `${width}: camera leg ${p} must remain a cut`)
+      }
     }
-    console.log(process.env.R3_STOP ? `${width}: stop ${process.env.R3_STOP} captured` : `${width}: stops and reverse cuts passed`)
-    await page.close()
+    console.log(`${width}: captured stops ${stops.map((i) => i + 1).join(', ')}${process.env.R3_STOP ? '' : `; rear move${sweepDistance === undefined ? ' checked' : ` swept clear by ${sweepDistance.toFixed(3)}m`}`}`)
+    await context.close()
   }
-} finally { await browser.close() }
+}
+
+async function injection() {
+  // Hold the first GLB: readable HTML and native nav must paint before the 3D scene.
+  let releaseOpening, requestedOpening
+  const openingHold = new Promise((r) => { releaseOpening = r })
+  const openingRequested = new Promise((r) => { requestedOpening = r })
+  const opening = await pageAt(390, (pg) => pg.route('**/vivo/parada-cabina.glb', async (r) => { requestedOpening(); await openingHold; await r.continue() }), false)
+  await openingRequested
+  assert.ok(await opening.page.locator('h1').isVisible())
+  assert.ok(await opening.page.locator('#escenas button').count() === 4)
+  assert.equal(await opening.page.evaluate(() => window.__vivo), undefined)
+  releaseOpening()
+  await opening.page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
+  await opening.context.close()
+
+  // A held cast keeps the last complete stop until it is attached; a held road keeps the roof stop.
+  for (const [name, pattern, destination, heldStop] of [
+    ['cast', '**/vivo/reparto.glb', 1, 0], ['road', '**/vivo/coche_*.glb', 3, 2],
+  ]) {
+    let release, requested
+    const hold = new Promise((r) => { release = r })
+    const asked = new Promise((r) => { requested = r })
+    const { context, page } = await pageAt(390, (pg) => pg.route(pattern, async (r) => { requested(); await hold; await r.continue() }))
+    if (name === 'road') await go(page, 2)
+    await scrollTo(page, destination)
+    await requested
+    await page.waitForTimeout(400)
+    const waiting = await page.evaluate(() => window.__vivo.estado())
+    assert.equal(waiting.progreso, heldStop, `${name}: last complete stop holds while the request is pending`)
+    release()
+    await page.waitForFunction((destination) => Math.abs(window.__vivo.estado().progreso - destination) < 0.001, destination, timeouts)
+    await context.close()
+  }
+
+  // Failed exterior and road assets do not advance the rail or retry once per frame.
+  for (const [name, pattern, destination, key, previous, priorButton, targetButton] of [
+    ['exterior', '**/vivo/parada-carroceria.glb', 1, 'exterior', 0, 'cabina', 'banda'],
+    ['road', '**/vivo/coche_*.glb', 3, 'camino', 2, 'caja', 'gira'],
+  ]) {
+    let requests = 0, fail = true
+    const { context, page } = await pageAt(390, (pg) => pg.route(pattern, (r) => { requests++; fail ? r.abort() : r.continue() }))
+    if (name === 'road') await go(page, 2)
+    await scrollTo(page, destination)
+    await page.waitForFunction((key) => window.__vivo.estado().listo[key] === 'fallo', key, timeouts)
+    const initial = requests
+    await page.waitForTimeout(1200)
+    const state = await page.evaluate(() => window.__vivo.estado())
+    assert.equal(state.progreso, previous, `${name}: failed request keeps prior stop`)
+    assert.equal(requests, initial, `${name}: no per-frame retry`)
+    fail = false
+    await page.locator(`#p-${priorButton}`).click()
+    await page.locator(`#p-${targetButton}`).click()
+    await page.waitForFunction((key) => window.__vivo.estado().listo[key] === 'listo', key, timeouts)
+    await page.waitForFunction((destination) => Math.abs(window.__vivo.estado().progreso - destination) < 0.001, destination, timeouts)
+    assert.ok(requests > initial, `${name}: explicit navigation retries the failed request`)
+    await context.close()
+  }
+
+  // A missing cast bake fails before the large cast GLB is requested.
+  let bakes = 0, casts = 0, missingBake = true
+  const missing = await pageAt(390, async (pg) => {
+    pg.on('request', (r) => { if (/\/vivo\/reparto\.glb/.test(r.url())) casts++ })
+    await pg.route('**/vivo/cabina-horno-reparto-p.bin', (r) => { bakes++; missingBake ? r.fulfill({ status: 404, body: 'missing' }) : r.continue() })
+  })
+  await scrollTo(missing.page, 1)
+  await missing.page.waitForFunction(() => window.__vivo.estado().listo.reparto === 'fallo', null, timeouts)
+  assert.ok(bakes > 0, 'missing cast bake was requested')
+  assert.equal(casts, 0, 'cast GLB stays behind the failed bake')
+  assert.equal((await missing.page.evaluate(() => window.__vivo.estado())).progreso, 0)
+  missingBake = false
+  await missing.page.locator('#p-cabina').click()
+  await missing.page.locator('#p-banda').click()
+  await missing.page.waitForFunction(() => window.__vivo.estado().listo.reparto === 'listo', null, timeouts)
+  assert.ok(casts > 0, 'cast request resumes after the bake returns')
+  await missing.context.close()
+  console.log('failure injections: opening, held cast/road, failed exterior/road, missing cast bake passed')
+}
+
+try {
+  await framing()
+  if (!process.env.R3_STOP) await injection()
+} finally {
+  await browser.close()
+}
+assert.deepEqual(errors, [])
+console.log('ALL PASS')

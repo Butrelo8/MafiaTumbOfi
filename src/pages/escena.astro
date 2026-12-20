@@ -68,7 +68,22 @@ const paradas = [
       section { background: var(--bg); }
       .still { display: block; }
     }
-    @media (max-width: 600px) { nav button { padding: 0 10px; font-size: 14px; } #creditos { display: none; } #gira .cuerpo { margin: 55vh 0 0; max-width: 100%; } }
+    @media (max-width: 600px) {
+      nav { width: calc(100vw - 24px); max-width: none; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; overflow: hidden; }
+      nav button { min-width: 0; min-height: 52px; padding: 5px 2px; font-size: 12px; line-height: 1.15; white-space: normal; }
+      #creditos { display: none; }
+      h1 { left: 12px; font-size: 13px; }
+      .cuerpo { width: fit-content; max-width: calc(100vw - 32px); padding: .375rem .75rem; }
+      #cabina .cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+      #cabina .cuerpo > * + * { margin-top: 0; }
+      #cabina .cuerpo :global(.boton) { grid-column: 1 / -1; }
+      #cabina .cuerpo a:not(.boton) { font-size: 11px; white-space: nowrap; }
+      #banda .cuerpo { max-width: min(20rem, calc(100vw - 32px)); font-size: 14px; line-height: 1.35; }
+      #caja .redes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+      #caja .redes li + li { border-top: 0; }
+      #caja .redes li:nth-child(n + 3) { border-top: 1px solid oklch(100% 0 0 / 0.14); }
+      #gira .cuerpo { margin: 55vh 0 0; max-width: calc(100vw - 32px); }
+    }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
   </style>
 </head>

@@ -13,11 +13,17 @@ describe('round-three route', () => {
       for (const aspect of [390 / 844, 1440 / 900]) expect(evaluar(i, aspect)).toMatchObject({ pos, mira, lens, actual: i, reposo: true })
     })
   })
-  test('the cuts hold each selected view and never interpolate through the truck in either direction', () => {
-    for (let i = 0; i < 3; i++) {
+  test('the first two legs stay cuts; the last leg moves reversibly between roof and rear', () => {
+    for (let i = 0; i < 2; i++) {
       expect(evaluar(i + 0.49999)).toMatchObject({ ...PARADAS[i], actual: i })
       expect(evaluar(i + 0.5)).toMatchObject({ ...PARADAS[i + 1], actual: i + 1 })
     }
+    expect(evaluar(2)).toMatchObject({ ...PARADAS[2], actual: 2, reposo: true })
+    expect(evaluar(3)).toMatchObject({ ...PARADAS[3], actual: 3, reposo: true })
+    expect(evaluar(2.5)).toMatchObject({
+      pos: PARADAS[2].pos.map((x, i) => (x + PARADAS[3].pos[i]) / 2),
+      mira: PARADAS[2].mira.map((x, i) => (x + PARADAS[3].mira[i]) / 2), lens: 31, actual: 3, reposo: false,
+    })
     const samples = Array.from({ length: 301 }, (_, i) => i / 100)
     expect(samples.map((p) => evaluar(p))).toEqual(samples.toReversed().map((p) => evaluar(p)).toReversed())
   })
@@ -35,5 +41,10 @@ describe('round-three route', () => {
     expect(prioridadRecursos(0)).toEqual(['exterior', 'reparto', 'camino'])
     expect(solicitudes(0, { exterior: 'no', reparto: 'no', camino: 'no' })).toEqual(['exterior'])
     expect(solicitudes(0, { exterior: 'listo', reparto: 'no', camino: 'no' })).toEqual(['reparto'])
+  })
+  test('the rear move waits for exterior and road assets', () => {
+    expect(requisitos(2)).toEqual(['exterior'])
+    expect(requisitos(2.01)).toEqual(['exterior', 'camino'])
+    expect(requisitos(3)).toEqual(['exterior', 'camino'])
   })
 })

@@ -66,6 +66,26 @@ describe('baked cabin light', () => {
     expect(m.geometry.index!.count).toBe(3)
   })
 
+  test('phone: lifts only the baked console trim for a readable dash', () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array([
+      1.498, 1.222, -1.066, 1.508, 1.222, -1.066, 2.298, 1.222, -1.066,
+    ]), 3))
+    geo.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3))
+    geo.setIndex([0, 1, 2])
+    const m = new Mesh(geo, new MeshStandardMaterial({ name: 'web_plastico' }))
+    m.name = 'g63_plastico'
+    const g = new Group(); g.add(m)
+    const h = decodificarHorno(empaquetar(1, [{ k: 'cabina/g63_plastico', v: 3, idx: [0, 1, 2], g: [0, 0, 0], dr: [0, 0, 0], db: [0, 0, 0] }]))
+
+    hornearCabina(g, h, true)
+
+    const nueva = g.children.find((c) => c !== m) as Mesh
+    expect(nueva.geometry.attributes.color.getX(0)).toBeCloseTo(0.18, 5)
+    expect(nueva.geometry.attributes.color.getX(1)).toBeCloseTo(0.18, 4)
+    expect(nueva.geometry.attributes.color.getX(2)).toBe(0)
+  })
+
   test('phone: outward-facing roof triangles keep the lit exterior material', () => {
     const geo = new BufferGeometry()
     geo.setAttribute('position', new BufferAttribute(new Float32Array([
