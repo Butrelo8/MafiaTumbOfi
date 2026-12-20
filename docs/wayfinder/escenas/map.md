@@ -106,6 +106,10 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Sweep streetlights across the cabin](tickets/25-streetlight-sweep.md): open, blocked by 19.
 - [Add layered roadside depth](tickets/26-layer-roadside.md): open, blocked by 19.
 - [Trial KTX2 on streamed faces](tickets/27-ktx2-streamed-faces.md): open, blocked by 22.
+- [Night road reflections and roadside rhythm](tickets/37-night-road-reflections.md): open, building (cookingbit, 2026-12-20).
+- [Bake the light on the three outside stops](tickets/40-outside-stop-bakes.md): open, from Kimi's per-stop lightmaps.
+- [Restrained bloom on desktop lamps](tickets/41-desktop-bloom.md): open, unblocked.
+- [Finish the near roadside kit](tickets/42-roadside-kit.md): open, blocked by 26 and 37.
 - The sticker art itself (our own illustration plus each platform's unaltered glyph, plan v2 §2). It is graduated when
   ticket 12 starts.
 - The bed props' final list. Plan v2 keeps them as stand-ins the owner may swap.
