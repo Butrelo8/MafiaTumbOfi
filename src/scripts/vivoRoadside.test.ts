@@ -1,10 +1,14 @@
 import { expect, test } from 'bun:test'
-import { InstancedMesh, Matrix4, MeshBasicMaterial, Texture, TextureLoader, Vector3 } from 'three'
+import { InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Texture, TextureLoader, Vector3 } from 'three'
 import { roadside } from './vivoRoadside'
 
 test('roadside chunks retain every original instance and bound each one', () => {
   const load = TextureLoader.prototype.load
-  TextureLoader.prototype.load = () => new Texture()
+  TextureLoader.prototype.load = (_url, onLoad) => {
+    const texture = new Texture()
+    onLoad?.(texture)
+    return texture
+  }
   try {
     const group = roadside(), found = new Map<number, string[]>()
     const matrix = new Matrix4()
@@ -20,17 +24,30 @@ test('roadside chunks retain every original instance and bound each one', () => 
       }
       found.set(color, points)
     }
-    const posts: string[] = [], fences: string[] = []
+    const posts: string[] = [], fences: string[] = [], shrubs: string[] = [], boards: string[] = []
     for (let k = -1; k <= 2; k++) for (let i = 0; i < 64; i++) for (const side of [-1, 1]) {
       const y = k * 768 + i * 12
       if ((i + (side > 0 ? 3 : 0)) % 17 !== 0) posts.push(`${side > 0 ? 5.8 : -5.5},${y}`)
       if ((i + (side > 0 ? 7 : 2)) % 13 > 1) fences.push(`${side > 0 ? 12 : -13},${y}`)
+      if ((i + (side > 0 ? 2 : 0)) % 5 !== 0) shrubs.push(`${side > 0 ? 9 : -9},${y + (side > 0 ? 3 : 0)}`)
     }
+    for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) boards.push(`${i % 2 ? -14 : 14},${k * 768 + i * 96 + 48}`)
     const rounded = (a: string[]) => a.map((p) => p.replace('5.800000190734863', '5.8')).sort()
     expect(rounded(found.get(0xaaa69a)!)).toEqual(posts.sort())
     expect(rounded(found.get(0xe8c487)!)).toEqual(posts.sort())
     expect(rounded(found.get(0x665c4b)!)).toEqual(fences.sort())
+    expect(rounded(found.get(0x4e5138)!)).toEqual(shrubs.sort())
+    expect(rounded(found.get(0xa39b78)!)).toEqual(boards.sort())
     expect(group.children.filter((x) => x instanceof InstancedMesh).length).toBeGreaterThan(3)
+
+    const shops = group.children.filter((x) => x.name === 'llantera')
+    expect(shops).toHaveLength(4)
+    for (const [i, shop] of shops.entries()) {
+      expect(shop.position.z).toBe(-((i - 1) * 768))
+      const positions = (shop as Mesh).geometry.getAttribute('position')
+      expect([positions.getX(0), positions.getZ(0)]).toEqual([39, 21])
+      expect([positions.getX(4), positions.getZ(4)]).toEqual([-45, -67])
+    }
 
     const reflector = group.children.find((x) => x instanceof InstancedMesh && (x.material as MeshBasicMaterial).color.getHex() === 0xe8c487)!
     const material = reflector.material as MeshBasicMaterial
