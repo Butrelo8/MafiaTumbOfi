@@ -27,6 +27,20 @@ function polygons(shapes: number[][][]) {
 export function roadside() {
   const group = new Group(), matrix = new Matrix4()
   const flash = { uFuerza: { value: 0 } }
+  const instanced = (geo: BufferGeometry, mat: MeshBasicMaterial, points: [number, number][]) => {
+    // Keep nearby instances together: a single 3 km-wide bound makes every repeat draw at every camera.
+    const tramos = new Map<number, [number, number][]>()
+    for (const p of points) {
+      const k = Math.floor(p[1] / 192), tramo = tramos.get(k) ?? []
+      tramo.push(p); tramos.set(k, tramo)
+    }
+    for (const tramo of tramos.values()) {
+      const mesh = new InstancedMesh(geo, mat, tramo.length)
+      tramo.forEach(([x, z], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, -z)))
+      mesh.instanceMatrix.needsUpdate = true
+      group.add(mesh)
+    }
+  }
   const make = (rects: number[][], color: number, points: [number, number][], reflector = false) => {
     const geo = panel(rects), mat = new MeshBasicMaterial({ color, side: DoubleSide })
     if (reflector) {
@@ -46,29 +60,26 @@ export function roadside() {
       }
       mat.customProgramCacheKey = () => 'poste-reflector-faro'
     }
-    // Keep nearby instances together: a single 3 km-wide bound makes every post and fence draw at every camera.
-    const tramos = new Map<number, [number, number][]>()
-    for (const p of points) {
-      const k = Math.floor(p[1] / 192), tramo = tramos.get(k) ?? []
-      tramo.push(p); tramos.set(k, tramo)
-    }
-    for (const tramo of tramos.values()) {
-      const mesh = new InstancedMesh(geo, mat, tramo.length)
-      tramo.forEach(([x, y], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, -y)))
-      mesh.instanceMatrix.needsUpdate = true
-      group.add(mesh)
-    }
+    instanced(geo, mat, points)
   }
-  const posts: [number, number][] = [], fences: [number, number][] = []
+  const posts: [number, number][] = [], fences: [number, number][] = [], shrubs: [number, number][] = [], boards: [number, number][] = []
   // Cover both ends of the 768 m wrap, including the full visible distance at either phase.
   for (let k = -1; k <= 2; k++) for (let i = 0; i < 64; i++) for (const side of [-1, 1]) {
     const y = k * PERIODO + i * 12
     if ((i + (side > 0 ? 3 : 0)) % 17 !== 0) posts.push([side > 0 ? 5.8 : -5.5, y])
     if ((i + (side > 0 ? 7 : 2)) % 13 > 1) fences.push([side > 0 ? 12 : -13, y])
+    if ((i + (side > 0 ? 2 : 0)) % 5 !== 0) shrubs.push([side > 0 ? 9 : -9, y + (side > 0 ? 3 : 0)])
   }
   make([[-.09, .09, 0, 1.05]], 0xaaa69a, posts)
   make([[-.095, .095, .72, .88]], 0xe8c487, posts, true)
   make([[-.06, .06, 0, 1.25], [-6, 6, .4, .45], [-6, 6, .95, 1]], 0x665c4b, fences)
+  instanced(polygons([[[-1.2, 0], [-1, .48], [-.62, .66], [-.22, .52], [.16, .82], [.55, .68], [.9, .44], [1.15, 0]]]),
+    new MeshBasicMaterial({ color: 0x4e5138, side: DoubleSide }), shrubs)
+  for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) {
+    const z = k * PERIODO + i * 96 + 48
+    boards.push([i % 2 ? -14 : 14, z])
+  }
+  make([[-.06, .06, 0, 1.35], [-.48, .48, .82, 1.35]], 0xa39b78, boards)
 
   // Sparse chapel silhouettes sit beyond opposite verges, framed by the front and rear portrait cuts.
   const landmarks = new Group()
@@ -96,15 +107,26 @@ export function roadside() {
   }
   group.add(landmarks)
 
-  // One pre-painted, transparent strip: the shop is always beyond the fence, in front of the treeline.
+  // Pre-painted transparent shop panels sit beyond the fence, in front of the treeline.
   new TextureLoader().load('/vivo/llantera.webp', (map) => {
     map.colorSpace = SRGBColorSpace
     const material = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
-    const geo = panel([[-22, 22, 0, 11]])
-    geo.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2))
+    const positions: number[] = [], uvs: number[] = [], indices: number[] = []
+    const addShop = (x: number, z0: number, z1: number, reverse: boolean) => {
+      const n = positions.length / 3
+      positions.push(x, 0, z0, x, 0, z1, x, 8, z1, x, 8, z0)
+      uvs.push(reverse ? 1 : 0, 0, reverse ? 0 : 1, 0, reverse ? 0 : 1, 1, reverse ? 1 : 0, 1)
+      indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
+    }
+    // Keep both shops clear of the truck silhouette: stop 2 looks left behind it, stop 4 left toward the horizon.
+    addShop(32, 37, 67, false)
+    addShop(-45, -67, -37, true)
+    const geo = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+      .setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2)).setIndex(indices)
     for (let k = -1; k <= 2; k++) {
       const shop = new Mesh(geo, material)
-      shop.position.set(39, 0, -(100 + k * PERIODO))
+      shop.name = 'llantera'
+      shop.position.z = -k * PERIODO
       group.add(shop)
     }
   })
