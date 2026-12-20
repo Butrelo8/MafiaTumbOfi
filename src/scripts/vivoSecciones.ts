@@ -222,6 +222,7 @@ export async function arrancar() {
     estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
+  let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
   function ajustar() {
     const w = innerWidth, h = innerHeight
     renderer.setSize(w, h, false)
@@ -233,7 +234,6 @@ export async function arrancar() {
   const sondear = crearSondeo()
   let barridoActivo = true, barridoGan = 1
   // desktop only, after the first frames: the module is its own chunk and a phone never asks for it (?sinbloom: measuring aid)
-  let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
   if (!TELEFONO && !q.has('sinbloom')) {
     addEventListener('vivo-primer-cuadro', () => import('../lib/vivoBloom').then((m) => { bloom = m.crearBloom(renderer, scene, cam, innerWidth, innerHeight, dpr) }).catch((e) => console.warn('[vivo] bloom', e)), { once: true })
   }
