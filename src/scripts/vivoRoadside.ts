@@ -24,8 +24,8 @@ function polygons(shapes: number[][][]) {
   return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex(indices)
 }
 
-function tableroKm() {
-  const ancho = 0.54, alto = 1.37, radio = 0.045, base = 1
+function tableroKm(ancho = 0.54, alto = 1.37, base = 1) {
+  const radio = Math.min(0.055, ancho * 0.08)
   const puntos: [number, number][] = []
   for (const [y, x, inicio] of [[base + radio, -ancho / 2 + radio, Math.PI], [base + radio, ancho / 2 - radio, 1.5 * Math.PI], [base + alto - radio, ancho / 2 - radio, 0], [base + alto - radio, -ancho / 2 + radio, 0.5 * Math.PI]] as [number, number, number][]) {
     for (let i = 0; i <= 3; i++) {
@@ -43,8 +43,8 @@ function tableroKm() {
     .setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2)).setIndex(indices)
 }
 
-function posteKm() {
-  const positions = [-0.045, 0, 0, 0.045, 0, 0, 0.045, 1, 0, -0.045, 1, 0]
+function posteKm(alto = 1) {
+  const positions = [-0.045, 0, 0, 0.045, 0, 0, 0.045, alto, 0, -0.045, alto, 0]
   return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex([0, 1, 2, 0, 2, 3])
 }
 
@@ -87,7 +87,7 @@ export function roadside() {
     }
     instanced(geo, mat, points)
   }
-  const posts: [number, number][] = [], fences: [number, number][] = [], shrubs: [number, number][] = [], boards: [number, number][] = []
+  const posts: [number, number][] = [], fences: [number, number][] = [], shrubs: [number, number][] = [], boards: [number, number][] = [], closeBoard: [number, number][] = []
   // Cover both ends of the 768 m wrap, including the full visible distance at either phase.
   for (let k = -1; k <= 2; k++) for (let i = 0; i < 64; i++) for (const side of [-1, 1]) {
     const y = k * PERIODO + i * 12
@@ -102,12 +102,16 @@ export function roadside() {
     new MeshBasicMaterial({ color: 0x4e5138, side: DoubleSide }), shrubs)
   for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) {
     const z = k === 0 && i === 0 ? 7 : k * PERIODO + i * 96 + 48
-    boards.push([k === 0 && i === 0 ? -6 : i % 2 ? 9.5 : -9.5, z])
+    const board: [number, number] = [k === 0 && i === 0 ? -6 : i % 2 ? 9.5 : -9.5, z]
+    if (k === 0 && i === 0) closeBoard.push(board)
+    else boards.push(board)
   }
   instanced(posteKm(), new MeshBasicMaterial({ color: 0x77766d, side: DoubleSide }), boards)
+  instanced(posteKm(0.5), new MeshBasicMaterial({ color: 0x77766d, side: DoubleSide }), closeBoard)
   const km = new TextureLoader().load('/vivo/kilometraje.svg')
   km.colorSpace = SRGBColorSpace
   instanced(tableroKm(), new MeshBasicMaterial({ map: km, side: DoubleSide }), boards, 'kilometraje')
+  instanced(tableroKm(0.86, 2.2, 0.5), new MeshBasicMaterial({ map: km, side: DoubleSide }), closeBoard, 'kilometraje-cerca')
 
   // Sparse chapel silhouettes sit beyond opposite verges, framed by the front and rear portrait cuts.
   const landmarks = new Group()

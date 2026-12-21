@@ -1,0 +1,11 @@
+sample	progress	board_px_x_y_w_h	digit_heights_px
+1	255		pending
+2	260		pending
+3	265		pending
+4	270	0,261,20,85	pending
+5	275	12,261,25,46	pending
+6	280	30,273,28,70	pending
+7	285	44,262,27,81	pending
+8	290	55,262,26,80	pending
+9	295	61,262,26,80	pending
+10	300	63,262,26,80	17,16,17

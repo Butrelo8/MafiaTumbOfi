@@ -22,6 +22,12 @@ async function pageAt(width, routes, waitForScene = true) {
   await page.route('**/wa/**', (r) => r.abort())
   if (routes) await routes(page)
   await page.goto(`${url}?f=0`, { waitUntil: 'domcontentloaded' })
+  await page.addStyleTag({ content: `
+    [id^="banda-"], [class^="banda-"], [class*=" banda-"], [data-corte], .corte,
+    .ev-banda video, .ev-banda picture, .ev-banda img, #maestros img, .maestros img {
+      visibility: hidden !important;
+    }
+  ` })
   if (waitForScene) await page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
   return { context, page }
 }
