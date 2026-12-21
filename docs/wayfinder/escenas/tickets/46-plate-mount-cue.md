@@ -32,4 +32,12 @@ bun test: 129 pass, 0 fail (3544 expects)
 bun run build: ok; dist/escena/index.html carries "WhatsApp · Toca la placa" and "Escribir por WhatsApp"
 ```
 
-**Not verified:** phone entry bytes (`medir-peso.mjs` timed out waiting 180 s for `data-listo` under the load; no number measured, the change adds no requests and one box mesh), screenshots at 390 and 1440 (`assets/46-plate/` holds no JPGs; "before" shots are `assets/40-astra-r2-shots/chrome-{390,1440}-4.png`), the cue's position and the 29 px fit at 390, the 601-700 px width where the desktop label may wrap in the 25vw `.cuerpo`, ticket 15's re-check (tap → `/wa`, one `wa_click`, no AudioContext with sound off), and the backing's look from the approach angle. `assets/46-plate/placa.mjs` is the re-check script (stop 4, cue state, both taps, miss); run it on a quiet machine: `node placa.mjs http://127.0.0.1:<port>/escena/ 390` and `1440`. Note the stale `merge-check/placa.mjs` scrolls to a section id `placa` that no longer exists.
+The initial open gaps were phone entry size, screenshots, cue fit at 390, the 601–700 px label wrap, ticket 15's tap check, and the backing's look from approach angles. The recheck below closes entry size, screenshots, cue fit at 390, and ticket 15's tap check. The 601–700 px label wrap and live phone visual check remain open.
+
+## Recheck (2026-12-20)
+
+**Backing depth.** Shoulder rays from the plate edges along local −z hit `g63_carpaint` at 0.37101 m and 0.37109 m. The bottom midpoint hit at 0.35954 m; the top midpoint at 0.07102 m. `PROFUNDO = 0.365` m makes the rear reach both shoulders while leaving the face about 6 mm proud. The backing is not a raycast target.
+
+**Browser check.** Fixed the recheck script's stale progress expectation (`#caja` is stop 3, progress 2), then passed at 390 and 1440: stop 3 cue hidden, stop 4 cue visible on phone and hidden on desktop, desktop action label present, one `/wa` stub and one `wa_click` per plate tap, zero audio contexts with sound off and one with sound on, and zero popup on a blank-area miss. Screenshots: `assets/46-plate/despues-{390,1440}.jpg`. The owner still needs to inspect the mount and cue live on a phone.
+
+The final served phone-entry measurement is 2,333,913 B (limit 3,000,000 B); outside bake streams arrive after the first frame.

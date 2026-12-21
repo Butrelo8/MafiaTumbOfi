@@ -1,6 +1,6 @@
 import { BoxGeometry, DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from 'three'
 
-const PROFUNDO = .06 // m, backing depth: face to the bumper shoulders
+const PROFUNDO = .365 // m; shoulder rays hit at .37101 / .37109 with the face 6 mm proud
 
 /** Rear plate and its pointer target travel with the truck; the DOM link owns navigation and tracking. `elegible` says the camera
  * rests on rear B: outside it the plate neither flashes nor books. The returned `revisar` runs each frame to drop a stale hover. */

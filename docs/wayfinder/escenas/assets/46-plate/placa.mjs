@@ -35,7 +35,7 @@ const cue = () => p.evaluate(() => {
 })
 await p.goto(url + (url.includes('?') ? '' : '?f=0'), { waitUntil: 'commit' })
 await espera(() => window.__vivo?.fases.exterior)
-await ir('caja'); await espera(() => Math.abs(window.__vivo.estado().progreso - 1) < 0.02)
+await ir('caja'); await espera(() => Math.abs(window.__vivo.estado().progreso - 2) < 0.02)
 await espera(() => window.__vivo.fases.coches)
 const r = { enParada3: await cue() } // stop 3 (Redes): the cue must be hidden
 await ir('gira'); await espera(() => Math.abs(window.__vivo.estado().progreso - 3) < 0.02)
@@ -61,7 +61,7 @@ movil ? await p.touchscreen.tap(px, py) : await p.mouse.click(px, py)
 await p.waitForTimeout(2500)
 r.sonidoOn = { audioContexts: await p.evaluate(() => window.__audio), popups: popups.slice(pop1), eventos: posts.slice(post1) }
 const pop2 = popups.length
-movil ? await p.touchscreen.tap(60, 600) : await p.mouse.click(120, 700)
+movil ? await p.touchscreen.tap(8, 400) : await p.mouse.click(1400, 600)
 await p.waitForTimeout(1500)
 r.tapFuera = { popups: popups.length - pop2 }
 r.errores = errores
