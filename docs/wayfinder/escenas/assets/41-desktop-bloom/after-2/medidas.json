@@ -1,0 +1,39 @@
+{
+  "1440-con": {
+    "paradas": [
+      {
+        "frame": 5666.5,
+        "render": 1.7000000178813934,
+        "bloom": true,
+        "calls": 95,
+        "tris": 1131710,
+        "dpr": 1
+      },
+      {
+        "frame": 9833,
+        "render": 1.9000000059604645,
+        "bloom": true,
+        "calls": 123,
+        "tris": 1197837,
+        "dpr": 1
+      },
+      {
+        "frame": 3383.20000000007,
+        "render": 1.9000000059604645,
+        "bloom": true,
+        "calls": 115,
+        "tris": 1203787,
+        "dpr": 1
+      },
+      {
+        "frame": 5066.5,
+        "render": 2.2000000178813934,
+        "bloom": true,
+        "calls": 130,
+        "tris": 1202736,
+        "dpr": 1
+      }
+    ],
+    "errores": []
+  }
+}

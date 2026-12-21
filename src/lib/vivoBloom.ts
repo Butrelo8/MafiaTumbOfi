@@ -7,7 +7,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
-export const FUERZA = 0.35, RADIO = 0.3, UMBRAL = 1.0
+export const FUERZA = 0.35, RADIO = 0.3, UMBRAL = 2.0
 
 export function crearBloom(renderer: WebGLRenderer, scene: Scene, cam: Camera, w: number, h: number, dpr: number) {
   const destino = new WebGLRenderTarget(w * dpr, h * dpr, { type: HalfFloatType, samples: 4 })

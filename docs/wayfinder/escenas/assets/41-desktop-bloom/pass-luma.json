@@ -1,0 +1,18 @@
+{
+  "method": "Rec. 709 linear luma from UnrealBloomPass renderTargetsHorizontal[0], measured after render on SwiftShader; desktop viewport 1440x900, target 720x450",
+  "thresholds": [1.0, 2.0],
+  "crops_viewport_px": {
+    "hood_stop2": { "x": 0, "y": 520, "width": 350, "height": 240 },
+    "far_road_headlamp_stop4": { "x": 1310, "y": 145, "width": 110, "height": 105 }
+  },
+  "luma_mean_p95_p99": {
+    "hood_stop2": {
+      "threshold_1.0": [0.0186827908, 0.0668319092, 0.3056678223],
+      "threshold_2.0": [0.0018443030, 0.0051339028, 0.0191634993]
+    },
+    "far_road_headlamp_stop4": {
+      "threshold_1.0": [0.1202810247, 0.4560831055, 1.5347843750],
+      "threshold_2.0": [0.1127077800, 0.4143709473, 1.4815205078]
+    }
+  }
+}
