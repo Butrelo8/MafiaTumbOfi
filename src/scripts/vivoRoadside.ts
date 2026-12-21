@@ -24,10 +24,34 @@ function polygons(shapes: number[][][]) {
   return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex(indices)
 }
 
+function tableroKm() {
+  const ancho = 0.54, alto = 1.37, radio = 0.045, base = 1
+  const puntos: [number, number][] = []
+  for (const [y, x, inicio] of [[base + radio, -ancho / 2 + radio, Math.PI], [base + radio, ancho / 2 - radio, 1.5 * Math.PI], [base + alto - radio, ancho / 2 - radio, 0], [base + alto - radio, -ancho / 2 + radio, 0.5 * Math.PI]] as [number, number, number][]) {
+    for (let i = 0; i <= 3; i++) {
+      const a = inicio + i * Math.PI / 6
+      puntos.push([y + radio * Math.sin(a), x + radio * Math.cos(a)])
+    }
+  }
+  const positions = [0, base + alto / 2, 0], uvs = [0.5, 0.5], indices: number[] = []
+  for (const [y, x] of puntos) {
+    positions.push(x, y, 0)
+    uvs.push(x / ancho + 0.5, (y - base) / alto)
+  }
+  for (let i = 0; i < puntos.length; i++) indices.push(0, i + 1, (i + 1) % puntos.length + 1)
+  return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+    .setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2)).setIndex(indices)
+}
+
+function posteKm() {
+  const positions = [-0.045, 0, 0, 0.045, 0, 0, 0.045, 1, 0, -0.045, 1, 0]
+  return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex([0, 1, 2, 0, 2, 3])
+}
+
 export function roadside() {
   const group = new Group(), matrix = new Matrix4()
   const flash = { uFuerza: { value: 0 } }
-  const instanced = (geo: BufferGeometry, mat: MeshBasicMaterial, points: [number, number][]) => {
+  const instanced = (geo: BufferGeometry, mat: MeshBasicMaterial, points: [number, number][], name = '') => {
     // Keep nearby instances together: a single 3 km-wide bound makes every repeat draw at every camera.
     const tramos = new Map<number, [number, number][]>()
     for (const p of points) {
@@ -36,6 +60,7 @@ export function roadside() {
     }
     for (const tramo of tramos.values()) {
       const mesh = new InstancedMesh(geo, mat, tramo.length)
+      mesh.name = name
       tramo.forEach(([x, z], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, 0, -z)))
       mesh.instanceMatrix.needsUpdate = true
       group.add(mesh)
@@ -76,10 +101,13 @@ export function roadside() {
   instanced(polygons([[[-1.2, 0], [-1, .48], [-.62, .66], [-.22, .52], [.16, .82], [.55, .68], [.9, .44], [1.15, 0]]]),
     new MeshBasicMaterial({ color: 0x4e5138, side: DoubleSide }), shrubs)
   for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) {
-    const z = k * PERIODO + i * 96 + 48
-    boards.push([i % 2 ? -14 : 14, z])
+    const z = k === 0 && i === 0 ? 7 : k * PERIODO + i * 96 + 48
+    boards.push([k === 0 && i === 0 ? -6 : i % 2 ? 9.5 : -9.5, z])
   }
-  make([[-.06, .06, 0, 1.35], [-.48, .48, .82, 1.35]], 0xa39b78, boards)
+  instanced(posteKm(), new MeshBasicMaterial({ color: 0x77766d, side: DoubleSide }), boards)
+  const km = new TextureLoader().load('/vivo/kilometraje.svg')
+  km.colorSpace = SRGBColorSpace
+  instanced(tableroKm(), new MeshBasicMaterial({ map: km, side: DoubleSide }), boards, 'kilometraje')
 
   // Sparse chapel silhouettes sit beyond opposite verges, framed by the front and rear portrait cuts.
   const landmarks = new Group()

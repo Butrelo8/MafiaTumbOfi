@@ -10,10 +10,11 @@ test('roadside chunks retain every original instance and bound each one', () => 
     return texture
   }
   try {
-    const group = roadside(), found = new Map<number, string[]>()
+    const group = roadside(), found = new Map<number, string[]>(), kmBoards: InstancedMesh[] = []
     const matrix = new Matrix4()
     for (const child of group.children) {
       if (!(child instanceof InstancedMesh)) continue
+      if (child.name === 'kilometraje') kmBoards.push(child)
       const color = (child.material as MeshBasicMaterial).color.getHex()
       const points = found.get(color) ?? []
       child.computeBoundingSphere()
@@ -31,13 +32,21 @@ test('roadside chunks retain every original instance and bound each one', () => 
       if ((i + (side > 0 ? 7 : 2)) % 13 > 1) fences.push(`${side > 0 ? 12 : -13},${y}`)
       if ((i + (side > 0 ? 2 : 0)) % 5 !== 0) shrubs.push(`${side > 0 ? 9 : -9},${y + (side > 0 ? 3 : 0)}`)
     }
-    for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) boards.push(`${i % 2 ? -14 : 14},${k * 768 + i * 96 + 48}`)
+    for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) boards.push(`${k === 0 && i === 0 ? -6 : i % 2 ? 9.5 : -9.5},${k === 0 && i === 0 ? 7 : k * 768 + i * 96 + 48}`)
     const rounded = (a: string[]) => a.map((p) => p.replace('5.800000190734863', '5.8')).sort()
     expect(rounded(found.get(0xaaa69a)!)).toEqual(posts.sort())
     expect(rounded(found.get(0xe8c487)!)).toEqual(posts.sort())
     expect(rounded(found.get(0x665c4b)!)).toEqual(fences.sort())
     expect(rounded(found.get(0x4e5138)!)).toEqual(shrubs.sort())
-    expect(rounded(found.get(0xa39b78)!)).toEqual(boards.sort())
+    expect(rounded(found.get(0x77766d)!)).toEqual(boards.sort())
+    expect(kmBoards).toHaveLength(16)
+    expect(kmBoards.reduce((n, mesh) => n + mesh.count, 0)).toBe(32)
+    for (const mesh of kmBoards) {
+      expect(mesh.material).toHaveProperty('map')
+      expect(mesh.geometry.getAttribute('uv').count).toBe(mesh.geometry.getAttribute('position').count)
+      expect(mesh.geometry.index!.count).toBeGreaterThan(30)
+      for (let i = 0; i < mesh.geometry.getAttribute('position').count; i++) expect(mesh.geometry.getAttribute('position').getZ(i)).toBe(0)
+    }
     expect(group.children.filter((x) => x instanceof InstancedMesh).length).toBeGreaterThan(3)
 
     const shops = group.children.filter((x) => x.name === 'llantera')
