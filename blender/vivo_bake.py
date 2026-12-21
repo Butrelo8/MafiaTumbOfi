@@ -14,7 +14,8 @@ Writes <out_dir>/cabina-horno.npz (+ .json): per mesh the vertex indices the rai
 in the page). scripts/vivo-horno-empaquetar.py turns it into the page's cabina-horno-{d,p}.bin.
 
 Mode `cabina` with GT_EXTERIOR=<stops, e.g. 4 or 2,3,4> and GT_LARGO=0.25 (ticket 40, 2026-12-20) bakes the exterior cuts' light for the outside stops
-(2 front, 3 roof, 4 rear) into <out_dir>/exterior-horno.npz: matte parts (tyres, plastic, wheels, calipers, cargo) get a Combined radiance (`ext/<mesh>`);
+(2 front, 3 roof, 4 rear) into <out_dir>/exterior-horno.npz: matte parts (tyres, plastic, wheels, cargo) get a Combined radiance (`ext/<mesh>`);
+red calipers stay live so their material hue does not take the bake's red light;
 glossy parts (paint, chrome, aluminium, carbon) keep the page's environment and get only a warm-bounce radiance (`warm/<mesh>`, light only, Diffuse
 direct + indirect from the headlights behind the truck) and an ambient-occlusion factor (`oclu/<mesh>`). scripts/vivo-horno-empaquetar.py packs it.
 
@@ -420,7 +421,7 @@ def exterior(k):
     fondo[1].default_value = E("GT_MUNDO", "1.0")
     sc.world.light_settings.distance = E("GT_AO", "1.2")
     bvh = arbol([o for o in cab + ext + carga if o.type == "MESH" and "vidrio" not in o.name] + [suelo])
-    MATE = re.compile(r"(?:ext:g63_(goma|plastico|rin_negro|pinza)|carga:(rueda\d|carga_red))")  # the k3_* props are textured: `subdividir` carries no uv, they stay live (they still occlude)
+    MATE = re.compile(r"(?:ext:g63_(goma|plastico|rin_negro)|carga:(rueda\d|carga_red))")  # red pinza stays live; k3_* props stay live because `subdividir` carries no uv
     BRILLO = re.compile(r"ext:g63_(carpaint|cromo|aluminio|carbono)")
     mates = [o for o in mallas if MATE.match(o.name)]
     brillos = [o for o in mallas if BRILLO.match(o.name)]

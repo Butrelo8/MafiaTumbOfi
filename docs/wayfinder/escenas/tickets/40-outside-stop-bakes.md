@@ -51,7 +51,7 @@ bake files load after the first frame (26,192 + 12,064 + 11,330 B on the wire), 
 
 **Stills** (`assets/40-bake/parada{2,3,4}-{1440,390}-antes-despues.jpg`, left before, right after, `PARADA=n scripts/vivo-horno-tomas.mjs`).
 
-**Known gaps / not verified**
+**Initial known gaps / not verified (rechecked below)**
 - Stop 4 tail lamps and stop 2 brake calipers read redder than before (the matte bake lights the red lens and the calipers); cause for the lamps not isolated. Exposure call (`0.8`) or exclude `pinza`.
 - The warm "headlight bounce" is a car behind the truck (stop 4 reading); stop 2 and 3 have no light of their own in the bake. The amber sweep (`barrerExterior`) is lost on baked matte triangles (bumper, wheel).
 - Phone paint and chrome were not made unlit (audit warning): they only gain occlusion and the warm bounce. Mid-day variant, real phone GPU, Safari: not checked.
@@ -59,3 +59,13 @@ bake files load after the first frame (26,192 + 12,064 + 11,330 B on the wire), 
 - Round 1-3 tuning of the exposure was by eye on stop 4 only; stops 2 and 3 use the same numbers.
 
 visual: owner checks the outside stops read grounded and lit by the road, not flat.
+
+## Recheck (2026-12-20)
+
+**Calipers.** Removed `g63_pinza` from the matte bake selector. The regenerated desktop and phone headers each list 7 meshes and no `pinza`; the live material now keeps its original red hue. Packed files in bytes: `exterior-horno-d/p` 26,201 / 23,891; `exterior-calido-d/p` 12,961 / 11,824; `exterior-oclu-d/p` 12,613 / 11,087.
+
+**Tail lamps.** The `web_luz_calavera` material remains marked `solo` before fusion and is absent from the bake header. The packer's `0.8` scales baked radiance; it is not renderer exposure. A same-build SwiftShader capture with exterior bins bypassed and enabled gave the lamp crop the same red-pixel median in both cases: 11.4° hue, 179.4 luma (1,362 red pixels each). The lamp core therefore does not shift with the matte bake or its exposure. The older JPEG composite measured 10.9° / 53.1 before and 6.9° / 32.9 after; it is a different capture pipeline, so only the controlled PNG A/B is used to isolate the bake.
+
+**Caliper crop.** The same-build 390 px crop was pixel-identical with bake bypassed or enabled (2,016 pixels; 0 RGB differences). Both had median 27.0° hue / 26.3 luma over 209 red pixels. The older JPEG composite measured 26.7° / 22.2 before and 21.4° / 19.4 after baking, so the restored live caliper is back at the pre-bake hue.
+
+Controlled crops and the rerunnable comparison are in `assets/40-bake/crops/` and `assets/40-bake/medir-colores.mjs`. Crop masks: lamp `R>24, R>1.45G, R>1.45B`; caliper `R>18, R>1.25G, R>1.25B`. Current bake on/off crops are visually matched at the same stop and viewport. The owner still needs to check the outside stops on a phone.
