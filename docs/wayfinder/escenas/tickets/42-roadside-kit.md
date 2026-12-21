@@ -58,3 +58,10 @@ Stills in `assets/42-roadside/` (`{390,1440}-stop{2,4}.jpg`, phase 0 because the
 - Shrubs are visible at stop 4.
 - The stop 4 stills were captured before the stop 2 move; the stop 4 shop code did not change.
 - Not verified: motion density (how fast the verge passes, whether it looks busy), and the 150-instance phone cap was not counted in a run.
+
+## Follow-up measurements (2026-12-21)
+
+- At 390 px, the earlier board digits measured about 6 px and the board was visible in 1/10 sampled frames. After the visibility fix, all three digits are at least 14 px in 5/7 frames where the board is in frame; the board is visible in 7/10 frames. A scene overlay covers two digits in sample 5.
+- At 1440 px, no earlier digit baseline was recorded. The board is visible in all 10/10 sampled frames, with digits measuring 42–52 px.
+- The current `/escena/` entry is 2,334,000 B against the 3,000,000 B limit. Gestures 1–5 each transfer 0 B against the 1,048,576 B limit.
+- Frame positions, digit measurements, and captures: `assets/42-roadside/after-km-v2/measurements.tsv`, `390-stop4-board.png`, `1440-stop4-board.png`, `390-stop4-10-frames.png`, and `1440-stop4-10-frames.png`.
