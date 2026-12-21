@@ -33,4 +33,12 @@ Measured with `scripts/medir-parabrisas.mjs` (windshield crop, cast hidden vs sh
 Phone entry: 2,332,810 bytes (limit 3,000,000). `bun test` 134 pass, `bun run build` ok.
 Shots: `assets/44-windshield/{before,after}-{390,1440}.jpg` (full frame) and `recorte-{390,1440}-antes-sin-con-despues-sin-con.jpg` (crop: before without/with cast, then after without/with cast).
 
-Seen in the shots: the riders read as soft slate shapes with round heads, no faces or eyes, and the bottle is now a muted slate shape. They are lighter than the cab, not dark figures; the left rider carries a faint pattern (text showing through) that I did not trace. Not verified: both travel directions, a cold direct jump, and the return inside with the originals restored (no browser run covered them). 2B (name strip inside the glass) not started.
+**Initial finding (before the recheck below):** the riders read as soft slate shapes with round heads, no faces or eyes, and the bottle was muted slate. They were lighter than the cab; the left rider showed a faint pattern, and travel directions and restoration had not been verified. 2B (name strip inside the glass) was not started.
+
+## Recheck (2026-12-20)
+
+**Changes.** `src/scripts/vivoParabrisas.ts` now uses unlit dark slate `#414b56` (front row) and `#252c35` (rear row). The decals stay hidden while the silhouette is active, removing the faint text pattern. `src/scripts/vivoSecciones.ts` applies the current `enBanda` state as soon as the streamed cast attaches, covering a cold jump that reaches stop 2 first.
+
+**Assertions.** `assets/44-windshield/verificar-direcciones.mjs` passed both directions: stop 1 → stop 2 found 4 untextured dark silhouettes and 3 hidden decals; stop 2 → stop 1 restored all 4 original body materials and all 3 decal visibilities. Its cold mobile pass held the cast GLB, jumped to stop 2 before it attached, then found the same four silhouettes and verified all original textured materials and decals returned inside.
+
+**Current screenshots.** `assets/44-windshield/after-{390,1440}.jpg` are from the served build after the material change. The earlier pixel-area table above belongs to the previous light-slate build. The phone visual check remains for the owner.

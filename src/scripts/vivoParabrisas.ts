@@ -1,7 +1,7 @@
 // Ticket 44: at stop 2 the band reads as slate figures through the windshield. Two parts, both swapped by one flag from the frame loop.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, FrontSide, Mesh, MeshMatcapMaterial, SRGBColorSpace, Vector3, type Material, type MeshStandardMaterial, type Object3D } from 'three'
 
-const DELANTE = '#788999', ATRAS = '#444b59' // Astra's trial slates: front row, rear row
+const DELANTE = '#414b56', ATRAS = '#252c35' // dark slate silhouettes, front row and rear row
 const OPACIDAD = 0.84 // one face at 0.84; the double-sided pair at 0.9 left 1 % of the background (assets/40-mejoras-astra-r2.md, 2A)
 
 function recortar(src: BufferGeometry, tris: number[]) {

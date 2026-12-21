@@ -418,6 +418,7 @@ export async function arrancar() {
     const sil = crearSiluetas(camion, grupo)
     await sil.calentar(listo)
     siluetas = sil.poner
+    siluetas(enBanda) // a cold jump can reach stop 2 before this streamed cast is attached
     caras.subirCaras(renderer, grupo)
     inicial.grupo.removeFromParent()
     camion.add(grupo)
