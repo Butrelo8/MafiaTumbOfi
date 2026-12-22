@@ -1,13 +1,13 @@
 ---
 title: Open look picks, G63 paint and the rear-screen copy
 type: grilling
-status: open
+status: closed
 assignee:
-gate: owner
+gate:
 blocked_by: []
-closed_as:
+closed_as: done
 gist: >-
-  G63 paint picked silver; stop-5 rear-screen copy is still open.
+  G63 paint silver; stop-5 rear-screen copy dropped (four stops); spare-wheel cover silver. Owner 2026-12-22.
 ---
 
 ## Question
@@ -27,7 +27,7 @@ Two look picks are still unanswered:
 
 ## Done-check
 
-The paint pick is recorded in the Resolution. The stop-5 rear-screen copy remains open for a separate answer.
+The paint pick and the spare-wheel cover pick are recorded in the Resolution. The stop-5 rear-screen copy is dropped, because the rail has four stops. No open question remains.
 
 ## Resolution (paint only; 2026-12-22)
 
@@ -40,3 +40,5 @@ The paint pick is recorded in the Resolution. The stop-5 rear-screen copy remain
 - Done-check: `bun test` 136/136 passed; `npm run build` passed; `node scripts/probar-r3.mjs http://127.0.0.1:4173/escena/` printed `ALL PASS`.
 - The stop-5 rear-screen copy (v1/v2/v3) remains unanswered and open.
 - Owner confirmed on 2026-12-22 that silver stays. The white (E) paint from Design Studio round `mto-18-paint-r1` does not change the pick.
+- 2026-12-22: the stop-5 rear-screen copy (v1/v2/v3) is dropped. The rail now has four stops, so there is no stop 5.
+- 2026-12-22: the spare-wheel cover stays silver, like the body.
