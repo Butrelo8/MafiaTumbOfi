@@ -93,7 +93,7 @@ async function framing() {
             navLeft: navBox.left, navRight: navBox.right,
             compact: ['cabina', 'banda', 'caja'].map((id) => document.querySelector(`#${id} .cuerpo`).getBoundingClientRect().height),
             redes: document.querySelector('#caja .redes').getBoundingClientRect().toJSON(),
-            redesSkip: document.querySelector('#caja > a').getBoundingClientRect().toJSON(),
+            redesSkip: document.querySelector('#caja .salto').getBoundingClientRect().toJSON(),
           }
         })
         assert.ok(layout.navScrollWidth <= layout.navWidth, `${width}: tab bar clips horizontally`)
