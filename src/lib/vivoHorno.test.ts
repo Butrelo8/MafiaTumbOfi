@@ -121,6 +121,32 @@ describe('baked cabin light', () => {
     expect(m.material).toBeInstanceOf(MeshBasicMaterial)
   })
 
+  test('phone: outward g63 paint panels keep the live exterior material', () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array([
+      1, 0, 0, 1, 1, 0, 1, 0, 1,
+      -1, 0, 0, -1, 1, 0, -1, 0, 1,
+    ]), 3))
+    geo.setAttribute('normal', new BufferAttribute(new Float32Array([
+      1, 0, 0, 1, 0, 0, 1, 0, 0,
+      1, 0, 0, 1, 0, 0, 1, 0, 0,
+    ]), 3))
+    geo.setIndex([0, 1, 2, 3, 4, 5])
+    const exterior = new MeshStandardMaterial({ name: 'g63_carpaint' })
+    const m = new Mesh(geo, exterior)
+    m.name = 'g63_carpaint'
+    const g = new Group(); g.add(m)
+    const h = decodificarHorno(empaquetar(1, [{ k: 'cabina/g63_carpaint', v: 6, idx: [0, 1, 2], g: [0, 0, 0], dr: [0, 0, 0], db: [0, 0, 0] }]))
+
+    hornearCabina(g, h, true)
+
+    const panelExterior = g.children.find((o) => o !== m) as Mesh
+    expect(panelExterior).toBeDefined()
+    expect(panelExterior.material).toBe(exterior)
+    expect(panelExterior.geometry.index!.count).toBe(3)
+    expect(m.geometry.index!.count).toBe(3)
+  })
+
   test('desktop: the bake travels as `horno` and the material is the lit one with its diffuse cut', () => {
     const { g, m } = malla()
     hornearCabina(g, payload(4), false)
