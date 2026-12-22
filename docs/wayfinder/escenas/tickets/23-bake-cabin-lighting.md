@@ -97,3 +97,33 @@ Captured stop 1 at 1440 and 390 with `scripts/vivo-horno-tomas.mjs`: `assets/23-
 baked, unlit path; the `bun test` run passed the explicit `phone: the baked triangles become an unlit mesh` check. The phone
 screen/dial remains bright, consistent with the exposure gap above. Each viewport logged two 404 resource errors; this capture
 did not identify their URLs. The separate owner visual approval remains open.
+
+### Phone A re-check (2026-12-22)
+
+Merged `main`'s live exterior body-panel rule with the phone roof-height rule in `hornearCabina`: outward `g63_carpaint`
+panels and only the real upward roof faces stay live; interior upward faces use the bake. The phone payloads are A from
+`tmp/vivo/stop1-r3/a` and include all four `cuerpo/<rig>` entries:
+
+| file | bytes |
+| --- | ---: |
+| `cabina-horno-p.bin` | 215,714 |
+| `cabina-horno-reparto-p.bin` | 142,767 |
+| `cabina-horno-d.bin` (unchanged from main) | 75,043 |
+
+`bun test`: 137 pass, 0 fail. `bun run build`: pass. Phone entry measured 2,483,027 B (limit 3,000,000 B); the body bake
+arrives after the first frame. `comprobar-iphone-r2.mjs`: ALL PASS at 390×700, 390×844 and 360×640.
+
+The mobile/touch captures at 390×700 and 390×844 are in `assets/48-stop1-luz/final/`. At 390×844, the current stop 1
+capture does not match `a-390.png` pixel-for-pixel (260,335 pixels differ); the current release card projects at y=244–316,
+while the reference is lower. Stop 2's doors are silver without black patches, and stops 3/4 render as captured. Inspect the
+final captures before visual approval.
+
+The 390×700 screencast's first visible cabin frames (0, 227, 347, 427 ms after first paint) show the bright neutral cabin;
+the settled capture is visibly warmer/darker. This is a visible light change. No adjustment was made because the bake is
+already available before the first render and the smallest safe fix is not established. The four opening `cuerpo/*` meshes
+are present in the payload and covered by tests; the live body-to-full-cast light transition was not isolated in this run.
+Owner visual approval remains open.
+
+The requested one-pass `scripts/probar-r3.mjs` run stopped at its first framing assertion: at 360 px it found 196
+triangles for `pantalla-release` instead of the script's expected 191. No later R3 assertions ran. This check does not alter
+the stop 1 bake or phone payload; the phone-layout script above passed.
