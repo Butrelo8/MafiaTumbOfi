@@ -1,26 +1,26 @@
 # Stop 1 phone lighting stills
 
-The PNGs are Chrome GPU captures of the served `/escena/` build with the phone path active and the opening pose frozen at t=0. Each variant is 390×844 and 390×700. `hoy-*` is the current state before this fix. All captures keep the `PUTIFRESA` release surface.
+The PNGs are Chrome GPU captures of the served `/escena/` build with the phone path active and the opening pose frozen at t=0. Each variant is 390×844 and 390×700. `hoy-*` is the current state before this fix. All captures keep the `PUTIFRESA` release surface. The final exposures were compared with `MTO-firebit/docs/wayfinder/escenas/assets/47-iphone-pass/390x700-stop1.png` as the material-readability reference, while retaining night contrast.
 
 ## Cause and fix
 
 On phones, `levantarTablero` added a constant 0.18 linear RGB inside the dash area, where the bake averaged about 0.006. That erased the baked gradient and made the console flat grey. `blender/vivo_bake.py` also adds 0.006 to the desktop cabin keys; that remains on `cabina/*` to keep desktop output intact, while `cabina-telefono/*` now carries the unlifted per-vertex bake. The matching phone-side addition was removed from `src/lib/vivoHorno.ts`. Full phone vertex coverage from round 1 remains.
 
-`medir-crop.py` counts exact RGB triplets in (140,380)-(325,510) of each 390×844 PNG. Today has 38.58% of pixels at (128,128,128); A, B and C have 10.45%, 7.87% and 11.00% of pixels at (0,0,0), respectively. Each is below the 12% limit.
+`medir-crop.py` counts exact RGB triplets in (140,380)-(325,510) of each 390×844 PNG. Today has 38.58% of pixels at (128,128,128); A, B and C have 8.92%, 7.11% and 10.28% of pixels at (0,0,0), respectively. Each is below the 12% limit.
 
 ## Variants
 
-- **A — warm dome:** Blender `GT_DOMO=60`, `GT_TABLERO=20`, `GT_PANTALLA=0.1`; phone bake exposure 0.7; cast exposure 1.5. Warm roof spill and a readable console. Entry: 2,466,992 B.
-- **B — screen cool:** `GT_DOMO=2`, `GT_TABLERO=250`, `GT_PANTALLA=0.1`; phone bake exposure 0.5; cast exposure 1.5. Cool spill leads across the dash, with a small warm dome accent. Entry: 2,411,703 B.
-- **C — low-key amber:** `GT_DOMO=25`, `GT_TABLERO=18`, `GT_PANTALLA=0.1`; phone bake exposure 1.0; cast exposure 1.2. Darker amber edges with the console and materials still legible. Entry: 2,488,739 B. **My pick:** C, for its night mood and readable console while keeping the release art brightest.
+- **A — warm dome:** Blender `GT_DOMO=60`, `GT_TABLERO=20`, `GT_PANTALLA=0.1`; phone bake exposure 1.0; cast exposure 1.5. Warm roof spill, textured arms and a readable console. Entry: 2,477,343 B.
+- **B — screen cool:** `GT_DOMO=2`, `GT_TABLERO=250`, `GT_PANTALLA=0.1`; phone bake exposure 0.7; cast exposure 1.5. Cool spill leads across the dash, with a small warm dome accent. Entry: 2,418,814 B.
+- **C — low-key amber:** `GT_DOMO=25`, `GT_TABLERO=18`, `GT_PANTALLA=0.1`; phone bake exposure 1.2; cast exposure 1.2. Darker amber edges with the console and materials still legible. Entry: 2,496,494 B. **My pick:** C, for its night mood and readable console while keeping the release art brightest.
 
 Entry totals are from `scripts/medir-peso.mjs` with zero gestures and the variant phone payloads in the served build. All pass the 3,000,000 B cap. Packed phone payloads, including `cuerpo/*`, were:
 
 | Variant | `cabina-horno-p.bin` | `cabina-horno-reparto-p.bin` |
 | --- | ---: | ---: |
-| A | 193,963 B | 138,673 B |
-| B | 138,674 B | 109,680 B |
-| C | 205,138 B | 135,467 B |
+| A | 204,314 B | 138,673 B |
+| B | 145,785 B | 109,680 B |
+| C | 223,465 B | 135,467 B |
 
 ## Apply the picked variant
 
