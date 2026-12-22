@@ -126,9 +126,9 @@ export function roadside() {
     [[-.5, 1.4], [.5, 1.4], [.5, 2.7], [-.5, 2.7]],
     [[1.7, 5.2], [2.7, 5.2], [2.7, 6.6], [1.7, 6.6]],
   ])
-  const stone = new MeshBasicMaterial({ color: 0x51483d, side: DoubleSide })
-  const glow = new MeshBasicMaterial({ color: 0xeaa75e, side: DoubleSide, toneMapped: false })
-  for (const [x, z] of [[20, 50], [-20, -50]]) {
+  const stone = new MeshBasicMaterial({ color: 0x6a5e50, side: DoubleSide })
+  const glow = new MeshBasicMaterial({ color: 0xf0b66b, side: DoubleSide, toneMapped: false })
+  for (const [x, z] of [[35, 38], [-30, -38]]) {
     const stop = new Group()
     stop.position.set(x, 0, z)
     stop.add(new Mesh(chapel, stone))
