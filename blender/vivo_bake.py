@@ -306,15 +306,15 @@ def cabina():
         # triangle with one mesh-wide mean, so their payload gets the full per-vertex bake to remove that edge.
         idx = np.nonzero(vistos(bvh, pos, nor, CAMS_CABINA))[0].astype(np.int32)
         todo = leer(o)
+        telefono = todo
         if o.name.endswith(("g63_aluminio", "g63_plastico")):
-            todo, peso = levantar_consola(pos, todo, np.array(cp, dtype=np.float32))
-            print("CABINA ajuste consola", o.name, "rgb +0.006", "vertices", int(np.count_nonzero(peso)), flush=True)
+            todo, _ = levantar_consola(pos, todo, np.array(cp, dtype=np.float32))
         rgb = todo[idx]
         k = "cabina/" + o.name.split(":")[1]
         salida[k + "/idx"], salida[k + "/rgb"], salida[k + "/total"], salida[k + "/w"] = idx, rgb.astype(np.float32), np.array([orig[o.name][0]]), np.array([len(pos)])
         kp = "cabina-telefono/" + o.name.split(":")[1]
         idxp = np.arange(len(pos), dtype=np.int32)
-        salida[kp + "/idx"], salida[kp + "/rgb"], salida[kp + "/total"], salida[kp + "/w"] = idxp, todo.astype(np.float32), np.array([orig[o.name][0]]), np.array([len(pos)])
+        salida[kp + "/idx"], salida[kp + "/rgb"], salida[kp + "/total"], salida[kp + "/w"] = idxp, telefono.astype(np.float32), np.array([orig[o.name][0]]), np.array([len(pos)])
         resumen[k] = {"tipo": "combinado", "vertices": len(pos), "vistos": int(len(idx)), "rgb_media": [round(float(x), 4) for x in rgb.mean(0)],
                       "rgb_p99": [round(float(x), 4) for x in np.percentile(rgb, 99, axis=0)]}
         resumen[kp] = {"tipo": "combinado-telefono", "vertices": len(pos), "vistos": int(len(idxp)),
