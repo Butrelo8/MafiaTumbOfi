@@ -1,6 +1,6 @@
 // The cabin's baked light (ticket 23): per-vertex colours from blender/vivo_bake.py `cabina`, packed by scripts/vivo-horno-empaquetar.py
 // (format in its docstring). A mesh whose vertex count differs from the one baked is skipped, so a re-cut GLB falls back to live light.
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Material, type Object3D, type SkinnedMesh } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Material, type Object3D, type SkinnedMesh } from 'three'
 
 export interface Malla { v: number; w: number; l: number; idx: Uint32Array; rgb: Float32Array; resto?: [number, number, number] }
 export type Horno = Map<string, Malla>
@@ -168,13 +168,22 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
     const position = completa.attributes.position
     m.updateWorldMatrix(true, false)
     const world = m.matrixWorld.elements
+    const posiciones = completa.attributes.position
+    const caja = new Box3().setFromBufferAttribute(posiciones)
+    const centro = caja.getCenter(new Vector3())
     for (let t = 0; t < ind.length / 3; t++) {
       const a = ind[t * 3], b = ind[t * 3 + 1], c = ind[t * 3 + 2]
       // GLTFLoader uses Y-up. The baked cameras are inside the cab, so outward roof faces must keep the live exterior material on phones.
       const y = (position.getX(a) * world[1] + position.getY(a) * world[5] + position.getZ(a) * world[9] + world[13]
         + position.getX(b) * world[1] + position.getY(b) * world[5] + position.getZ(b) * world[9] + world[13]
         + position.getX(c) * world[1] + position.getY(c) * world[5] + position.getZ(c) * world[9] + world[13]) / 3
-      if (telefono && y > 1.5 && (normal.getY(a) + normal.getY(b) + normal.getY(c)) / 3 > 0.5) techo.push(t)
+      const nx = (normal.getX(a) + normal.getX(b) + normal.getX(c)) / 3
+      const nz = (normal.getZ(a) + normal.getZ(b) + normal.getZ(c)) / 3
+      const px = (posiciones.getX(a) + posiciones.getX(b) + posiciones.getX(c)) / 3 - centro.x
+      const pz = (posiciones.getZ(a) + posiciones.getZ(b) + posiciones.getZ(c)) / 3 - centro.z
+      const carroceriaExterior = m.name === 'g63_carpaint' && nx * px + nz * pz > 0.02
+      const techoExterior = y > 1.5 && (normal.getY(a) + normal.getY(b) + normal.getY(c)) / 3 > 0.5
+      if (telefono && (techoExterior || carroceriaExterior)) techo.push(t)
       else (rank[a] >= 0 && rank[b] >= 0 && rank[c] >= 0 ? dentro : fuera).push(t)
     }
     if (!dentro.length && !techo.length) continue

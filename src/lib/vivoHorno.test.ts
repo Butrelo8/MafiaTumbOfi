@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { gunzipSync } from 'node:zlib'
+import { readFileSync } from 'node:fs'
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh } from 'three'
 import { decodificarHorno, hornearCabina, hornearExterior, hornearReparto, reservarExterior, subdividir } from './vivoHorno'
 import fixture from './vivoHorno.subdiv.json'
@@ -19,6 +21,12 @@ function empaquetar(gain: number, mallas: { k: string; v: number; idx: number[];
 }
 
 describe('baked cabin light', () => {
+  test('opening body bakes are present for all four riders', () => {
+    const bytes = new Uint8Array(gunzipSync(readFileSync(new URL('../../public/vivo/cabina-horno-p.bin', import.meta.url))))
+    const keys = [...decodificarHorno(bytes).keys()]
+    expect(keys).toEqual(expect.arrayContaining(['cuerpo/alejandro_v5', 'cuerpo/diego_v5', 'cuerpo/hector_v5', 'cuerpo/manager_v5']))
+  })
+
   test('refinement matches the bake\'s (blender/vivo_bake.py) output on the fixture', () => {
     const f = fixture
     const out = subdividir({ pos: Float32Array.from(f.pos.flat()), nor: Float32Array.from(f.pos.map(() => [0, 0, 1]).flat()), col: Float32Array.from(f.col.flat()), tri: f.tri.flat() }, f.largo)
@@ -102,6 +110,32 @@ describe('baked cabin light', () => {
     expect(asiento.material).toBeInstanceOf(MeshBasicMaterial)
     expect(asiento.geometry.index!.count).toBe(3)
     expect(asiento.geometry.attributes.color.getX(0)).toBeCloseTo(0.25, 5)
+    expect(m.geometry.index!.count).toBe(3)
+  })
+
+  test('phone: outward g63 paint panels keep the live exterior material', () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array([
+      1, 0, 0, 1, 1, 0, 1, 0, 1,
+      -1, 0, 0, -1, 1, 0, -1, 0, 1,
+    ]), 3))
+    geo.setAttribute('normal', new BufferAttribute(new Float32Array([
+      1, 0, 0, 1, 0, 0, 1, 0, 0,
+      1, 0, 0, 1, 0, 0, 1, 0, 0,
+    ]), 3))
+    geo.setIndex([0, 1, 2, 3, 4, 5])
+    const exterior = new MeshStandardMaterial({ name: 'g63_carpaint' })
+    const m = new Mesh(geo, exterior)
+    m.name = 'g63_carpaint'
+    const g = new Group(); g.add(m)
+    const h = decodificarHorno(empaquetar(1, [{ k: 'cabina/g63_carpaint', v: 6, idx: [0, 1, 2], g: [0, 0, 0], dr: [0, 0, 0], db: [0, 0, 0] }]))
+
+    hornearCabina(g, h, true)
+
+    const panelExterior = g.children.find((o) => o !== m) as Mesh
+    expect(panelExterior).toBeDefined()
+    expect(panelExterior.material).toBe(exterior)
+    expect(panelExterior.geometry.index!.count).toBe(3)
     expect(m.geometry.index!.count).toBe(3)
   })
 
