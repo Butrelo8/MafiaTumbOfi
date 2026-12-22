@@ -69,6 +69,10 @@ const paradas = [
       .still { display: block; }
     }
     @media (max-width: 600px) {
+      section { display: flex; flex-direction: column; }
+      section > a { order: 1; }
+      section > .cuerpo, section > .cue { order: 2; }
+      section > .still { order: 3; }
       nav { width: calc(100vw - 24px); max-width: none; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; overflow: hidden; }
       nav button { min-width: 0; min-height: 52px; padding: 5px 2px; font-size: 12px; line-height: 1.15; white-space: normal; }
       #creditos { display: none; }
