@@ -9,9 +9,10 @@ It imports the SHIPPED per-stop cuts public/vivo/parada-{cabina,carroceria,brazo
 order 1:1) and bakes the cabin's light per vertex with Cycles (the interior ships COLOR_0 only, no UVs, so a texture bake is out):
   GT_VIVO=<public/vivo, Windows path> GT_CAMARAS=<cameras.json, Windows path> blender-run /mnt/e/Blender/blender.exe -b --factory-startup \
     --python-exit-code 1 --python blender/vivo_bake.py -- <out_dir> cabina [samples=128]     (GT_DOMO / GT_TABLERO / GT_PANTALLA: light powers)
-Writes <out_dir>/cabina-horno.npz (+ .json): per mesh the vertex indices the rail's cabin cameras see, the static cabin's Combined radiance
-(no glossy, the moving hands left out of that pass) and the cast arms' light-only factor (Diffuse direct + indirect, multiplied by the texture
-in the page). scripts/vivo-horno-empaquetar.py turns it into the page's cabina-horno-{d,p}.bin.
+Writes <out_dir>/cabina-horno.npz (+ .json): `cabina/*` holds the rail-camera-visible vertices for desktop, which keeps live lighting on the rest.
+`cabina-telefono/*` holds all static cabin vertices for phones so unseen triangles do not get a mesh-wide mean colour. Both contain the static
+cabin's Combined radiance (no glossy, the moving hands left out of that pass); cast arms also carry a light-only factor (Diffuse direct +
+indirect, multiplied by the texture in the page). scripts/vivo-horno-empaquetar.py writes cabina-horno-{d,p}.bin.
 
 Mode `cabina` with GT_EXTERIOR=<stops, e.g. 4 or 2,3,4> and GT_LARGO=0.25 (ticket 40, 2026-12-20) bakes the exterior cuts' light for the outside stops
 (2 front, 3 roof, 4 rear) into <out_dir>/exterior-horno.npz: matte parts (tyres, plastic, wheels, cargo) get a Combined radiance (`ext/<mesh>`);
@@ -301,8 +302,9 @@ def cabina():
     hornear(blancos, "combinado")
     for o in blancos:
         pos, nor, _ = mundo(o)
-        m = vistos(bvh, pos, nor, CAMS_CABINA)
-        idx = np.nonzero(m)[0].astype(np.int32)
+        # Desktop keeps the rail-camera mask and its live-lit remainder. Phones used to fill every unseen
+        # triangle with one mesh-wide mean, so their payload gets the full per-vertex bake to remove that edge.
+        idx = np.nonzero(vistos(bvh, pos, nor, CAMS_CABINA))[0].astype(np.int32)
         todo = leer(o)
         if o.name.endswith(("g63_aluminio", "g63_plastico")):
             todo, peso = levantar_consola(pos, todo, np.array(cp, dtype=np.float32))
@@ -310,8 +312,13 @@ def cabina():
         rgb = todo[idx]
         k = "cabina/" + o.name.split(":")[1]
         salida[k + "/idx"], salida[k + "/rgb"], salida[k + "/total"], salida[k + "/w"] = idx, rgb.astype(np.float32), np.array([orig[o.name][0]]), np.array([len(pos)])
+        kp = "cabina-telefono/" + o.name.split(":")[1]
+        idxp = np.arange(len(pos), dtype=np.int32)
+        salida[kp + "/idx"], salida[kp + "/rgb"], salida[kp + "/total"], salida[kp + "/w"] = idxp, todo.astype(np.float32), np.array([orig[o.name][0]]), np.array([len(pos)])
         resumen[k] = {"tipo": "combinado", "vertices": len(pos), "vistos": int(len(idx)), "rgb_media": [round(float(x), 4) for x in rgb.mean(0)],
                       "rgb_p99": [round(float(x), 4) for x in np.percentile(rgb, 99, axis=0)]}
+        resumen[kp] = {"tipo": "combinado-telefono", "vertices": len(pos), "vistos": int(len(idxp)),
+                       "rgb_media": [round(float(x), 4) for x in todo.mean(0)], "rgb_p99": [round(float(x), 4) for x in np.percentile(todo, 99, axis=0)]}
         print("CABINA", k, resumen[k], flush=True)
 
     # ---- cast bodies: light only (Diffuse direct + indirect); the page multiplies it by the texture. Once for the

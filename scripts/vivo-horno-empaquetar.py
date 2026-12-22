@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Packs blender/vivo_bake.py's `cabina` bake (cabina-horno.npz) into the page's per-vertex payloads (ticket 23).
 
+The phone uses `cabina-telefono/*` (all vertices, exported under `cabina/*` in the bin); desktop keeps the rail-visible `cabina/*` set and
+its live-lit remainder. This lets the phone avoid the old mesh-mean fill without changing the desktop bake.
+
   [HORNO_REF_NPZ=<older cabina-horno.npz>] uv run -q --with numpy python -I scripts/vivo-horno-empaquetar.py <cabina-horno.npz> <out_dir> [cabin exposure=1] [cast exposure=1] [cast fill=0] [desktop factor=0.3]
 
 HORNO_REF_NPZ is for when one rider's pose changed and the others must keep their bytes: each rider's exposure and the header's gain depend on every
@@ -34,6 +37,7 @@ RELLENO_REPARTO = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
 claves = sorted({k.rsplit("/", 1)[0] for k in npz.files if "/" in k})
 CAST = [k for k in claves if k.startswith(("brazos/", "reparto/"))]
 APERTURA = [k for k in claves if k.startswith(("cabina/", "brazos/"))]
+APERTURA_P = [k for k in claves if k.startswith(("cabina-telefono/", "brazos/"))]
 REPARTO = [k for k in claves if k.startswith("reparto/")]
 RADIANCIA = [k for k in claves if k.startswith("ext/")]
 CALIDO_K = [k for k in claves if k.startswith("warm/")]
@@ -85,6 +89,8 @@ def empaquetar(ks, bits):
     cuerpos, meta = [], []
     for k in ks:
         idx, rgb = npz[k + "/idx"], npz[k + "/rgb"] * exp(k) + relleno(k)
+        if k.startswith("cabina-telefono/") and len(idx) != int(npz[k + "/w"][0]):
+            raise ValueError(f"{k}: phone bake covers {len(idx)} of {int(npz[k + '/w'][0])} refined vertices")
         o = np.argsort(idx)
         idx, rgb = idx[o], rgb[o]
         g = np.clip(rgb / gain, 0, 1) ** (1 / 2.2) * 255
@@ -95,7 +101,8 @@ def empaquetar(ks, bits):
         dr = redondear(r8 - g8 + 128, qc)
         db = redondear(b8 - g8 + 128, qc)
         cuerpos.append(varint(np.diff(idx, prepend=0)) + g8.astype(np.uint8).tobytes() + dr.astype(np.uint8).tobytes() + db.astype(np.uint8).tobytes())
-        m = {"k": k, "v": int(npz[k + "/total"][0]), "w": int(npz[k + "/w"][0]), "n": int(len(idx))}
+        nombre = k.replace("cabina-telefono/", "cabina/", 1)
+        m = {"k": nombre, "v": int(npz[k + "/total"][0]), "w": int(npz[k + "/w"][0]), "n": int(len(idx))}
         if k + "/resto" in npz.files:
             m["r"] = [round(float(x) * exp(k) + relleno(k), 4) for x in npz[k + "/resto"]]
         meta.append(m)
@@ -113,6 +120,8 @@ for nombre, ks, tiers in (("cabina-horno", APERTURA, (("d", (8, 6)), ("p", (7, 6
         continue
     for t, bits in tiers:
         EXPOSICION = EXPOSICION_FASE * (DESKTOP if t == "d" else 1.0)
-        b = empaquetar([k for k in ks if t == "p" or not k.startswith(("brazos/", "reparto/"))], bits)
+        fuente = APERTURA_P if nombre == "cabina-horno" and t == "p" else ks
+        incluidos = [k for k in fuente if t == "p" or not k.startswith(("brazos/", "reparto/"))]
+        b = empaquetar(incluidos, bits)
         open(f"{sal}/{nombre}-{t}.bin", "wb").write(b)
-        print(f"{nombre}-{t}.bin", len(b), "bytes", sum(len(npz[k + '/idx']) for k in ks if t == 'p' or not k.startswith(('brazos/', 'reparto/'))), "vertices")
+        print(f"{nombre}-{t}.bin", len(b), "bytes", sum(len(npz[k + '/idx']) for k in incluidos), "vertices")
