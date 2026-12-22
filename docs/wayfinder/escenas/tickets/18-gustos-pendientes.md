@@ -39,3 +39,4 @@ The paint pick is recorded in the Resolution. The stop-5 rear-screen copy remain
 - Entry weight: 2,333,913 → 2,369,111 B, under the 3,000,000 B limit.
 - Done-check: `bun test` 136/136 passed; `npm run build` passed; `node scripts/probar-r3.mjs http://127.0.0.1:4173/escena/` printed `ALL PASS`.
 - The stop-5 rear-screen copy (v1/v2/v3) remains unanswered and open.
+- Owner confirmed on 2026-12-22 that silver stays. The white (E) paint from Design Studio round `mto-18-paint-r1` does not change the pick.

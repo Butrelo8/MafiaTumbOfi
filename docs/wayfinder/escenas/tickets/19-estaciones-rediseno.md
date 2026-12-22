@@ -95,4 +95,6 @@ Step 2, round 3 (owner 2026-12-19; draft for review): “2 and 1. One shot on th
 
 For the A candidates in this order, straight-line camera distances are 4.33 m, 6.91 m and 2.71 m. These are camera-to-camera distances, not collision-free travel paths; the long second move and the interior-to-exterior transition need a route or cut designed and reviewed. Roof and rear picks retain their original cameras, and no page or bake changes are proposed here.
 
+Round 3 picks (owner, 2026-12-22; Design Studio rounds `mto-19-inside-r3` and `mto-19-front-r3`): stop 1 is inside B, stop 2 is front B. The live rail already uses both: `src/lib/vivoRuta.ts:12` lists `19-r3-inside-b-v`, `19-r3-front-b-v`, `19-stop2-techo-v`, `19-r3-rear-b-v`. Still open: the portrait strip and the silhouettes-only check.
+
 Visual review: the front windshield tint still leaves the driver’s eyes and hand discernible; the silhouettes-only check remains open. The round 3 stills and contact sheets are in `assets/19-stills/r3/`; see its README for methods and limitations.
