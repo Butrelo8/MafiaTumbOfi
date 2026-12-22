@@ -29,14 +29,14 @@ try {
     await page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, { timeout: 240000 })
     await page.evaluate(() => document.fonts.ready)
     await page.evaluate(() => {
-      window.__iphoneCardBox = () => {
-        const card = window.__vivo.escena.getObjectByName('pantalla-release')
-        if (!card) return null
-        card.updateWorldMatrix(true, false)
+      window.__iphoneProjectBox = (name) => {
+        const object = window.__vivo.escena.getObjectByName(name)
+        if (!object) return null
+        object.updateWorldMatrix(true, false)
         const camera = window.__vivo.cam
         camera.updateMatrixWorld(true)
-        const position = card.geometry.attributes.position
-        const world = card.matrixWorld.elements, view = camera.matrixWorldInverse.elements, projection = camera.projectionMatrix.elements
+        const position = object.geometry.attributes.position
+        const world = object.matrixWorld.elements, view = camera.matrixWorldInverse.elements, projection = camera.projectionMatrix.elements
         const transform = (m, p) => [
           m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12] * p[3],
           m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13] * p[3],
@@ -80,14 +80,16 @@ try {
           header: [...document.querySelectorAll('#acciones a, #acciones button')].map((el) => ({ box: rect(el), text: textBox(el) })),
           controls: controls.map((el) => ({ text: el.textContent.trim(), box: rect(el) })),
           body: window.__vivo.estado().actual === 3 ? rect(document.querySelector('#gira .cuerpo')) : null,
+          cue: window.__vivo.estado().actual === 3 ? rect(document.querySelector('#placa-cue')) : null,
+          plate: window.__vivo.estado().actual === 3 ? window.__iphoneProjectBox('placa_whatsapp') : null,
           stop1Panel: window.__vivo.estado().actual === 0 ? rect(document.querySelector('#cabina .cuerpo')) : null,
-          card: window.__vivo.estado().actual === 0 ? window.__iphoneCardBox() : null,
+          card: window.__vivo.estado().actual === 0 ? window.__iphoneProjectBox('pantalla-release') : null,
           viewport: { width: innerWidth, height: innerHeight },
         }
       })
       console.log(JSON.stringify({ width, height, stop: stop + 1, ...layout }))
 
-      const rowDelta = Math.abs((layout.heading.top + layout.heading.bottom - layout.skip.top - layout.skip.bottom) / 2)
+      const rowDelta = Math.abs((layout.headingText.top + layout.headingText.bottom - layout.skipText.top - layout.skipText.bottom) / 2)
       assert.ok(rowDelta <= 1, `${width}x${height} stop ${stop + 1}: heading and skip share a row (${rowDelta.toFixed(1)}px)`)
       for (const control of layout.header) {
         const boxCenter = (control.box.top + control.box.bottom) / 2
@@ -95,7 +97,16 @@ try {
         assert.ok(Math.abs(boxCenter - textCenter) <= 1, `${width}x${height}: header label ${Math.abs(boxCenter - textCenter).toFixed(1)}px off-center`)
       }
       for (const control of layout.controls) assert.ok(!overlaps(control.box, layout.nav), `${width}x${height} stop ${stop + 1}: ${control.text} overlaps nav`)
-      if (stop === 3) assert.ok(layout.body.bottom <= layout.nav.top, `${width}x${height}: stop 4 body sits above nav`)
+      if (stop === 3) {
+        const navGap = layout.nav.top - layout.body.bottom
+        assert.ok(navGap >= 8 && navGap <= 16, `${width}x${height}: stop 4 panel gap to nav is ${navGap.toFixed(1)}px`)
+        assert.ok(layout.plate, `${width}x${height}: projected WhatsApp plate exists`)
+        assert.ok(layout.plate.left >= 0 && layout.plate.right <= width && layout.plate.top >= 0 && layout.plate.bottom <= height,
+          `${width}x${height}: projected WhatsApp plate is fully visible (${JSON.stringify(layout.plate)})`)
+        assert.ok(!overlaps(layout.cue, layout.plate), `${width}x${height}: WhatsApp cue overlaps projected plate (${JSON.stringify({ cue: layout.cue, plate: layout.plate })})`)
+        assert.ok(!overlaps(layout.body, layout.plate), `${width}x${height}: stop 4 panel overlaps projected plate (${JSON.stringify({ panel: layout.body, plate: layout.plate })})`)
+        assert.equal(await page.locator('#placa-cue').isVisible(), true, `${width}x${height}: plate WhatsApp cue is visible`)
+      }
       if (stop === 0) {
         assert.ok(layout.card, `${width}x${height}: release card projection exists`)
         assert.ok(!overlaps(layout.stop1Panel, layout.card), `${width}x${height}: stop 1 panel overlaps release card`)
@@ -103,6 +114,18 @@ try {
           `${width}x${height}: release card is fully visible`)
       }
       await page.screenshot({ path: join(out, `${width}x${height}-stop${stop + 1}.png`) })
+      if (stop === 3) {
+        await page.evaluate(() => {
+          window.__iphoneWhatsAppHits = 0
+          document.getElementById('placa-whatsapp').addEventListener('click', (event) => {
+            event.preventDefault()
+            window.__iphoneWhatsAppHits++
+          })
+        })
+        await page.mouse.click((layout.plate.left + layout.plate.right) / 2, (layout.plate.top + layout.plate.bottom) / 2)
+        const whatsappHits = await page.evaluate(() => window.__iphoneWhatsAppHits)
+        assert.equal(whatsappHits, 1, `${width}x${height}: plate centre activates WhatsApp target`)
+      }
     }
     await context.close()
   }

@@ -49,7 +49,7 @@ const paradas = [
     .encabezado-parada { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: .5rem; }
     section h2, section a { pointer-events: auto; display: table; padding: .5rem 1rem; background: var(--panel); color: var(--text); }
     section h2 { margin: 0; }
-    .salto { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 44px; padding: 0 .5rem; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .salto { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 44px; padding: 0 .5rem; color: var(--muted); font-size: 12px; white-space: nowrap; transform: translateY(5px); }
     section a { min-height: 44px; box-sizing: border-box; }
     section a:focus-visible { outline: 3px solid var(--focus-ring); }
     .cuerpo { pointer-events: auto; display: block; box-sizing: border-box; max-width: 30rem; margin: 0 0 .5rem; padding: .5rem 1rem; background: var(--panel); list-style: none; }
@@ -87,9 +87,10 @@ const paradas = [
       .solo-pc { display: none; }
       .solo-tel { display: inline; }
       /* the cue keeps its box while hidden, so the dates never jump */
-      #gira .cue { display: table; visibility: visible; pointer-events: none; box-sizing: border-box; height: 29px; margin: calc(43vh - 29px) 0 0; padding: 4px 12px; background: var(--panel); color: var(--muted); font-size: 14px; line-height: 21px; }
+      #gira .cue { display: table; visibility: visible; pointer-events: none; box-sizing: border-box; height: 29px; margin: calc(43vh - 29px) 0 0; padding: 4px 12px; background: var(--panel); color: var(--muted); font-size: 14px; line-height: 21px; transform: translateY(-43px); }
       #gira .cue[hidden] { visibility: hidden; }
-      #gira .cuerpo { margin: 0; max-width: calc(100vw - 32px); }
+      #gira .cuerpo { max-width: calc(100vw - 32px); }
+      html[data-parada='3'] #gira .cuerpo { position: fixed; left: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); margin: 0; }
     }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
   </style>
@@ -169,6 +170,7 @@ const paradas = [
     const mark = () => {
       let current = 0
       sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= innerHeight / 2) current = i })
+      document.documentElement.dataset.parada = String(current)
       buttons.forEach((button, i) => button.setAttribute('aria-current', String(i === current)))
     }
     addEventListener('scroll', mark, { passive: true })
