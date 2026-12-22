@@ -83,6 +83,7 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Land Héctor's D cap (cc/clowndrone) and check it against the roof](tickets/06-gorra-hector.md): cap rebuilt from the owner's photo (v3 photo-simple) and in the seated cast on the vivo preview; +2 draw calls max, reparto.glb +71.8 KB, 0 errors; merge to main waits for the owner's OK
 - [Licences for the manager's figure and the Tripo terms](tickets/07-licencias.md): owner #71: keep the risk until go-live; owner accepts it for production
 - [Use the G63's own interior as modelled; no Tripo consoles](tickets/20-tripo-consoles-g63.md): "Owner 2026-12-17: the G63's own interior stays as modelled; the Tripo consoles are out. Shipped escena.glb has none; the interior is 127,448 tris, no textures, about 0.4 MB of the 1.71 MB."
+- [Prioritize the console and dial atlas](tickets/24-console-dial-atlas.md): Out of scope (owner 12-17): the G63 interior ships as modelled with flat vertex-colour materials, no UVs or atlas to sharpen; finding in cc/breadbit 685bfef
 - [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): medir-peso splits at first frame; /escena/ entry 2.90 MB, pass (53f03e6)
 - [Measure a baked stop in Mac WebKit and on iPhone](tickets/28-measure-baked-stop.md): Mac WebKit yes (entry 1,886,223 B, median 17 ms at 390); owner iPhone 2026-12-18: 'is good for now'; scroll hitches go to ticket 35
 - [Night environment map for paint and chrome](tickets/29-night-environment.md): Night environment shipped with Shanghai Bund at 0.4; phone entry 1,847,852 B; main 93467b5.
@@ -93,27 +94,25 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Make the console look switched on](tickets/34-console-on.md): Local dash bake lift and visible screen-aligned release artwork verified
 - [Give each stop its content](tickets/36-stop-content.md): Stop links, dates empty state and phone plate cue shipped; main 6628e99.
 - [Fallback stills that match the four stops](tickets/38-fallback-stills.md): Four-stop fallback stills shipped, but show the old stops and need redoing after ticket 19; main 6628e99.
+- [Put the release cover back on the console screen](tickets/43-console-cover.md): Console cover back on the 191-triangle patch, stop 1 view offset holds through the stop; main 470e993, efa930b.
+- [Restore the roof rack bars and round the pink ring](tickets/45-rack-and-ring.md): Roof rack crossbars and feet back in the cargo cut, pink ring smoothed; main 8defd41, 9b5cfd3.
 - [Phone roof under the pink ring renders black](tickets/39-phone-roof-black.md): Phone roof under the ring now renders navy; entry is 1,846,571 B; main 6628e99.
 
 ## Not yet specified
 
-- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; stop set decided (the mix, 2026-12-17); step 2 picks made (1A, 2A, 3 no dash plate, 4 rear); stills in `assets/19-stills/`; stop 4 rear A or B open.
+- [Redesign the stations around the console and the band, close to the truck](tickets/19-estaciones-rediseno.md): open, owner gate; stop set decided (the mix, 2026-12-17); step 2 picks made (1A, 2A, 3 no dash plate, 4 rear); stop 4 is rear B (12-17); round 3 (12-19, one inside stop) drafted, stop 1 and stop 2 framing A/B in Design Studio (`~/cc-out/arena-mto/`, 12-22); the portrait strip is open.
 - [Use the G63's own interior; no Tripo consoles](tickets/20-tripo-consoles-g63.md): closed; the shipped scene has none, the interior is 127,448 tris with no textures, about 0.4 MB of `escena.glb`.
-- [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): open, unblocked.
-- [Load the first stop by sightline](tickets/22-load-by-sightline.md): open, blocked by 19 and 21.
+- [Load the first stop by sightline](tickets/22-load-by-sightline.md): open, blocked by 19 (21 is closed).
 - [Bake the cabin lighting](tickets/23-bake-cabin-lighting.md): open, blocked by 19.
-- [Prioritize the console and dial atlas](tickets/24-console-dial-atlas.md): open, unblocked (20 is closed).
 - [Sweep streetlights across the cabin](tickets/25-streetlight-sweep.md): open, blocked by 19.
 - [Add layered roadside depth](tickets/26-layer-roadside.md): open, blocked by 19.
 - [Trial KTX2 on streamed faces](tickets/27-ktx2-streamed-faces.md): open, blocked by 22.
-- [Night road reflections and roadside rhythm](tickets/37-night-road-reflections.md): open, building (cookingbit, 2026-12-20).
-- [Bake the light on the three outside stops](tickets/40-outside-stop-bakes.md): open, from Kimi's per-stop lightmaps.
-- [Restrained bloom on desktop lamps](tickets/41-desktop-bloom.md): open, unblocked.
-- [Finish the near roadside kit](tickets/42-roadside-kit.md): open, blocked by 26 and 37.
-- [Put the release cover back on the console screen](tickets/43-console-cover.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
-- [Show the band as silhouettes through the windshield](tickets/44-windshield-silhouettes.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
-- [Restore the roof rack bars and round the pink ring](tickets/45-rack-and-ring.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
-- [Mount the plate and put the WhatsApp cue beside it](tickets/46-plate-mount-cue.md): open, from Astra round 2 (`assets/40-mejoras-astra-r2.md`).
+- [Night road reflections and roadside rhythm](tickets/37-night-road-reflections.md): built and merged (main 36137f7, 2026-12-22), owner checks live.
+- [Bake the light on the three outside stops](tickets/40-outside-stop-bakes.md): built and merged (main c8b731d, 2026-12-21); Mac WebKit could not see it (wheels mostly out of frame), owner checks live.
+- [Restrained bloom on desktop lamps](tickets/41-desktop-bloom.md): built and merged (main c8b731d); Mac WebKit 33 ms median, owner checks live.
+- [Finish the near roadside kit](tickets/42-roadside-kit.md): built and merged, km boards v2 (main 5b7a1bd, 2026-12-21: 16-18 px digits at 390), owner checks live.
+- [Show the band as silhouettes through the windshield](tickets/44-windshield-silhouettes.md): built and merged (main c8b731d), owner checks live.
+- [Mount the plate and put the WhatsApp cue beside it](tickets/46-plate-mount-cue.md): built and merged (main c8b731d), owner checks live.
 - The sticker art itself (our own illustration plus each platform's unaltered glyph, plan v2 §2). It is graduated when
   ticket 12 starts.
 - The bed props' final list. Plan v2 keeps them as stand-ins the owner may swap.
