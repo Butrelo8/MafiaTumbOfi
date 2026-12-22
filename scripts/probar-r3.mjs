@@ -239,6 +239,9 @@ async function injection() {
   ]) {
     let requests = 0, fail = true
     const { context, page } = await pageAt(390, (pg) => pg.route(pattern, (r) => { requests++; fail ? r.abort() : r.continue() }))
+    // The exterior is preloaded from the opening. Let that first failure settle before entering stop 2,
+    // which deliberately retries failed resources on navigation; the hold below then checks frame retries.
+    if (name === 'exterior') await page.waitForFunction((key) => window.__vivo.estado().listo[key] === 'fallo', key, timeouts)
     if (name === 'road') await go(page, 2)
     else await scrollTo(page, destination)
     await page.waitForFunction((key) => window.__vivo.estado().listo[key] === 'fallo', key, timeouts)
