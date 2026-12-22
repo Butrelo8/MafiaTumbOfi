@@ -34,6 +34,8 @@ The paint pick is recorded in the Resolution. The stop-5 rear-screen copy remain
 - The owner picked silver for the G63 body. Source paint is linear `(0.33, 0.34, 0.35)`, metallic `0.55`, roughness `0.22`.
 - Rebuilt the shipped `escena.glb` and the affected `parada-cabina.glb` / `parada-carroceria.glb` cuts, plus all nine dependent cabin and exterior bake payloads. The full `vivo-g63.sh` rebuild could not run because its `blender/assets/carga-nueva/*.glb` source files are absent. To preserve the current shipped geometry, only the paint material in the existing GLB was changed, then the repo's `scripts/vivo-cortar.mjs` and bake/pack pipeline were run. Five baked mesh vertex orders match the previous data; unrelated material factors are unchanged.
 - GLB sizes: `escena.glb` 1,706,548 → 1,706,504 B; `parada-cabina.glb` 805,012 → 804,964 B; `parada-carroceria.glb` 665,696 → 665,652 B.
+- Bake payload sizes: `cabina-horno-d/p/reparto-p` 75,043 / 59,521 / 119,214 B; `exterior-horno-d/p` 26,585 / 24,049 B; `exterior-calido-d/p` 12,837 / 11,679 B; `exterior-oclu-d/p` 12,620 / 11,091 B.
 - The live truck reads silver across its four camera stops; screenshots cover stops 2 and 4 at 390 px and 1440 px in `docs/wayfinder/escenas/assets/18-silver/`. The ticket-38 rear fallback stills remain navy; they were not redone because ticket 38 already schedules that work after ticket 19.
 - Entry weight: 2,333,913 → 2,369,111 B, under the 3,000,000 B limit.
+- Done-check: `bun test` 136/136 passed; `npm run build` passed; `node scripts/probar-r3.mjs http://127.0.0.1:4173/escena/` printed `ALL PASS`.
 - The stop-5 rear-screen copy (v1/v2/v3) remains unanswered and open.
