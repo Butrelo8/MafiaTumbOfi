@@ -63,7 +63,7 @@ CANON = {
 }
 # canonical -> (base colour linear, metallic, roughness, emission colour or None, emission strength)
 SPEC = {
-    "carpaint": ((0.018, 0.059, 0.102), 0.55, 0.22, None, 0), "plastico": ((0.006, 0.006, 0.006), 0.2, 0.45, None, 0),
+    "carpaint": ((0.33, 0.34, 0.35), 0.55, 0.22, None, 0), "plastico": ((0.006, 0.006, 0.006), 0.2, 0.45, None, 0),
     "aluminio": ((0.35, 0.35, 0.35), 1.0, 0.3, None, 0), "cromo": ((0.8, 0.8, 0.8), 1.0, 0.08, None, 0),
     "rin_negro": ((0.02, 0.02, 0.02), 1.0, 0.35, None, 0), "rin_plata": ((0.513, 0.513, 0.513), 1.0, 0.3, None, 0),
     "goma": ((0.012, 0.012, 0.012), 0.0, 0.68, None, 0), "disco": ((0.3, 0.3, 0.3), 1.0, 0.5, None, 0),
