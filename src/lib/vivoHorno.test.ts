@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { gunzipSync } from 'node:zlib'
+import { readFileSync } from 'node:fs'
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh } from 'three'
 import { decodificarHorno, hornearCabina, hornearExterior, hornearReparto, reservarExterior, subdividir } from './vivoHorno'
 import fixture from './vivoHorno.subdiv.json'
@@ -19,6 +21,12 @@ function empaquetar(gain: number, mallas: { k: string; v: number; idx: number[];
 }
 
 describe('baked cabin light', () => {
+  test('opening body bakes are present for all four riders', () => {
+    const bytes = new Uint8Array(gunzipSync(readFileSync(new URL('../../public/vivo/cabina-horno-p.bin', import.meta.url))))
+    const keys = [...decodificarHorno(bytes).keys()]
+    expect(keys).toEqual(expect.arrayContaining(['cuerpo/alejandro_v5', 'cuerpo/diego_v5', 'cuerpo/hector_v5', 'cuerpo/manager_v5']))
+  })
+
   test('refinement matches the bake\'s (blender/vivo_bake.py) output on the fixture', () => {
     const f = fixture
     const out = subdividir({ pos: Float32Array.from(f.pos.flat()), nor: Float32Array.from(f.pos.map(() => [0, 0, 1]).flat()), col: Float32Array.from(f.col.flat()), tri: f.tri.flat() }, f.largo)
