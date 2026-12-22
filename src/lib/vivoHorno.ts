@@ -165,10 +165,16 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
     h.idx.forEach((v, k) => { rank[v] = k })
     const ind = completa.index!.array, dentro: number[] = [], fuera: number[] = [], techo: number[] = []
     const normal = completa.attributes.normal
+    const position = completa.attributes.position
+    m.updateWorldMatrix(true, false)
+    const world = m.matrixWorld.elements
     for (let t = 0; t < ind.length / 3; t++) {
       const a = ind[t * 3], b = ind[t * 3 + 1], c = ind[t * 3 + 2]
       // GLTFLoader uses Y-up. The baked cameras are inside the cab, so outward roof faces must keep the live exterior material on phones.
-      if (telefono && (normal.getY(a) + normal.getY(b) + normal.getY(c)) / 3 > 0.5) techo.push(t)
+      const y = (position.getX(a) * world[1] + position.getY(a) * world[5] + position.getZ(a) * world[9] + world[13]
+        + position.getX(b) * world[1] + position.getY(b) * world[5] + position.getZ(b) * world[9] + world[13]
+        + position.getX(c) * world[1] + position.getY(c) * world[5] + position.getZ(c) * world[9] + world[13]) / 3
+      if (telefono && y > 1.5 && (normal.getY(a) + normal.getY(b) + normal.getY(c)) / 3 > 0.5) techo.push(t)
       else (rank[a] >= 0 && rank[b] >= 0 && rank[c] >= 0 ? dentro : fuera).push(t)
     }
     if (!dentro.length && !techo.length) continue
@@ -176,6 +182,7 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
       const { geo, viejo } = subgeometria(completa, dentro)
       const col = new Float32Array(viejo.length * 3)
       viejo.forEach((v, i) => col.set(h.rgb.subarray(rank[v] * 3, rank[v] * 3 + 3), i * 3))
+      if (telefono && m.name === 'g63_piel_blanca') for (let i = 0; i < col.length; i++) col[i] *= 0.25
       let material: Material
       if (telefono) {
         geo.deleteAttribute('color'); geo.setAttribute('color', new BufferAttribute(col, 3))

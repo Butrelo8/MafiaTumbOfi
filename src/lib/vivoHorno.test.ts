@@ -66,27 +66,28 @@ describe('baked cabin light', () => {
     expect(m.geometry.index!.count).toBe(3)
   })
 
-  test('phone: outward-facing roof triangles keep the lit exterior material', () => {
+  test('phone: upward white leather uses a reduced bake while roof faces keep the live exterior material', () => {
     const geo = new BufferGeometry()
     geo.setAttribute('position', new BufferAttribute(new Float32Array([
-      0, 2, 0, 1, 2, 0, 0, 2, 1,
       0, 1, 0, 1, 1, 0, 0, 1, 1,
       0, 0, 0, 1, 0, 0, 0, 0, 1,
+      0, -1, 0, 1, -1, 0, 0, -1, 1,
     ]), 3))
     geo.setAttribute('normal', new BufferAttribute(new Float32Array([
       0, 1, 0, 0, 1, 0, 0, 1, 0,
-      0, -1, 0, 0, -1, 0, 0, -1, 0,
+      0, 1, 0, 0, 1, 0, 0, 1, 0,
       1, 0, 0, 1, 0, 0, 1, 0, 0,
     ]), 3))
     geo.setAttribute('color', new BufferAttribute(new Float32Array(27).fill(0.5), 3))
     geo.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8])
     const exterior = new MeshStandardMaterial({ vertexColors: true, name: 'web_plastico' })
     const m = new Mesh(geo, exterior)
-    m.name = 'g63_plastico'
+    m.name = 'g63_piel_blanca'
     const g = new Group()
+    g.position.y = 1
     g.add(m)
     const h = decodificarHorno(empaquetar(1, [{
-      k: 'cabina/g63_plastico', v: 9, idx: [0, 1, 2, 3, 4, 5],
+      k: 'cabina/g63_piel_blanca', v: 9, idx: [0, 1, 2, 3, 4, 5],
       g: [255, 255, 255, 255, 255, 255], dr: [0, 0, 0, 0, 0, 0], db: [0, 0, 0, 0, 0, 0],
     }]))
 
@@ -97,8 +98,11 @@ describe('baked cabin light', () => {
     expect(techo.material).toBe(exterior)
     expect(techo.geometry.index!.count).toBe(3)
     expect(techo.geometry.attributes.normal.getY(0)).toBe(1)
+    const asiento = g.children.find((o) => o !== m && o !== techo) as Mesh
+    expect(asiento.material).toBeInstanceOf(MeshBasicMaterial)
+    expect(asiento.geometry.index!.count).toBe(3)
+    expect(asiento.geometry.attributes.color.getX(0)).toBeCloseTo(0.25, 5)
     expect(m.geometry.index!.count).toBe(3)
-    expect(m.material).toBeInstanceOf(MeshBasicMaterial)
   })
 
   test('desktop: the bake travels as `horno` and the material is the lit one with its diffuse cut', () => {
