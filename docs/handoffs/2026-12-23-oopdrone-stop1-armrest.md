@@ -1,5 +1,8 @@
 # Handoff: MTO /escena, stop 1 armrest on phones (2026-12-23 13:30)
 
+**Closed 2026-12-23: done-check passes, nothing below is pending.** Report: `/home/black/cc-out/mto-stop1-armrest-2026-12-23/report.md`.
+Left for after the three MTO branches are joined: retake the phone stills once.
+
 Worktree `/mnt/e/Cursor Projects/MTO-oopdrone`, branch `cc/oopdrone`. **No merge, no push.**
 Spec: `/home/black/projects/mothership/docs/queue/2026-12-23-mto-stop1-armrest.md` (read it: constraints, done-check, 8-line report).
 Orchestrator: peer `smolship`. It accepted framing J at the gate, and the owner has **not** seen the sheet (smolship shows it).
