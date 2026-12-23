@@ -42,3 +42,11 @@ Shots: `assets/44-windshield/{before,after}-{390,1440}.jpg` (full frame) and `re
 **Assertions.** `assets/44-windshield/verificar-direcciones.mjs` passed both directions: stop 1 → stop 2 found 4 untextured dark silhouettes and 3 hidden decals; stop 2 → stop 1 restored all 4 original body materials and all 3 decal visibilities. Its cold mobile pass held the cast GLB, jumped to stop 2 before it attached, then found the same four silhouettes and verified all original textured materials and decals returned inside.
 
 **Current screenshots.** `assets/44-windshield/after-{390,1440}.jpg` are from the served build after the material change. The earlier pixel-area table above belongs to the previous light-slate build. The phone visual check remains for the owner.
+
+## Superseded (owner, 2026-12-22 18:57)
+
+"The window tint is too dark": the slate silhouettes and the dark glass are gone. At stop 2 the windshield is now clear with a soft
+reflection, the side windows somewhat darker, and the riders are lit (`src/scripts/vivoParabrisas.ts`: `crearVidrios`,
+`iluminarReparto`; the other stops keep the cab's own glass and bake). The name strip is fitted to the glass outline at load
+(`src/lib/vivoFranja.ts`, test against the shipped GLB), and the old truck's dash pennant, which floated outside the windshield,
+is removed. `scripts/medir-parabrisas.mjs` still measures how much of the glass crop the band changes.
