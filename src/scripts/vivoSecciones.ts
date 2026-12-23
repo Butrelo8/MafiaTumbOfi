@@ -35,6 +35,9 @@ const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches
 // phone tier, fixed before the context exists (antialias can't change later); the frame probe can only lower the DPR
 const TELEFONO = matchMedia('(pointer: coarse)').matches || innerWidth < 700
 
+/** The longest the canvas waits, after its first frame, for the screen cover and the HDR. */
+const ESPERA_APARECER = 6000
+
 export async function arrancar() {
   const canvas = document.getElementById('lienzo') as HTMLCanvasElement
   const botones = [...document.querySelectorAll<HTMLButtonElement>('#escenas button')]
@@ -55,6 +58,7 @@ export async function arrancar() {
     leerHorno(`/vivo/cabina-horno-${TELEFONO ? 'p' : 'd'}.bin`), // the cabin's baked light (ticket 23); null = light it live
     ...['suelo', 'ancho', 'faros', 'arboles_der', 'arboles_izq'].map((n) => textura(`/vivo/${n}.webp`)),
   ])
+  const descargaFresa = cargar('/vivo/parada-fresa.glb').catch((e) => { console.warn('[vivo] fresa', e); return null })
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: FIJO })
   let dpr = Math.min(devicePixelRatio, TELEFONO ? 3 : 1.5) // a phone draws every pixel it has; the frame probe steps down if it cannot
   renderer.setPixelRatio(dpr)
@@ -147,6 +151,14 @@ export async function arrancar() {
   UNI_CABINA.uOcl.value = OCLUSION
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
+  // the strawberry in stop 1's view belongs to the exterior, which streams later: a copy of its own covers until that attaches
+  const fresa = (await descargaFresa)?.scene.getObjectByName('camion')
+  if (fresa) {
+    fresa.name = 'fresa_temprana'
+    fusionar(fresa, () => false)
+    ocluirCabina(fresa)
+    camion.add(fresa)
+  }
 
   // The rail holds four cameras, cuts the first two legs and moves on the rear leg. DOM navigation owns aria-current.
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
@@ -421,10 +433,12 @@ export async function arrancar() {
       verge.destello(reflejos.uFuerza.value)
       verge.activar(barridoActivo)
       scene.add(verge)
-      cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO, enReposo).then((release) => {
-        portadaRelease = release
+      cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO, enReposo, (superficie) => {
+        portadaRelease = superficie
         ajustarEncuadre()
       }).catch((e) => console.warn('[vivo] pantalla', e)).finally(() => { portadaPendiente = false })
+      // a file that never settles must not leave the viewer on the still: past this the scene shows as it is
+      setTimeout(() => { portadaPendiente = entornoPendiente = false }, ESPERA_APARECER)
     }
     // the canvas shows once it looks like the still under it: at stop 1 the screen cover sets the framing and the HDR lights the metal
     if ((!portadaPendiente && !entornoPendiente) || actual !== 0) {
@@ -478,6 +492,7 @@ export async function arrancar() {
       await listo(g.scene)
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
+    fresa?.removeFromParent() // the exterior brings its own
     agregarSuelo(camion)
     medida.fases.exterior = performance.now()
   }

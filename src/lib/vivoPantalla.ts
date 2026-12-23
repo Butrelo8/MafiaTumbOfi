@@ -189,9 +189,22 @@ function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, t
   return new CanvasTexture(canvas)
 }
 
-/** Loads the current catalog cover after first paint and pins it to the preserved console patch. */
-export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, enReposo = <T>(medir: () => T) => medir()) {
+/** Pins the current catalog cover to the preserved console patch. The patch is placed at once, unseen, and handed to `alColocar`
+ * (the opening framing comes from it); the picture follows, so a slow or missing file cannot leave the camera in the wrong place. */
+export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, enReposo = <T>(medir: () => T) => medir(), alColocar: (superficie: Mesh) => void = () => {}) {
   if (!pantalla) return undefined
+  const aspecto = camara.aspect || 1
+  const interior = new PerspectiveCamera(fovVertical(PARADAS[0].lens, aspecto), aspecto, camara.near, camara.far)
+  const convertir = ([x, y, z]: [number, number, number]) => new Vector3(x, z, -y)
+  interior.position.copy(convertir(PARADAS[0].pos))
+  interior.lookAt(convertir(PARADAS[0].mira))
+  interior.updateMatrixWorld(true)
+  const material = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false, depthWrite: false, visible: false })
+  const superficie = new Mesh(enReposo(() => geometriaPantalla(pantalla, interior, escena)), material)
+  superficie.userData.solo = true
+  superficie.renderOrder = 2
+  pantalla.add(superficie)
+  alColocar(superficie)
   const cubierta = await new TextureLoader().loadAsync(lanzamiento.cover)
   const textura = portada(cubierta.image as CanvasImageSource, lanzamiento.title, lanzamiento.subtitle, telefono)
   cubierta.dispose()
@@ -199,18 +212,10 @@ export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: 
   textura.wrapS = ClampToEdgeWrapping
   textura.wrapT = ClampToEdgeWrapping
   textura.minFilter = LinearFilter
-  const material = new MeshBasicMaterial({ map: textura, side: DoubleSide, toneMapped: false, depthWrite: false })
-  const aspecto = camara.aspect || 1
-  const interior = new PerspectiveCamera(fovVertical(PARADAS[0].lens, aspecto), aspecto, camara.near, camara.far)
-  const convertir = ([x, y, z]: [number, number, number]) => new Vector3(x, z, -y)
-  interior.position.copy(convertir(PARADAS[0].pos))
-  interior.lookAt(convertir(PARADAS[0].mira))
-  interior.updateMatrixWorld(true)
-  const superficie = new Mesh(enReposo(() => geometriaPantalla(pantalla, interior, escena)), material)
-  superficie.name = 'pantalla-release'
-  superficie.userData.solo = true
-  superficie.renderOrder = 2
+  material.map = textura
+  material.visible = true
+  material.needsUpdate = true
   await renderer.compileAsync(superficie, interior, escena)
-  pantalla.add(superficie)
+  superficie.name = 'pantalla-release' // named once the picture is on it: what the checks and the still capture wait for
   return superficie
 }

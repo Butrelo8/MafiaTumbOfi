@@ -1,5 +1,5 @@
 // Cut the optimized source assets into the live rail's GLBs.
-// GT=<gltf-transform deps dir> bun scripts/vivo-cortar.mjs [public/vivo] [--cargo-only]
+// GT=<gltf-transform deps dir> bun scripts/vivo-cortar.mjs [public/vivo] [--cargo-only | --fresa-only]
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { TorusGeometry } from 'three'
@@ -14,7 +14,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule(),
 })
 const dir = process.argv[2] ?? 'public/vivo'
-const cargoOnly = process.argv.includes('--cargo-only')
+const cargoOnly = process.argv.includes('--cargo-only'), fresaOnly = process.argv.includes('--fresa-only')
 const abrir = (n) => io.read(join(dir, n + '.glb'))
 const camion = (doc) => doc.getRoot().listNodes().find((n) => n.getName() === 'camion')
 
@@ -51,6 +51,18 @@ function cabina(p, minY, ...vertices) {
   return [[0.82, 2.62], [minY, 1.98], [-1.72, 1.45]].every(([min, max], axis) =>
     points.some((v) => v[axis] >= min) && points.some((v) => v[axis] <= max))
 }
+
+// The strawberry again, on its own: it hangs in stop 1's view, and the exterior that carries it streams after the first frame.
+if (!cargoOnly) {
+  const doc = await abrir('escena')
+  const carro = camion(doc)
+  for (const scene of doc.getRoot().listScenes()) {
+    for (const root of scene.listChildren()) if (root !== carro) root.traverse((n) => n.dispose())
+  }
+  for (const n of carro.listChildren()) if (n.getName() !== 'vest_fresa') n.traverse((h) => h.dispose())
+  await guardar(doc, 'parada-fresa')
+}
+if (fresaOnly) process.exit(0)
 
 if (!cargoOnly) {
   for (const interior of [true, false]) {

@@ -11,6 +11,8 @@ if (!url) throw new Error('usage: node scripts/probar-r3.mjs <url> [output direc
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const errors = []
+/** For a check that holds a file on purpose: the page's own limit on waiting for it (6 s) is moved out of the way. */
+const sinLimiteDeEspera = (context) => context.addInitScript(() => { const nativo = window.setTimeout; window.setTimeout = (f, ms, ...a) => nativo(f, ms === 6000 ? 600000 : ms, ...a) })
 const timeouts = { timeout: 240000, polling: 100 }
 
 async function pageAt(width, routes, waitForScene = true) {
@@ -179,7 +181,7 @@ async function portada() {
   let releaseCover, requestedCover
   const coverHold = new Promise((r) => { releaseCover = r })
   const coverRequested = new Promise((r) => { requestedCover = r })
-  const delayedCover = await pageAt(390, (pg) => pg.route('**/music/putifresa.webp', async (r) => { requestedCover(); await coverHold; await r.continue() }))
+  const delayedCover = await pageAt(390, async (pg) => { await sinLimiteDeEspera(pg.context()); await pg.route('**/music/putifresa.webp', async (r) => { requestedCover(); await coverHold; await r.continue() }) })
   await coverRequested
   // at stop 1 the canvas waits for the cover: the still stays up, not a scene framed differently
   assert.equal(await delayedCover.page.evaluate(() => document.getElementById('lienzo').classList.contains('listo')), false)
@@ -357,10 +359,13 @@ async function resolucion() {
  * reflections. The cover sets stop 1's view offset and the HDR lights the metal; both arrive after the first frame. */
 async function entrada() {
   for (const [width, height, movil] of [[390, 844, true], [1440, 900, false]]) {
-    const abrir = async (query, portada, hdr) => {
+    const abrir = async (query, portada, hdr, exterior, sinLimite) => {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
+      if (sinLimite) await sinLimiteDeEspera(context)
       await context.addInitScript(() => {
         window.__visibles = []
+        // the hanging strawberry, by its textured material: how many copies the scene holds
+        window.__fresas = () => { let n = 0; window.__vivo.escena.traverse((o) => { if (o.material?.name?.startsWith('tripo_material_1f145cae')) n++ }); return n }
         // where the screen's middle lands, as drawn by the last frame (null before the cover is in place)
         window.__pantalla = () => {
           const v = window.__vivo, r = v?.escena.getObjectByName('pantalla-release')
@@ -370,7 +375,7 @@ async function entrada() {
           return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]
         }
         const mirar = (t) => {
-          if (document.getElementById('lienzo')?.classList.contains('listo') && window.__vivo && window.__visibles.length < 200) window.__visibles.push({ t, en: window.__pantalla(), reflejos: !!window.__vivo.escena.environment })
+          if (document.getElementById('lienzo')?.classList.contains('listo') && window.__vivo && window.__visibles.length < 200) window.__visibles.push({ t, en: window.__pantalla(), reflejos: !!window.__vivo.escena.environment, fresas: window.__fresas() })
           requestAnimationFrame(mirar)
         }
         requestAnimationFrame(mirar)
@@ -380,6 +385,7 @@ async function entrada() {
       page.on('pageerror', (error) => errors.push(error.message))
       if (portada) await page.route('**/music/putifresa.webp', portada)
       if (hdr) await page.route('**/vivo/*.hdr', hdr)
+      if (exterior) await page.route('**/vivo/parada-carroceria.glb', exterior)
       await page.goto(`${url}${query}`, { waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
       return { context, page }
@@ -393,9 +399,9 @@ async function entrada() {
     assert.ok(Math.abs(final.desfase) > 4, `${width}: stop 1 has a view offset to get wrong (${final.desfase})`)
 
     // driving (no ?f), the HDR held back: the canvas waits for it, then shows framed like the still and rides off gently
-    let soltar
-    const retenido = new Promise((ok) => { soltar = ok })
-    const vivo = await abrir('', undefined, async (r) => { await retenido; await r.continue() })
+    let soltar, soltarFuera
+    const retenido = new Promise((ok) => { soltar = ok }), fuera = new Promise((ok) => { soltarFuera = ok })
+    const vivo = await abrir('', undefined, async (r) => { await retenido; await r.continue() }, async (r) => { await fuera; await r.continue() }, true)
     await vivo.page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
     await vivo.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
     assert.equal(await visible(vivo.page), false, `${width}: the canvas shows before its reflections`)
@@ -406,13 +412,26 @@ async function entrada() {
     assert.ok(visibles.every((v) => v.reflejos), `${width}: the canvas shows before its reflections`)
     const peor = Math.max(...visibles.filter((v) => v.t - visibles[0].t <= 500).map(lejos))
     assert.ok(peor <= 4, `${width}: the first visible frames sit ${peor.toFixed(1)} px off the still (first one ${lejos(visibles[0]).toFixed(1)} px)`)
+    // the strawberry is there before the exterior that also carries it, and there is one of it after
+    assert.ok(visibles.every((v) => v.fresas === 1), `${width}: the strawberry is missing from the first frames (${visibles[0].fresas})`)
     // the ride does come in
     await vivo.page.waitForFunction(() => Math.abs(window.__vivo.escena.getObjectByName('camion').position.y) > 0.006, null, timeouts)
+    soltarFuera()
+    await vivo.page.waitForFunction(() => window.__vivo.estado().listo.exterior === 'listo', null, timeouts)
+    assert.equal(await vivo.page.evaluate(() => window.__fresas()), 1, `${width}: one strawberry once the exterior is in`)
     await vivo.context.close()
 
-    // no cover and no HDR, or a cover that never comes while the viewer is elsewhere: the scene still shows
+    const desfase = (page) => page.evaluate(() => window.__vivo.cam.view?.enabled ? window.__vivo.cam.view.offsetY : 0)
+    // files that never settle, at stop 1: the scene shows anyway, within the page's limit
+    const nunca = await abrir('', () => {}, () => {})
+    await nunca.page.waitForFunction(() => document.getElementById('lienzo').classList.contains('listo'), null, { timeout: 60000, polling: 200 })
+    assert.ok(Math.abs(await desfase(nunca.page) - final.desfase) <= 1, `${width}: the scene shown at the limit is framed like the still`)
+    await nunca.context.close()
+
+    // no cover and no HDR, or a cover that never comes while the viewer is elsewhere: the scene still shows, framed the same
     const sin = await abrir('?f=0', (r) => r.abort(), (r) => r.abort())
     await ready(sin.page)
+    assert.ok(Math.abs(await desfase(sin.page) - final.desfase) <= 1, `${width}: a missing cover leaves the framing uncorrected (${await desfase(sin.page)} for ${final.desfase})`)
     await sin.context.close()
     const colgada = await abrir('?f=0', () => {})
     await scrollTo(colgada.page, 1)
