@@ -1,43 +1,55 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 
 function abrir(nombre) {
   const glb = readFileSync(new URL(`../public/vivo/${nombre}.glb`, import.meta.url))
   const fin = 20 + glb.readUInt32LE(12)
   const doc = JSON.parse(glb.subarray(20, fin))
   const bytes = ({ byteOffset = 0, byteLength }) => glb.subarray(fin + 8 + byteOffset, fin + 8 + byteOffset + byteLength)
-  return { doc, bytes }
+  const riders = doc.materials.filter((m) => m.name.startsWith('tripo_material_'))
+  /** Bytes and pixel size of texture `i` (KTX2 or WebP header). */
+  const textura = (i) => {
+    const t = doc.textures[i]
+    const img = doc.images[Object.values(t.extensions)[0].source]
+    const b = bytes(doc.bufferViews[img.bufferView])
+    if (img.mimeType === 'image/ktx2') return { mime: img.mimeType, lado: b.readUInt32LE(20), mips: b.readUInt32LE(40) }
+    const tipo = b.toString('ascii', 12, 16) // VP8, VP8L or VP8X
+    const lado = tipo === 'VP8 ' ? b.readUInt16LE(26) & 0x3fff : tipo === 'VP8L' ? (b.readUInt32LE(21) & 0x3fff) + 1 : b.readUIntLE(24, 3) + 1
+    return { mime: img.mimeType, lado }
+  }
+  return { doc, bytes, riders, textura }
 }
 
-test('el GLB KTX2 sólo sustituye las cuatro texturas de color del reparto', () => {
-  const webp = abrir('reparto')
-  const ktx2 = abrir('reparto-ktx2')
-  const basis = 'KHR_texture_basisu'
-  const reemplazos = new Set()
-  assert.ok(ktx2.doc.extensionsUsed.includes(basis))
-  assert.ok(ktx2.doc.extensionsRequired.includes(basis))
+const color = (m) => m.pbrMetallicRoughness.baseColorTexture.index
+const geometria = ({ doc, bytes }) => doc.meshes.flatMap((m) => m.primitives.map((p) => bytes(doc.bufferViews[p.extensions.KHR_draco_mesh_compression.bufferView]).toString('base64')))
 
-  for (const m of webp.doc.materials.filter((m) => m.name.startsWith('tripo_material_'))) {
-    const i = m.pbrMetallicRoughness.baseColorTexture.index
-    const { source } = webp.doc.textures[i].extensions.EXT_texture_webp
-    assert.deepEqual(ktx2.doc.textures[i].extensions, { [basis]: { source } })
-    const original = webp.doc.images[source]
-    assert.deepEqual(ktx2.doc.images[source], { ...original, mimeType: 'image/ktx2' })
-    reemplazos.add(original.bufferView)
-    const bytes = ktx2.bytes(ktx2.doc.bufferViews[original.bufferView])
-    assert.equal(bytes.subarray(0, 12).toString('hex'), 'ab4b5458203230bb0d0a1a0a')
-    assert.deepEqual([bytes.readUInt32LE(20), bytes.readUInt32LE(24), bytes.readUInt32LE(40)], [512, 512, 10])
-    ktx2.doc.textures[i] = webp.doc.textures[i]
-    ktx2.doc.images[source] = original
+test('el reparto del teléfono lleva sólo color, a 1024', () => {
+  const movil = abrir('reparto')
+  assert.equal(movil.riders.length, 4)
+  for (const m of movil.riders) {
+    assert.equal(movil.textura(color(m)).lado, 1024)
+    assert.equal(m.normalTexture, undefined)
+    assert.equal(m.pbrMetallicRoughness.metallicRoughnessTexture, undefined)
   }
-  assert.equal(reemplazos.size, 4)
-  for (const [i, vista] of webp.doc.bufferViews.entries()) {
-    if (!reemplazos.has(i)) assert.ok(webp.bytes(vista).equals(ktx2.bytes(ktx2.doc.bufferViews[i])), `bufferView ${i}`)
-  }
-  ktx2.doc.bufferViews = webp.doc.bufferViews
-  ktx2.doc.buffers = webp.doc.buffers
-  ktx2.doc.extensionsUsed = ktx2.doc.extensionsUsed.filter((n) => n !== basis)
-  ktx2.doc.extensionsRequired = ktx2.doc.extensionsRequired.filter((n) => n !== basis)
-  assert.deepEqual(ktx2.doc, webp.doc)
+})
+
+for (const [nombre, mime] of [['reparto-ktx2', 'image/ktx2'], ['reparto-escritorio', 'image/webp']]) {
+  test(`${nombre}: color 2048, normal y rugosidad, sobre la misma geometría`, () => {
+    const g = abrir(nombre)
+    assert.equal(g.riders.length, 4)
+    for (const m of g.riders) {
+      for (const [i, lado] of [[color(m), 2048], [m.normalTexture.index, 512], [m.pbrMetallicRoughness.metallicRoughnessTexture.index, 512]]) {
+        const t = g.textura(i)
+        assert.deepEqual([t.mime, t.lado], [mime, lado])
+        if (t.mips !== undefined) assert.equal(t.mips, Math.log2(lado) + 1)
+      }
+      assert.equal(m.occlusionTexture.index, m.pbrMetallicRoughness.metallicRoughnessTexture.index)
+    }
+    assert.deepEqual(geometria(g), geometria(abrir('reparto')))
+  })
+}
+
+test('los cuerpos de apertura caben en el presupuesto de entrada', () => {
+  assert.ok(statSync(new URL('../public/vivo/parada-brazos.glb', import.meta.url)).size < 990_000)
 })

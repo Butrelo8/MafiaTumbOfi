@@ -52,7 +52,7 @@ function adelante(archivo) {
   return resultado
 }
 
-for (const archivo of ['reparto.glb', 'reparto-ktx2.glb']) {
+for (const archivo of ['reparto.glb', 'reparto-ktx2.glb', 'reparto-escritorio.glb']) {
   test(`los brazos de Diego quedan delante del torso en ${archivo}`, () => {
     const claves = adelante(archivo)
     expect(claves.length).toBeGreaterThan(1)

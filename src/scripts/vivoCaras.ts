@@ -5,17 +5,28 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import js from 'three/examples/jsm/libs/basis/basis_transcoder.js?url&no-inline'
 import wasm from 'three/examples/jsm/libs/basis/basis_transcoder.wasm?url&no-inline'
 
-function mapasCaras(grupo: Object3D) {
-  const mapas = new Set<Texture>()
+/** The riders' materials under `grupo`. */
+function materialesCaras(grupo: Object3D) {
+  const materiales = new Set<MeshStandardMaterial>()
   grupo.traverse((o) => {
     const m = (o as Mesh).material as MeshStandardMaterial | undefined
-    if (m?.name?.startsWith('tripo_material_') && m.map) mapas.add(m.map)
+    if (m?.name?.startsWith('tripo_material_')) materiales.add(m)
   })
+  return [...materiales]
+}
+
+/** Every texture they draw with: colour, and on desktop normal and occlusion-roughness (one texture in two slots). */
+function mapasCaras(grupo: Object3D) {
+  const mapas = new Set<Texture>()
+  for (const m of materialesCaras(grupo)) for (const mapa of [m.map, m.normalMap, m.roughnessMap, m.aoMap]) if (mapa) mapas.add(mapa)
   return [...mapas]
 }
 
-export async function cargarCaras(renderer: WebGLRenderer, draco: DRACOLoader, webp: boolean) {
+/** A phone takes its own light file (colour only: it draws the cast unlit). A desktop takes the KTX2 one, or its WebP twin when
+ * KTX2 cannot be used (or with `?caras=webp`). */
+export async function cargarCaras(renderer: WebGLRenderer, draco: DRACOLoader, telefono: boolean, webp: boolean) {
   const loader = new GLTFLoader().setDRACOLoader(draco)
+  if (telefono) return loader.loadAsync('/vivo/reparto.glb')
   if (!webp) {
     const manager = new LoadingManager().setURLModifier((url) =>
       url === 'basis_transcoder.js' ? js : url === 'basis_transcoder.wasm' ? wasm : url)
@@ -23,9 +34,9 @@ export async function cargarCaras(renderer: WebGLRenderer, draco: DRACOLoader, w
     try {
       if (Object.values(ktx.workerConfig).some(Boolean)) {
         const reparto = await loader.setKTX2Loader(ktx).loadAsync('/vivo/reparto-ktx2.glb')
-        const mapas = mapasCaras(reparto.scene)
+        const materiales = materialesCaras(reparto.scene)
         // GLTFLoader can return a material with a null map after a decode error.
-        if (mapas.length === 4 && mapas.every((mapa) => mapa.format !== RGBAFormat)) return reparto
+        if (materiales.length === 4 && materiales.every((m) => [m.map, m.normalMap, m.roughnessMap].every((mapa) => mapa && mapa.format !== RGBAFormat))) return reparto
         console.warn('[vivo] caras: incomplete or uncompressed KTX2, using WebP')
       }
     } catch (e) {
@@ -34,7 +45,7 @@ export async function cargarCaras(renderer: WebGLRenderer, draco: DRACOLoader, w
       ktx.dispose()
     }
   }
-  return loader.loadAsync('/vivo/reparto.glb')
+  return loader.loadAsync('/vivo/reparto-escritorio.glb')
 }
 
 export function subirCaras(renderer: WebGLRenderer, grupo: Object3D) {
