@@ -180,12 +180,14 @@ async function portada() {
   const coverHold = new Promise((r) => { releaseCover = r })
   const coverRequested = new Promise((r) => { requestedCover = r })
   const delayedCover = await pageAt(390, (pg) => pg.route('**/music/putifresa.webp', async (r) => { requestedCover(); await coverHold; await r.continue() }))
-  await ready(delayedCover.page)
   await coverRequested
+  // at stop 1 the canvas waits for the cover: the still stays up, not a scene framed differently
+  assert.equal(await delayedCover.page.evaluate(() => document.getElementById('lienzo').classList.contains('listo')), false)
   assert.equal(await delayedCover.page.evaluate(() => !!window.__vivo.escena.getObjectByName('pantalla-release')), false)
   await go(delayedCover.page, 0.49)
   releaseCover()
   await delayedCover.page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
+  await ready(delayedCover.page)
   const late = await delayedCover.page.evaluate(() => {
     const card = window.__vivo.escena.getObjectByName('pantalla-release')
     return { triangles: card.parent.geometry.index.count / 3, offset: window.__vivo.cam.view?.enabled ?? false }
