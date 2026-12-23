@@ -1,5 +1,7 @@
 # laggingdrone: MTO glass, wheels, banner (2026-12-22, ~20:22 CST)
 
+**Completed by frfrdrone (2026-12-22 ~21:50):** the open items below are done: `2d7c019` (still position), `c7bca91` (stills), `95df7df` (ticket + this file). R3 passed at 390 and full on the Windows GPU.
+
 Spec (read first): `/home/black/projects/mothership/docs/queue/2026-12-22-mto-glass-wheels-banner.md`
 Worktree `/mnt/e/Cursor Projects/MTO-laggingdrone`, branch `cc/laggingdrone`. Never merge to main, never push.
 
