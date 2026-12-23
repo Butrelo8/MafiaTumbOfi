@@ -13,7 +13,7 @@ if (!base) throw new Error('usage: node scripts/capturar-r3.mjs <scene-url>')
 const output = 'public/prototipo'
 mkdirSync(output, { recursive: true })
 const views = [
-  { width: 390, height: 844, format: 'v', deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { width: 390, height: 844, format: 'v', deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   { width: 1440, height: 900, format: 'h', deviceScaleFactor: 1 },
 ]
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
