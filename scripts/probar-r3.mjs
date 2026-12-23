@@ -316,10 +316,13 @@ async function credito() {
 }
 
 /** A phone draws at its own DPR (3 here), keeps it under a 30 fps cap and steps down one notch only when slower than that. The frame
- * timestamps are made up (`paso` ms apart), so the answer does not depend on how fast this machine renders. */
+ * timestamps are made up (`paso` ms apart), so the answer does not depend on how fast this machine renders. A desktop keeps its
+ * bloom under the same cap. */
 async function resolucion() {
-  const abrir = async (paso) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+  const abrir = async (paso, escritorio) => {
+    const context = await browser.newContext(escritorio
+      ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
+      : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
     await context.addInitScript((paso) => {
       const nativo = window.requestAnimationFrame.bind(window)
       let reloj = 0, cuadro = -1
@@ -332,7 +335,7 @@ async function resolucion() {
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(url, { waitUntil: 'domcontentloaded' }) // no ?f: it turns the probe off
     await page.waitForFunction(() => window.__vivo?.sondeo, null, { timeout: 900000, polling: 200 })
-    const medido = await page.evaluate(() => ({ dpr: window.__vivo.dpr, ancho: document.getElementById('lienzo').width, sondeo: window.__vivo.sondeo }))
+    const medido = await page.evaluate(() => ({ dpr: window.__vivo.dpr, ancho: document.getElementById('lienzo').width, bloom: window.__vivo.bloom, sondeo: window.__vivo.sondeo }))
     await context.close()
     return medido
   }
@@ -341,15 +344,18 @@ async function resolucion() {
   assert.equal(capado.ancho, 1170, `the phone canvas has the screen's pixels: ${JSON.stringify(capado)}`)
   const lento = await abrir(50)
   assert.equal(lento.dpr, 2, `a slow phone steps down one notch: ${JSON.stringify(lento)}`)
-  console.log('phone resolution: DPR 3 held under a 30 fps cap, one notch down at 20 fps')
+  const mac = await abrir(1000 / 30, true)
+  assert.ok(mac.bloom && mac.dpr === 1.5, `a 30 fps cap costs a desktop nothing: ${JSON.stringify(mac)}`)
+  const viejo = await abrir(50, true)
+  assert.ok(!viejo.bloom && /sin bloom/.test(viejo.sondeo), `a slow desktop drops the bloom first: ${JSON.stringify(viejo)}`)
+  console.log('frame probe: a 30 fps cap changes nothing on a phone or a desktop; at 20 fps the phone steps one notch, the desktop drops bloom')
 }
 
-/** Every frame the canvas is visible has the framing it keeps (the still under it was shot with that one). The cover sets
- * stop 1's view offset and arrives after the first frame: it is held back here, so a canvas shown early is always caught. */
+/** What the viewer sees when the canvas appears sits where the still under it does (framing and ride) and has its
+ * reflections. The cover sets stop 1's view offset and the HDR lights the metal; both arrive after the first frame. */
 async function entrada() {
-  const desfase = () => window.__vivo.cam.view?.enabled ? window.__vivo.cam.view.offsetY : 0
   for (const [width, height, movil] of [[390, 844, true], [1440, 900, false]]) {
-    const abrir = async (query, portada) => {
+    const abrir = async (query, portada, hdr) => {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
       await context.addInitScript(() => {
         window.__visibles = []

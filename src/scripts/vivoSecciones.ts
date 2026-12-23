@@ -19,7 +19,7 @@ import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../lib/vivoRuedas'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
-import { crearSondeo, dprTelefono } from '../lib/vivoSondeo'
+import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 
 interface Datos {
@@ -390,8 +390,8 @@ export async function arrancar() {
     const med = sondear(actual, medida.cargado && !Object.values(estado).includes('curso'), reposo, medida.frameMs.at(-1)!)
     if (med !== null) {
       medida.sondeo = `mediana ${med.toFixed(1)} ms`
-      // the DPR to step down to, or null: a phone one notch at a time and only past a 30 fps cap; a desktop straight to 1
-      const escalon = TELEFONO ? dprTelefono(med, dpr) : med > 20 ? Math.min(dpr, 1) : null
+      // the DPR to step down to, or null. Only past a 30 fps cap (Low Power Mode): a phone one notch at a time, a desktop straight to 1
+      const escalon = TELEFONO ? dprTelefono(med, dpr) : lento(med) ? Math.min(dpr, 1) : null
       if (escalon !== null && !FIJO && bloom) {
         // the cheaper step first: bloom off, the next settled stop is probed again
         bloom.dispose(); bloom = null; medida.bloom = false

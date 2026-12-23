@@ -13,8 +13,13 @@ export function crearSondeo() {
   return Object.assign(sondear, { repetir() { terminado = false; muestras.length = 0 } })
 }
 
-/** The DPR a phone steps down to after a stop's median frame time, or null to stay. It stays up to 40 ms: a 30 fps cap (iOS Low
- * Power Mode, 33.3 ms) is not a slow GPU, and 33.3 ms is the frame budget. One notch per probe. */
+/** A slow GPU, by a stop's median frame time: past 40 ms. A 30 fps cap (Low Power Mode on an iPhone or a Mac, 33.3 ms) is not one,
+ * and 33.3 ms is the frame budget. */
+export function lento(mediana: number) {
+  return mediana > 40
+}
+
+/** The DPR a phone steps down to after a stop's median frame time, or null to stay. One notch per probe. */
 export function dprTelefono(mediana: number, dpr: number) {
-  return mediana > 40 ? [2, 1.5, 1.25, 1].find((d) => d < dpr) ?? null : null
+  return lento(mediana) ? [2, 1.5, 1.25, 1].find((d) => d < dpr) ?? null : null
 }
