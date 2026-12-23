@@ -14,6 +14,7 @@ const errors = []
 /** For a check that holds a file on purpose: the page's own limit on waiting for it (6 s) is moved out of the way. */
 const sinLimiteDeEspera = (context) => context.addInitScript(() => { const nativo = window.setTimeout; window.setTimeout = (f, ms, ...a) => nativo(f, ms === 6000 ? 600000 : ms, ...a) })
 const timeouts = { timeout: 240000, polling: 100 }
+const MOTEADO_MANOS = 0.045 // the hands: 0.007-0.040 evened, 0.072 / 0.054 / 0.045 (three riders) as baked
 const MOTEADO = 0.035 // face light unevenness (moteado): 0.011-0.022 on the evened bake, 0.056-0.069 on the old one for three of the four riders
 
 async function pageAt(width, routes, waitForScene = true) {
@@ -285,7 +286,8 @@ async function injection() {
   await missing.page.waitForFunction(() => window.__vivo.estado().listo.reparto === 'fallo', null, timeouts)
   assert.ok(bakes > 0, 'missing cast bake was requested')
   assert.equal(casts, 0, 'cast GLB stays behind the failed bake')
-  assert.equal((await missing.page.evaluate(() => window.__vivo.estado())).progreso, 0)
+  // the cast is the one part the scene moves on without
+  await missing.page.waitForFunction(() => window.__vivo.estado().progreso === 1, null, timeouts)
   missingBake = false
   await missing.page.locator('#p-cabina').click()
   await missing.page.locator('#p-banda').click()
@@ -444,8 +446,8 @@ async function entrada() {
 }
 
 /** In the page, before anything runs: the frame clock stops once the scene starts, so the world stays where the dash sweep is on (the
- * pole 8 m ahead) while timers and fades run as usual; `__tablero` follows the dash sweep's strength as uploaded to the GPU, and
- * `__textos` records what the screen card is drawn with. */
+ * pole 8 m ahead) while timers and fades run as usual; `__tablero` follows the dash sweep's strength as uploaded to the GPU (`__barrido`
+ * keeps each upload with its time, `__visibleDesde` when the canvas appeared), and `__textos` records what the screen card is drawn with. */
 function espiar() {
   const nativo = window.requestAnimationFrame.bind(window)
   let reloj = 0
@@ -455,7 +457,9 @@ function espiar() {
   envolver('shaderSource', function (o, sombra, texto) { fuentes.set(sombra, texto); return o.call(this, sombra, texto) })
   envolver('attachShader', function (o, programa, sombra) { if (fuentes.get(sombra)?.includes('vBarrido')) tableros.add(programa); return o.call(this, programa, sombra) })
   envolver('getUniformLocation', function (o, programa, nombre) { const sitio = o.call(this, programa, nombre); if (sitio && nombre === 'uFuerza' && tableros.has(programa)) sitios.add(sitio); return sitio })
-  envolver('uniform1f', function (o, sitio, v) { if (sitios.has(sitio)) window.__tablero = v; return o.call(this, sitio, v) })
+  window.__barrido = []
+  envolver('uniform1f', function (o, sitio, v) { if (sitios.has(sitio)) { window.__tablero = v; if (window.__barrido.length < 2000) window.__barrido.push([performance.now(), v]) } return o.call(this, sitio, v) })
+  new MutationObserver((_, ojo) => { if (document.getElementById('lienzo')?.classList.contains('listo')) { window.__visibleDesde = performance.now(); ojo.disconnect() } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] })
   window.__textos = []
   const escribir = CanvasRenderingContext2D.prototype.fillText
   CanvasRenderingContext2D.prototype.fillText = function (texto, ...a) {
@@ -464,8 +468,8 @@ function espiar() {
   }
 }
 
-/** How uneven the stored light is over the riders' face skin: each sampled vertex against its neighbours' mean, in gamma space, over
- * the mean of all. Phone only (a desktop lights the cast live). */
+/** How uneven the stored light is over the riders' face and hand skin: each sampled vertex against its neighbours' mean, in gamma space,
+ * over the mean of all, apart for faces and hands. Phone only (a desktop lights the cast live). */
 function moteado() {
   const esPiel = (r, g, b) => { const max = Math.max(r, g, b), min = Math.min(r, g, b); return r === max && max > 100 && (max - min) / max > 0.18 && (max - min) / max < 0.75 && g >= b && (g - b) / (max - min) < 0.8 }
   const salida = {}
@@ -475,15 +479,18 @@ function moteado() {
     ctx.drawImage(imagen, 0, 0)
     const pix = ctx.getImageData(0, 0, imagen.width, imagen.height).data
     const { position, color, uv, skinIndex, skinWeight } = o.geometry.attributes
-    const piel = []
+    const pieles = { cara: [], manos: [] }
     for (let i = 0; i < position.count; i++) {
       let k = 0
       for (let j = 1; j < 4; j++) if (skinWeight.getComponent(i, j) > skinWeight.getComponent(i, k)) k = j
-      if (!/(Head|Neck)(_\d+)?$/.test(o.skeleton.bones[skinIndex.getComponent(i, k)].name)) continue
+      const hueso = o.skeleton.bones[skinIndex.getComponent(i, k)].name.replace(/_\d+$/, '')
+      const de = /(Head|Neck)$/.test(hueso) ? 'cara' : /Hand[A-Za-z]*\d?$/.test(hueso) ? 'manos' : null
+      if (!de) continue
       const x = Math.min(imagen.width - 1, Math.floor((uv.getX(i) % 1) * imagen.width)), y = Math.min(imagen.height - 1, Math.floor((uv.getY(i) % 1) * imagen.height))
       const p = (y * imagen.width + x) * 4
-      if (esPiel(pix[p], pix[p + 1], pix[p + 2])) piel.push({ x: position.getX(i), y: position.getY(i), z: position.getZ(i), l: Math.pow(0.2126 * color.getX(i) + 0.7152 * color.getY(i) + 0.0722 * color.getZ(i), 1 / 2.2) })
+      if (esPiel(pix[p], pix[p + 1], pix[p + 2])) pieles[de].push({ x: position.getX(i), y: position.getY(i), z: position.getZ(i), l: Math.pow(0.2126 * color.getX(i) + 0.7152 * color.getY(i) + 0.0722 * color.getZ(i), 1 / 2.2) })
     }
+    for (const [de, piel] of Object.entries(pieles)) {
     const R = 0.012, celda = (x, y, z) => `${Math.floor(x / R)},${Math.floor(y / R)},${Math.floor(z / R)}`, rejilla = new Map()
     for (const v of piel) { const k = celda(v.x, v.y, v.z); if (!rejilla.has(k)) rejilla.set(k, []); rejilla.get(k).push(v) }
     const media = piel.reduce((s, v) => s + v.l, 0) / piel.length
@@ -496,7 +503,8 @@ function moteado() {
       }
       if (m > 1) { suma += Math.abs(v.l - s / m); n++ }
     }
-    salida[o.name] = { piel: piel.length, moteado: +(suma / n / media).toFixed(3) }
+    salida[`${o.name} ${de}`] = { piel: piel.length, moteado: +(suma / n / media).toFixed(3) }
+    }
   })
   return salida
 }
@@ -516,14 +524,10 @@ async function revision() {
     return { context, page }
   }
   const vivo = await abrir('')
-  // during the fade over the still
-  await vivo.page.waitForFunction(() => document.getElementById('lienzo').classList.contains('listo'), null, { timeout: 240000, polling: 'raf' })
-  const enFundido = await vivo.page.evaluate(() => new Promise((ok) => {
-    const t0 = performance.now(), vistos = []
-    const mirar = () => { vistos.push(window.__tablero ?? null); if (performance.now() - t0 < 400) setTimeout(mirar, 20); else ok(vistos) }
-    mirar()
-  }))
-  assert.ok(enFundido.every((v) => !v), `the dash sweep crosses while the still fades: ${Math.max(...enFundido)}`)
+  // during the fade over the still: what was uploaded from the start until just before the 0.6 s fade ends
+  await vivo.page.waitForFunction(() => window.__visibleDesde && performance.now() > window.__visibleDesde + 800, null, { timeout: 240000, polling: 100 })
+  const enFundido = await vivo.page.evaluate(() => window.__barrido.filter(([t]) => t < window.__visibleDesde + 500).map(([, v]) => v))
+  assert.ok(enFundido.length && enFundido.every((v) => !v), `the dash sweep crosses while the still fades: ${Math.max(...enFundido)}`)
   await vivo.page.waitForFunction(() => window.__tablero > 0.3, null, { timeout: 60000, polling: 100 })
   const textos = await vivo.page.evaluate(() => window.__textos.filter((t) => t.texto === 'PUTIFRESA'))
   assert.ok(textos.length && textos.every((t) => t.letra.includes('Archivo') && t.cargada), `the screen card is not drawn with the page's font: ${JSON.stringify(textos)}`)
@@ -535,8 +539,8 @@ async function revision() {
   assert.equal(fuera, 0, `the dash sweep paints over the windshield at stop 2: ${fuera}`)
   const caras = await vivo.page.evaluate(moteado)
   console.log('face light unevenness', JSON.stringify(caras))
-  assert.equal(Object.keys(caras).length, 4, 'the four riders are baked')
-  assert.ok(Object.values(caras).every((c) => c.piel > 500 && c.moteado < MOTEADO), `the light on the riders' faces is blotchy: ${JSON.stringify(caras)}`)
+  assert.equal(Object.keys(caras).length, 8, 'the four riders are baked')
+  assert.ok(Object.entries(caras).every(([de, c]) => c.piel > 200 && c.moteado < (de.endsWith('manos') ? MOTEADO_MANOS : MOTEADO)), `the light on the riders' skin is blotchy: ${JSON.stringify(caras)}`)
   await vivo.context.close()
 
   // one dropped request for the reflections: tried again; all of them dropped: the truck is still lit
@@ -555,17 +559,68 @@ async function revision() {
   console.log('review fixes: dash sweep, screen font, face light, dropped reflections and a stalled strawberry passed')
 }
 
+/** A lost graphics context, a core file that fails or hangs, and a cast that fails must not leave the visitor on a dead scene. */
+async function caidas() {
+  const abrir = async (rutas, inicio) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+    if (inicio) await context.addInitScript(inicio)
+    const page = await context.newPage()
+    page.setDefaultTimeout(240000)
+    page.on('pageerror', (error) => errors.push(error.message))
+    if (rutas) await rutas(page)
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    return { context, page }
+  }
+  const sinEscena = (page) => page.waitForFunction(() => document.documentElement.classList.contains('sin-webgl'), null, { timeout: 30000, polling: 100 })
+  const enParada = (page, id) => page.evaluate((id) => Math.abs(document.getElementById(id).getBoundingClientRect().top) < 2
+    && !!document.querySelector(`#${id} .still img`).offsetParent, id)
+
+  const perdida = await abrir()
+  await perdida.page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
+  await perdida.page.locator('#p-caja').click()
+  await perdida.page.waitForFunction(() => window.__vivo.estado().progreso === 2, null, timeouts)
+  await perdida.page.evaluate(() => document.getElementById('lienzo').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  await sinEscena(perdida.page)
+  assert.ok(await enParada(perdida.page, 'caja'), 'after a lost context the visitor stays on the same stop, over its own still')
+  await perdida.context.close()
+
+  const sinSuelo = await abrir((pg) => pg.route('**/vivo/suelo.webp', (r) => r.abort()))
+  await sinEscena(sinSuelo.page)
+  await sinSuelo.context.close()
+
+  // the page's limit on the core files (60 s) shortened to 3 s
+  const colgado = await abrir((pg) => pg.route('**/vivo/suelo.webp', () => {}),
+    () => { const nativo = window.setTimeout; window.setTimeout = (f, ms, ...a) => nativo(f, ms === 60000 ? 3000 : ms, ...a) })
+  await sinEscena(colgado.page)
+  await colgado.context.close()
+
+  // slow frames on a phone (made-up timestamps, 50 ms apart) and a cast that fails
+  const sinReparto = await abrir((pg) => pg.route('**/vivo/reparto.glb', (r) => r.abort()), () => {
+    const nativo = window.requestAnimationFrame.bind(window)
+    let reloj = 0, cuadro = -1
+    window.requestAnimationFrame = (cb) => nativo((t) => { if (t !== cuadro) { cuadro = t; reloj = reloj ? reloj + 50 : performance.now() } cb(reloj) })
+  })
+  await sinReparto.page.route('**/vivo/reparto-ktx2.glb', (r) => r.abort())
+  await sinReparto.page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
+  await sinReparto.page.locator('#p-banda').click()
+  await sinReparto.page.waitForFunction(() => window.__vivo.estado().progreso === 1, null, { timeout: 120000, polling: 200 })
+  await sinReparto.page.waitForFunction(() => window.__vivo.dpr < 3, null, { timeout: 240000, polling: 200 })
+  await sinReparto.context.close()
+  console.log('failures: lost context, failed and hung core file, failed cast passed')
+}
+
 try {
-  if (process.env.R3_REVISION) await revision()
+  if (process.env.R3_CAIDAS) await caidas()
+  else if (process.env.R3_REVISION) await revision()
   else if (process.env.R3_CREDIT) await credito()
   else if (process.env.R3_DPR) await resolucion()
   else if (process.env.R3_ENTRADA) await entrada()
   else {
     await framing()
-    if (!process.env.R3_STOP) { await credito(); await resolucion(); await entrada(); await revision() }
+    if (!process.env.R3_STOP) { await credito(); await resolucion(); await entrada(); await revision(); await caidas() }
   }
   if (process.env.R3_COVER) await portada()
-  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR && !process.env.R3_ENTRADA && !process.env.R3_REVISION) await injection()
+  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR && !process.env.R3_ENTRADA && !process.env.R3_REVISION && !process.env.R3_CAIDAS) await injection()
 } finally {
   await browser.close()
 }

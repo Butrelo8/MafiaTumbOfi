@@ -39,6 +39,8 @@ const TELEFONO = matchMedia('(pointer: coarse)').matches || innerWidth < 700
 const ESPERA_APARECER = 6000
 /** The stills' fade to the live canvas (#lienzo's transition in escena.astro), and how long the dash sweep takes to come in after it. */
 const FUNDIDO = 600
+/** The longest the page waits for the files its first frame needs before it gives the scene up for the no-WebGL layout. */
+const ESPERA_ARCHIVOS = 60000
 const esperar = (ms: number) => new Promise<null>((r) => setTimeout(r, ms, null))
 
 export async function arrancar() {
@@ -63,6 +65,9 @@ export async function arrancar() {
   ])
   const descargaFresa = cargar('/vivo/parada-fresa.glb').catch((e) => { console.warn('[vivo] fresa', e); return null })
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: FIJO })
+  // a lost context does not come back whole (the maps built on the GPU are gone): the stills take over
+  let perdido = false
+  canvas.addEventListener('webglcontextlost', () => { perdido = true; respaldo() })
   let dpr = Math.min(devicePixelRatio, TELEFONO ? 3 : 1.5) // a phone draws every pixel it has; the frame probe steps down if it cannot
   renderer.setPixelRatio(dpr)
   renderer.toneMapping = AgXToneMapping
@@ -75,7 +80,10 @@ export async function arrancar() {
   scene.environmentIntensity = 0.4 // night map: a plain sky until the HDR arrives (cargarNoche); the studio RoomEnvironment needed 0.12
   const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
 
-  const [d, cabina, brazos, luzCab, ...horno] = await descargas
+  // one of them failing or hanging left every stop on the first still: the stills of their own stops are better
+  const llegadas = await Promise.race([descargas, esperar(ESPERA_ARCHIVOS)]).catch((e) => { console.error('[vivo] core files', e); return null })
+  if (!llegadas) return respaldo()
+  const [d, cabina, brazos, luzCab, ...horno] = llegadas
   const SIN_LUCES = TELEFONO && !!luzCab // phones with the bake: the cabin is unlit, so no dome, dial light or face lamps to pay for
 
   const raiz = cabina.scene
@@ -217,10 +225,13 @@ export async function arrancar() {
   // state and is not retried per frame: it is retried when the viewer navigates or enters a new stop (see reintentar).
   const estado: Record<Recurso, 'no' | 'curso' | 'listo' | 'fallo'> = { exterior: 'no', camino: 'no', reparto: 'no' }
   const cargadores: Record<Recurso, () => Promise<void>> = { exterior: cargarExterior, camino: cargarCamino, reparto: cargarReparto }
+  // the cast is the one part the scene can do without (the opening's arms stay): once it has failed, the camera and the frame
+  // probe stop waiting for it, also while it is being tried again
+  let sinReparto = false
   function pedir(r: Recurso) {
     if (estado[r] !== 'no') return
     estado[r] = 'curso'
-    cargadores[r]().then(() => { estado[r] = 'listo' }, (e) => { console.error('[vivo]', r, e); estado[r] = 'fallo' })
+    cargadores[r]().then(() => { estado[r] = 'listo' }, (e) => { console.error('[vivo]', r, e); estado[r] = 'fallo'; sinReparto ||= r === 'reparto' })
   }
   const reintentar = () => { for (const r of Object.keys(estado) as Recurso[]) if (estado[r] === 'fallo') estado[r] = 'no' }
   addEventListener('hashchange', reintentar)
@@ -306,6 +317,7 @@ export async function arrancar() {
   }
 
   function cuadro(ahora: number) {
+    if (perdido) return
     const dt = Math.min(0.05, (ahora - antes) / 1000)
     if (medida.frameMs.length > 4000) medida.frameMs.length = medida.renderMs.length = 0
     medida.frameMs.push(ahora - antes)
@@ -355,7 +367,7 @@ export async function arrancar() {
       // A direct jump starts all required resources; otherwise load one next-cut resource at a time.
       for (const r of solicitudes(objetivo, estado)) pedir(r)
     }
-    riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo'))
+    riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo' || (r === 'reparto' && sinReparto)))
     // the dash sweep is a strip of the cabin view (from outside it painted a tan slab over the windshield's black border), and it
     // waits for the still to finish fading out; frozen (?f, how the stills are shot) it is off
     if (barrido) barrido.uFuerza.value = actual === 0 && !FIJO ? fuerzaTablero * MathUtils.clamp((performance.now() - visibleDesde - FUNDIDO) / FUNDIDO, 0, 1) : 0
@@ -406,7 +418,7 @@ export async function arrancar() {
     medida.tris = bloom ? bloom.medida.tris : renderer.info.render.triangles
     medida.bloom = !!bloom
     // Probe each settled stop after the cast arrives, including visits in reverse; not while a resource is still loading.
-    const med = sondear(actual, medida.cargado && !Object.values(estado).includes('curso'), reposo, medida.frameMs.at(-1)!)
+    const med = sondear(actual, (medida.cargado || sinReparto) && !Object.values(estado).includes('curso'), reposo, medida.frameMs.at(-1)!)
     if (med !== null) {
       medida.sondeo = `mediana ${med.toFixed(1)} ms`
       // the DPR to step down to, or null. Only past a 30 fps cap (Low Power Mode): a phone one notch at a time, a desktop straight to 1
@@ -930,7 +942,12 @@ function f32(a: BufferAttribute | InterleavedBufferAttribute) {
 }
 
 function respaldo() {
-  if (!reducido) document.documentElement.classList.add('sin-webgl')
+  const html = document.documentElement
+  if (reducido || html.classList.contains('sin-webgl')) return
+  // the stills add height to every section: stay on the one being read
+  const parada = Number(html.dataset.parada ?? 0)
+  html.classList.add('sin-webgl')
+  if (parada) document.querySelectorAll('main section')[parada]?.scrollIntoView()
 }
 
 export type { GLTF, Texture }
