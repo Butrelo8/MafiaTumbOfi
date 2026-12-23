@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh } from 'three'
-import { decodificarHorno, hornearCabina, hornearExterior, hornearReparto, reservarExterior, subdividir } from './vivoHorno'
+import { decodificarHorno, hornearCabina, hornearExterior, hornearReparto, levantarNegros, quitarForro, reservarExterior, subdividir } from './vivoHorno'
 import fixture from './vivoHorno.subdiv.json'
 
 // the layout scripts/vivo-horno-empaquetar.py writes: u32 header length, JSON, then per mesh varint index deltas and the G, R-G, B-G planes
@@ -266,5 +266,33 @@ describe('baked cabin light', () => {
     const otroCorte = decodificarHorno(empaquetar(1, [{ k: 'ext/g63_plastico', v: 5, idx: [0], g: [255], dr: [0], db: [0] }]))
     expect(hornearExterior(g, otroCorte, null, true)).toBe(0)
     expect(g.children).toEqual([m])
+  })
+})
+
+describe('phone slivers at stop 1', () => {
+  const malla = (nombre: string, tris: number[][]) => {
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(new Float32Array(tris.flat()), 3))
+    g.setIndex(Array.from({ length: tris.length }, (_, i) => i))
+    const m = new Mesh(g, new MeshBasicMaterial())
+    m.name = nombre
+    return m
+  }
+
+  test('the plastic that lies on the leather and the rails over the armrest go; the console stays', () => {
+    const cuero = [[1.9, 0.8, -0.7], [1.92, 0.8, -0.7], [1.9, 0.8, -0.75]]
+    const sobre = cuero.map(([x, y, z]) => [x + 0.001, y + 0.001, z])
+    const riel = [[1.815, 1.035, -0.6], [1.82, 1.035, -0.6], [1.815, 1.035, -0.4]]
+    const consola = [[1.7, 1.05, -0.8], [1.75, 1.05, -0.8], [1.7, 1.05, -0.85]]
+    const plastico = malla('g63_plastico', [...sobre, ...riel, ...consola])
+    const g = new Group().add(malla('g63_piel_blanca', cuero), plastico)
+    quitarForro(g)
+    expect(Array.from(plastico.geometry.index!.array)).toEqual([6, 7, 8])
+  })
+
+  test('black leather comes up to a quarter of the lit mean and lit leather stays', () => {
+    const col = new Float32Array([0.4, 0.2, 0.2, 0, 0, 0])
+    levantarNegros(col)
+    expect(Array.from(col).map((x) => +x.toFixed(3))).toEqual([0.4, 0.2, 0.2, 0.1, 0.05, 0.05])
   })
 })

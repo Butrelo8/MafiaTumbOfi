@@ -179,6 +179,21 @@ async function framing() {
 }
 
 async function portada() {
+  // on a short phone the opening card sits above the copy before it is moved: it must still land under it
+  if (!process.env.R3_STOP) {
+    const corto = await pageAt(375)
+    await corto.page.setViewportSize({ width: 375, height: 548 })
+    await ready(corto.page)
+    await corto.page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
+    const hueco = await corto.page.evaluate(() => {
+      const card = window.__vivo.escena.getObjectByName('pantalla-release'), pos = card.geometry.attributes.position
+      const y = Array.from({ length: pos.count }, (_, i) => (1 - card.localToWorld(new window.__vivo.cam.position.constructor().fromBufferAttribute(pos, i)).project(window.__vivo.cam).y) * innerHeight / 2)
+      return Math.min(...y) - document.querySelector('#cabina .cuerpo').getBoundingClientRect().bottom
+    })
+    assert.ok(hueco >= 4, `375x548: the cover sits under the copy panel, ${hueco.toFixed(0)} px from its bottom`)
+    await corto.context.close()
+  }
+
   // The cover may finish after the viewer scrolls away from stop 1; it must still fit the original glass.
   let releaseCover, requestedCover
   const coverHold = new Promise((r) => { releaseCover = r })

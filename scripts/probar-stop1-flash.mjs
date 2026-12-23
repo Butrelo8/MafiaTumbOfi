@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The armrest in the phone placeholder must match the settled scene within 25%, and the placeholder must sit where the
-// scene does (vertical offset of at most 4 px) on a short phone, a tall phone and two desktops.
+// scene does (vertical offset of at most 4 px) on short and tall phones and two desktops.
 // node scripts/probar-stop1-flash.mjs <origin> [old-poster-webp]
 import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
@@ -64,7 +64,7 @@ try {
     return mejor.dy
   }
   const fuera = []
-  for (const [width, height] of [[390, 700], [390, 844], [1440, 900], [1440, 700]]) {
+  for (const [width, height] of [[375, 667], [390, 700], [390, 844], [412, 915], [430, 932], [1440, 900], [1440, 700]]) {
     const movil = width < 601
     const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
     const p = await c.newPage()
