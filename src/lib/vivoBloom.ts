@@ -24,6 +24,9 @@ export function crearBloom(renderer: WebGLRenderer, scene: Scene, cam: Camera, w
   composer.addPass(new OutputPass())
   return {
     medida,
+    /** Where the scene is drawn: three builds a material apart for a render target (linear, no tone mapping), so whatever this
+     * draws has to be compiled with it set. */
+    destino,
     render: () => composer.render(),
     ajustar(w: number, h: number, dpr: number) { composer.setPixelRatio(dpr); composer.setSize(w, h) },
     dispose() { composer.dispose(); composer.renderTarget1.dispose(); composer.renderTarget2.dispose() },

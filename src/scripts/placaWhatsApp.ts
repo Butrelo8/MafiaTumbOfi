@@ -4,7 +4,7 @@ const PROFUNDO = .365 // m; shoulder rays hit at .37101 / .37109 with the face 6
 
 /** Rear plate and its pointer target travel with the truck; the DOM link owns navigation and tracking. `elegible` says the camera
  * rests on rear B: outside it the plate neither flashes nor books. The returned `revisar` runs each frame to drop a stale hover. */
-export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: HTMLCanvasElement, elegible: () => boolean) {
+export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: HTMLCanvasElement, elegible: () => boolean, compilar: (o: Object3D) => Promise<unknown> = () => Promise.resolve()) {
   // the Veracruz face from blender/placa_veracruz.py (1024x512 WebP, rounded corners transparent); the plate joins the truck once it loads
   // the white is tinted a little (0xe6e1d3 x the face) so the sheet stops blowing out against the dark body
   const placa = new Mesh(new PlaneGeometry(.58, .29), new MeshBasicMaterial({ color: 0xe6e1d3, side: DoubleSide, toneMapped: false, transparent: true, alphaTest: .5 }))
@@ -17,7 +17,8 @@ export function placaWhatsApp(camion: Object3D, cam: PerspectiveCamera, canvas: 
   new TextureLoader().load('/vivo/placa-veracruz.webp', (textura) => {
     textura.colorSpace = SRGBColorSpace; textura.anisotropy = 8
     placa.material.map = textura; placa.material.needsUpdate = true
-    camion.add(placa, respaldo)
+    // built before it joins the truck, so no frame waits for its shader
+    compilar(new Object3D().add(placa, respaldo)).catch((e) => console.warn('[vivo] placa', e)).finally(() => camion.add(placa, respaldo))
   })
 
   // the tail-light material arrives with the exterior cut (parada-carroceria.glb), after this runs: look it up on the first flash

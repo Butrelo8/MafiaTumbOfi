@@ -1,5 +1,5 @@
 // A four-road-period verge: its phase wraps independently of the 192 m baked road.
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SRGBColorSpace, TextureLoader } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, SRGBColorSpace, TextureLoader } from 'three'
 
 const PERIODO = 768
 
@@ -48,7 +48,7 @@ function posteKm(alto = 1) {
   return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(positions), 3)).setIndex([0, 1, 2, 0, 2, 3])
 }
 
-export function roadside() {
+export function roadside(compilar?: (o: Object3D) => Promise<unknown>) {
   const group = new Group(), matrix = new Matrix4()
   const flash = { uFuerza: { value: 0 } }
   const instanced = (geo: BufferGeometry, mat: MeshBasicMaterial, points: [number, number][], name = '') => {
@@ -141,6 +141,7 @@ export function roadside() {
 
   // Pre-painted transparent shop panels sit beyond the fence, in front of the treeline.
   new TextureLoader().load('/vivo/llantera.webp', (map) => {
+    const tiendas = new Group()
     map.colorSpace = SRGBColorSpace
     const material = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
     const positions: number[] = [], uvs: number[] = [], indices: number[] = []
@@ -160,8 +161,12 @@ export function roadside() {
       const shop = new Mesh(geo, material)
       shop.name = 'llantera'
       shop.position.z = -k * PERIODO
-      group.add(shop)
+      tiendas.add(shop)
     }
+    // built before they are shown, so no frame waits for their shader
+    const poner = () => group.add(...tiendas.children)
+    if (compilar) compilar(tiendas).catch((e) => console.warn('[vivo] llantera', e)).finally(poner)
+    else poner()
   })
   return Object.assign(group, {
     destello: (intensidad: number) => { flash.uFuerza.value = intensidad },

@@ -609,18 +609,60 @@ async function caidas() {
   console.log('failures: lost context, failed and hung core file, failed cast passed')
 }
 
+/** No program is used before it has linked: a program used straight away makes the page wait for the shader compiler, and the
+ * still freezes. A state check, not a timing one: at a program's first use (three reads its log there) the driver is asked whether
+ * it had finished linking. */
+async function enlaces() {
+  for (const [width, height, movil] of [[1440, 900, false], [390, 844, true]]) {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
+    await context.addInitScript(() => {
+      window.__sinEnlazar = []; window.__programas = 0
+      const P = WebGL2RenderingContext.prototype, fuentes = new WeakMap(), de = new WeakMap()
+      const fuente = P.shaderSource, adjuntar = P.attachShader, log = P.getProgramInfoLog
+      P.shaderSource = function (s, t) { fuentes.set(s, t); return fuente.call(this, s, t) }
+      P.attachShader = function (p, s) { de.set(p, (de.get(p) ?? '') + fuentes.get(s)); return adjuntar.call(this, p, s) }
+      P.getProgramInfoLog = function (p) {
+        window.__programas++
+        if (this.getProgramParameter(p, 0x91b1) === false) { // COMPLETION_STATUS_KHR
+          const texto = de.get(p) ?? ''
+          window.__sinEnlazar.push(['SHADER_TYPE', 'SHADER_NAME'].map((d) => new RegExp(`#define ${d} (\\w+)`).exec(texto)?.[1]).filter(Boolean).join(' ') || 'unnamed')
+        }
+        return log.call(this, p)
+      }
+    })
+    const page = await context.newPage()
+    page.setDefaultTimeout(240000)
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    if (!await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2').getExtension('KHR_parallel_shader_compile'))) {
+      console.log('shader waits: NOT CHECKED, this browser has no KHR_parallel_shader_compile')
+      await context.close()
+      return
+    }
+    await page.waitForFunction(() => window.__vivo && Object.values(window.__vivo.estado().listo).every((v) => v === 'listo'), null, timeouts)
+    for (const p of [1, 2, 3, 0]) await go(page, p)
+    await page.waitForTimeout(2000)
+    const { programas, sin } = await page.evaluate(() => ({ programas: window.__programas, sin: window.__sinEnlazar }))
+    assert.ok(programas > 5, `no program was seen at ${width}`)
+    assert.deepEqual(sin, [], `${width}: ${sin.length} of ${programas} programs were used before they had linked`)
+    console.log(`${width}: ${programas} programs, all linked before their first use`)
+    await context.close()
+  }
+}
+
 try {
-  if (process.env.R3_CAIDAS) await caidas()
+  if (process.env.R3_ENLACES) await enlaces()
+  else if (process.env.R3_CAIDAS) await caidas()
   else if (process.env.R3_REVISION) await revision()
   else if (process.env.R3_CREDIT) await credito()
   else if (process.env.R3_DPR) await resolucion()
   else if (process.env.R3_ENTRADA) await entrada()
   else {
     await framing()
-    if (!process.env.R3_STOP) { await credito(); await resolucion(); await entrada(); await revision(); await caidas() }
+    if (!process.env.R3_STOP) { await credito(); await resolucion(); await entrada(); await revision(); await caidas(); await enlaces() }
   }
   if (process.env.R3_COVER) await portada()
-  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR && !process.env.R3_ENTRADA && !process.env.R3_REVISION && !process.env.R3_CAIDAS) await injection()
+  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR && !process.env.R3_ENTRADA && !process.env.R3_REVISION && !process.env.R3_CAIDAS && !process.env.R3_ENLACES) await injection()
 } finally {
   await browser.close()
 }

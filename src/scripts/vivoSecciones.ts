@@ -42,6 +42,8 @@ const FUNDIDO = 600
 /** The longest the page waits for the files its first frame needs before it gives the scene up for the no-WebGL layout. */
 const ESPERA_ARCHIVOS = 60000
 const esperar = (ms: number) => new Promise<null>((r) => setTimeout(r, ms, null))
+/** Lets the browser answer a touch or a scroll between two heavy steps of the setup. */
+const respiro = () => esperar(0)
 
 export async function arrancar() {
   const canvas = document.getElementById('lienzo') as HTMLCanvasElement
@@ -72,6 +74,7 @@ export async function arrancar() {
   renderer.setPixelRatio(dpr)
   renderer.toneMapping = AgXToneMapping
   renderer.outputColorSpace = SRGBColorSpace
+  const provisional = entornoProvisional(renderer) // while the files travel
   const scene = new Scene()
   // sky and fog: a warm grey for the lit haze of Cycles' fog volume (scripts/comparar-luz.py, variant B of three: stops 2, 4, 5
   // L* -10.6, -2.7, -4.5 against Cycles, from -13.4, -6.8, -11.0 with the old near-black)
@@ -84,12 +87,16 @@ export async function arrancar() {
   const llegadas = await Promise.race([descargas, esperar(ESPERA_ARCHIVOS)]).catch((e) => { console.error('[vivo] core files', e); return null })
   if (!llegadas) return respaldo()
   const [d, cabina, brazos, luzCab, ...horno] = llegadas
+  await respiro()
   const SIN_LUCES = TELEFONO && !!luzCab // phones with the bake: the cabin is unlit, so no dome, dial light or face lamps to pay for
 
   const raiz = cabina.scene
   scene.add(raiz)
   const camion = raiz.getObjectByName('camion')!
-  const placa = placaWhatsApp(camion, cam, canvas, () => actual === 3 && reposo)
+  // what arrives with a late texture is compiled once the first frame is out (the lights and the map are all in by then)
+  const primerCuadro = new Promise<unknown>((ok) => addEventListener('vivo-primer-cuadro', ok, { once: true }))
+  const compilarTarde = (o: Object3D) => primerCuadro.then(() => listo(o))
+  const placa = placaWhatsApp(camion, cam, canvas, () => actual === 3 && reposo, compilarTarde)
   vidrios(raiz)
   asentarFranja(camion, raiz)
 
@@ -152,7 +159,9 @@ export async function arrancar() {
   raiz.traverse((o) => { if (flecoMats.test(((o as Mesh).material as Material | undefined)?.name ?? '')) flecoPartes.push(o as Mesh) })
   for (const m of flecoPartes) flecos.attach(m)
   rigidos.add(flecos)
+  await respiro()
   if (luzCab) console.info('[vivo] baked cabin meshes', hornearCabina(raiz, luzCab, TELEFONO, OCLUSION)) // the baked cabin light (ticket 23), before the static meshes merge
+  await respiro()
   const pantalla = preservarPantallaRelease(raiz)
   const barrido = SIN_LUCES ? barridoCabina(raiz) : null
   const reflejos = { uPaso: { value: 1.75 }, uFuerza: { value: 0 } }
@@ -202,7 +211,11 @@ export async function arrancar() {
 
   // Prepare each cut once, and attach it only after compiling its materials.
   const mezclas: AnimationMixer[] = []
-  const listo = (o: Object3D) => renderer.compileAsync(o, cam, scene)
+  const listo = async (o: Object3D) => {
+    await compilar(o)
+    const b = await moduloBloom
+    if (b && (bloom || bloomPendiente)) await compilar(o, b)
+  }
   const montarReparto = (g: GLTF, luz: typeof luzCab, tag: string) => {
     const grupo = g.scene.getObjectByName('camion')!
     vidrios(grupo)
@@ -256,8 +269,9 @@ export async function arrancar() {
     estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, distancia: tiempo * d.velocidad, ruedas: ruedas.giros.map((g) => g.rotation.x), letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
-  let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
-  let portadaRelease: Mesh | undefined, encuadreParada = -1, portadaPendiente = true, entornoPendiente = true, vaivenDesde = -1, visibleDesde = Infinity
+  type Bloom = ReturnType<typeof import('../lib/vivoBloom').crearBloom>
+  let bloom: Bloom | null = null
+  let portadaRelease: Mesh | undefined, encuadreParada = -1, portadaPendiente = true, entornoPendiente = true, orillaPendiente = true, vaivenDesde = -1, visibleDesde = Infinity
   /** Measures with the truck at rest, as the still was shot: the ride's sway must not move the screen or the framing. */
   function enReposo<T>(medir: () => T) {
     const vaiven = [camion.rotation.x, camion.rotation.z, camion.position.y]
@@ -311,9 +325,32 @@ export async function arrancar() {
   ajustar()
   const sondear = crearSondeo()
   let barridoActivo = true, barridoGan = 1
-  // desktop only, after the first frames: the module is its own chunk and a phone never asks for it (?sinbloom: measuring aid)
-  if (!TELEFONO && !q.has('sinbloom')) {
-    addEventListener('vivo-primer-cuadro', () => import('../lib/vivoBloom').then((m) => { bloom = m.crearBloom(renderer, scene, cam, innerWidth, innerHeight, dpr) }).catch((e) => console.warn('[vivo] bloom', e)), { once: true })
+  // desktop only, after the first frames: the module is its own chunk and a phone never asks for it (?sinbloom: measuring aid).
+  // The bloom draws into its own target, and every material is built for it, without blocking, before it is switched on: switched on
+  // straight away, the next frame built them all again and waited for the links (seconds on Windows, review F2)
+  const conBloom = !TELEFONO && !q.has('sinbloom')
+  let bloomPendiente = conBloom
+  const moduloBloom = !conBloom ? Promise.resolve(null) : primerCuadro
+    .then(() => import('../lib/vivoBloom')).then((m) => m.crearBloom(renderer, scene, cam, innerWidth, innerHeight, dpr))
+    .catch((e) => { console.warn('[vivo] bloom', e); return null })
+  moduloBloom.then(async (b) => {
+    if (!b) return
+    await compilar(scene, b)
+    await calentar(renderer, () => b.render()) // the passes' own shaders
+    b.ajustar(innerWidth, innerHeight, dpr)
+    bloom = b
+  }).catch((e) => console.warn('[vivo] bloom', e)).finally(() => { bloomPendiente = false })
+
+  /** Builds the programs that will draw `o` on the screen, or into the bloom's target, and resolves once they have linked. The
+   * programs are taken at once: three's own compileAsync asks each material for its current one, which the frames drawn meanwhile
+   * switch back. */
+  function compilar(o: Object3D, destino?: Bloom) {
+    const antes = renderer.getRenderTarget()
+    if (destino) renderer.setRenderTarget(destino.destino)
+    // every program of each material: a see-through, two-sided one has one per side
+    const programas = [...renderer.compile(o, cam, scene)].flatMap((m) => [...(renderer.properties.get(m) as { programs: Map<string, Programa> }).programs.values()])
+    renderer.setRenderTarget(antes)
+    return enlazados(renderer, programas)
   }
 
   function cuadro(ahora: number) {
@@ -418,7 +455,7 @@ export async function arrancar() {
     medida.tris = bloom ? bloom.medida.tris : renderer.info.render.triangles
     medida.bloom = !!bloom
     // Probe each settled stop after the cast arrives, including visits in reverse; not while a resource is still loading.
-    const med = sondear(actual, (medida.cargado || sinReparto) && !Object.values(estado).includes('curso'), reposo, medida.frameMs.at(-1)!)
+    const med = sondear(actual, (medida.cargado || sinReparto) && !bloomPendiente && !Object.values(estado).includes('curso'), reposo, medida.frameMs.at(-1)!)
     if (med !== null) {
       medida.sondeo = `mediana ${med.toFixed(1)} ms`
       // the DPR to step down to, or null. Only past a 30 fps cap (Low Power Mode): a phone one notch at a time, a desktop straight to 1
@@ -446,25 +483,25 @@ export async function arrancar() {
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
       dispatchEvent(new Event('vivo-primer-cuadro'))
       requestAnimationFrame(() => cargarNoche(renderer, scene).catch((e) => console.warn('[vivo] night environment', e)).finally(() => { entornoPendiente = false }))
-      verge = roadside()
-      verge.destello(reflejos.uFuerza.value)
-      verge.activar(barridoActivo)
-      scene.add(verge)
+      const orilla = roadside(listo)
+      orilla.destello(reflejos.uFuerza.value)
+      orilla.activar(barridoActivo)
+      listo(orilla).catch((e) => console.warn('[vivo] orilla', e)).finally(() => { verge = orilla; scene.add(orilla); orillaPendiente = false })
       cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO, enReposo, (superficie) => {
         portadaRelease = superficie
         ajustarEncuadre()
-      }).catch((e) => console.warn('[vivo] pantalla', e)).finally(() => { portadaPendiente = false })
+      }, listo).catch((e) => console.warn('[vivo] pantalla', e)).finally(() => { portadaPendiente = false })
       // a file that never settles must not leave the viewer on the still: past this the scene shows as it is
-      setTimeout(() => { portadaPendiente = entornoPendiente = false }, ESPERA_APARECER)
+      setTimeout(() => { portadaPendiente = entornoPendiente = orillaPendiente = false }, ESPERA_APARECER)
     }
     // the canvas shows once it looks like the still under it: at stop 1 the screen cover sets the framing and the HDR lights the metal
-    if ((!portadaPendiente && !entornoPendiente) || actual !== 0) {
+    if ((!portadaPendiente && !entornoPendiente && !orillaPendiente) || actual !== 0) {
       canvas.classList.add('listo')
       if (vaivenDesde < 0) { vaivenDesde = tiempo; visibleDesde = performance.now() }
     }
     requestAnimationFrame(cuadro)
   }
-  scene.environment = entornoProvisional(renderer) // before the compile: the materials are built once, with a map in place
+  scene.environment = await provisional // before the compile: the materials are built once, with a map in place
   // compile every material now, not only the first stop's frustum: the first move to the side stop hitched 346 ms (390 CPU x4)
   await renderer.compileAsync(scene, cam)
   requestAnimationFrame(cuadro)
@@ -757,11 +794,31 @@ const OCLUSION = 0.3, TABLERO = 0.25
 const LAMPARAS: [number, number] = [1.0, 3.5]
 const CHARCO = 2.0 // headlight pool gain: stop 5 road (bottom third) L* 41.4 vs Cycles 43.7; 0.9 gave 34.0, 3.5 gave 48.1
 
+type Programa = { isReady(): boolean | null }
+
+function enlazados(renderer: WebGLRenderer, programas: Programa[]) {
+  return new Promise<void>((ok) => {
+    // null is a program that has since been deleted: nothing left to wait for
+    const mirar = () => (renderer.getContext().isContextLost() || programas.every((p) => p.isReady() !== false) ? ok() : setTimeout(mirar, 10))
+    mirar()
+  })
+}
+
+/** Compiles what `dibujar` would draw, without drawing it, and resolves once the programs have linked: for shaders only a pass
+ * knows about (drawn straight away, the page waits for them: 0.4 s on Windows for the reflection filter, more on a cold driver). */
+function calentar(renderer: WebGLRenderer, dibujar: () => void) {
+  const render = renderer.render
+  renderer.render = (o, c) => { renderer.compile(o, c) }
+  try { dibujar() } finally { renderer.render = render }
+  return enlazados(renderer, (renderer.info.programs ?? []) as unknown as Programa[])
+}
+
 /** A radiance map from a sphere around the viewer, through fromScene at size 256 (the size the materials are compiled for). */
-function prefiltrar(renderer: WebGLRenderer, esfera: Mesh) {
+async function prefiltrar(renderer: WebGLRenderer, esfera: Mesh) {
   const fondo = new Scene()
   fondo.add(esfera)
   const pmrem = new PMREMGenerator(renderer)
+  await calentar(renderer, () => pmrem.fromScene(fondo, 0, 0.1, 100, { size: 256 }).dispose())
   const mapa = pmrem.fromScene(fondo, 0, 0.1, 100, { size: 256 }).texture
   esfera.geometry.dispose()
   ;(esfera.material as MeshBasicMaterial).dispose()
@@ -786,7 +843,7 @@ function entornoProvisional(renderer: WebGLRenderer) {
 async function cargarNoche(renderer: WebGLRenderer, scene: Scene) {
   const hdr = await descargarHdr('/vivo/shanghai-bund-256.hdr')
   hdr.mapping = EquirectangularReflectionMapping
-  const mapa = prefiltrar(renderer, new Mesh(new SphereGeometry(10, 64, 32), new MeshBasicMaterial({ map: hdr, side: BackSide, toneMapped: false })))
+  const mapa = await prefiltrar(renderer, new Mesh(new SphereGeometry(10, 64, 32), new MeshBasicMaterial({ map: hdr, side: BackSide, toneMapped: false })))
   mapa.name = 'noche'
   hdr.dispose()
   scene.environment?.dispose()

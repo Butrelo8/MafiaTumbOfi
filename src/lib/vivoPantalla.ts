@@ -204,7 +204,7 @@ function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, t
 
 /** Pins the current catalog cover to the preserved console patch. The patch is placed at once, unseen, and handed to `alColocar`
  * (the opening framing comes from it); the picture follows, so a slow or missing file cannot leave the camera in the wrong place. */
-export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, enReposo = <T>(medir: () => T) => medir(), alColocar: (superficie: Mesh) => void = () => {}) {
+export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, enReposo = <T>(medir: () => T) => medir(), alColocar: (superficie: Mesh) => void = () => {}, compilar?: (o: Mesh) => Promise<unknown>) {
   if (!pantalla) return undefined
   const aspecto = camara.aspect || 1
   const interior = new PerspectiveCamera(fovVertical(PARADAS[0].lens, aspecto), aspecto, camara.near, camara.far)
@@ -226,9 +226,9 @@ export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: 
   textura.wrapT = ClampToEdgeWrapping
   textura.minFilter = LinearFilter
   material.map = textura
-  material.visible = true
   material.needsUpdate = true
-  await renderer.compileAsync(superficie, interior, escena)
+  await (compilar?.(superficie) ?? renderer.compileAsync(superficie, interior, escena)) // built before it is drawn: the frames go on meanwhile
+  material.visible = true
   superficie.name = 'pantalla-release' // named once the picture is on it: what the checks and the still capture wait for
   return superficie
 }
