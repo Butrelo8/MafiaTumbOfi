@@ -288,10 +288,39 @@ async function injection() {
   console.log('failure injections: opening, held cast/road, failed exterior/road, missing cast bake passed')
 }
 
+/** The car credit stays readable and clear of every control, at rest on each stop (phones hide it). */
+async function credito() {
+  const fuera = []
+  for (const [width, height] of [[1440, 900], [1440, 700], [1024, 768]]) {
+    const { context, page } = await pageAt(width)
+    await page.setViewportSize({ width, height })
+    await ready(page)
+    for (let i = 0; i < 4; i++) {
+      await go(page, i)
+      const choques = await page.evaluate(() => {
+        const c = document.getElementById('creditos').getBoundingClientRect()
+        if (!c.width || c.left < 0 || c.top < 0 || c.right > innerWidth || c.bottom > innerHeight) return ['credit off screen']
+        return [...document.querySelectorAll('h1, h2, a, button, .cuerpo')].filter((e) => {
+          const r = e.getBoundingClientRect()
+          return r.width && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top
+        }).map((e) => e.textContent.trim().slice(0, 30))
+      })
+      if (choques.length) fuera.push(`${width}x${height} stop ${i + 1}: ${choques.join(', ')}`)
+    }
+    await context.close()
+  }
+  assert.deepEqual(fuera, [], 'the car credit overlaps a control')
+  console.log('car credit: clear of every control at 1440x900, 1440x700 and 1024x768')
+}
+
 try {
-  await framing()
+  if (process.env.R3_CREDIT) await credito()
+  else {
+    await framing()
+    if (!process.env.R3_STOP) await credito()
+  }
   if (process.env.R3_COVER) await portada()
-  else if (!process.env.R3_STOP) await injection()
+  else if (!process.env.R3_STOP && !process.env.R3_CREDIT) await injection()
 } finally {
   await browser.close()
 }

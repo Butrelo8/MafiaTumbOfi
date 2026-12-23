@@ -43,7 +43,8 @@ const paradas = [
     #acciones a, #acciones button { min-height: 44px; padding: 0 12px; background: var(--panel); color: var(--text); border: 1px solid var(--gold); }
     #acciones a { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
     #acciones a:focus-visible, #acciones button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-    #creditos { position: fixed; z-index: 2; right: 16px; top: 68px; margin: 0; max-width: 46ch; font-size: 11px; color: var(--muted); text-align: right; }
+    /* bottom right, above the tab bar's row: under the header it sat on each stop's "Saltar escena" */
+    #creditos { position: fixed; z-index: 2; right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 60px); margin: 0; max-width: 46ch; padding: 2px 6px; border-radius: 4px; background: var(--panel); font-size: 11px; color: var(--muted); text-align: right; }
     #creditos a { color: inherit; }
     main { position: relative; z-index: 2; pointer-events: none; }
     section { min-height: 100dvh; box-sizing: border-box; padding: 4rem 1rem 8rem; }
