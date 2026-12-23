@@ -359,9 +359,16 @@ async function entrada() {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
       await context.addInitScript(() => {
         window.__visibles = []
-        const mirar = () => {
-          const v = window.__vivo
-          if (v && document.getElementById('lienzo')?.classList.contains('listo') && window.__visibles.length < 200) window.__visibles.push(v.cam.view?.enabled ? v.cam.view.offsetY : 0)
+        // where the screen's middle lands, as drawn by the last frame (null before the cover is in place)
+        window.__pantalla = () => {
+          const v = window.__vivo, r = v?.escena.getObjectByName('pantalla-release')
+          if (!r?.parent) return null
+          r.geometry.computeBoundingSphere()
+          const p = r.localToWorld(r.geometry.boundingSphere.center.clone()).project(v.cam)
+          return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]
+        }
+        const mirar = (t) => {
+          if (document.getElementById('lienzo')?.classList.contains('listo') && window.__vivo && window.__visibles.length < 200) window.__visibles.push({ t, en: window.__pantalla(), reflejos: !!window.__vivo.escena.environment })
           requestAnimationFrame(mirar)
         }
         requestAnimationFrame(mirar)
@@ -370,26 +377,39 @@ async function entrada() {
       page.setDefaultTimeout(240000)
       page.on('pageerror', (error) => errors.push(error.message))
       if (portada) await page.route('**/music/putifresa.webp', portada)
+      if (hdr) await page.route('**/vivo/*.hdr', hdr)
       await page.goto(`${url}${query}`, { waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
       return { context, page }
     }
+    const visible = (page) => page.evaluate(() => document.getElementById('lienzo').classList.contains('listo'))
     const quieto = await abrir('?f=0')
     await quieto.page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
-    const final = await quieto.page.evaluate(desfase)
+    await ready(quieto.page)
+    const final = await quieto.page.evaluate(() => ({ en: window.__pantalla(), desfase: window.__vivo.cam.view?.offsetY ?? 0 }))
     await quieto.context.close()
-    assert.ok(Math.abs(final) > 4, `${width}: stop 1 has a view offset to get wrong (${final})`)
+    assert.ok(Math.abs(final.desfase) > 4, `${width}: stop 1 has a view offset to get wrong (${final.desfase})`)
 
-    // driving (no ?f): the sway must not move the framing either
-    const vivo = await abrir('', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue() })
-    await vivo.page.waitForFunction(() => window.__visibles.length >= 10, null, timeouts)
+    // driving (no ?f), the HDR held back: the canvas waits for it, then shows framed like the still and rides off gently
+    let soltar
+    const retenido = new Promise((ok) => { soltar = ok })
+    const vivo = await abrir('', undefined, async (r) => { await retenido; await r.continue() })
+    await vivo.page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
+    await vivo.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
+    assert.equal(await visible(vivo.page), false, `${width}: the canvas shows before its reflections`)
+    soltar()
+    await vivo.page.waitForFunction(() => window.__visibles.length > 1 && window.__visibles.at(-1).t - window.__visibles[0].t > 500, null, timeouts)
     const visibles = await vivo.page.evaluate(() => window.__visibles)
+    const lejos = (v) => Math.hypot(v.en[0] - final.en[0], v.en[1] - final.en[1])
+    assert.ok(visibles.every((v) => v.reflejos), `${width}: the canvas shows before its reflections`)
+    const peor = Math.max(...visibles.filter((v) => v.t - visibles[0].t <= 500).map(lejos))
+    assert.ok(peor <= 4, `${width}: the first visible frames sit ${peor.toFixed(1)} px off the still (first one ${lejos(visibles[0]).toFixed(1)} px)`)
+    // the ride does come in
+    await vivo.page.waitForFunction(() => Math.abs(window.__vivo.escena.getObjectByName('camion').position.y) > 0.006, null, timeouts)
     await vivo.context.close()
-    const peor = Math.max(...visibles.map((v) => Math.abs(v - final)))
-    assert.ok(peor < 1, `${width}: a visible frame sits ${peor.toFixed(1)} px off the framing (first ${visibles[0].toFixed(1)}, final ${final.toFixed(1)})`)
 
-    // no cover, or a cover that never comes while the viewer is elsewhere: the scene still shows
-    const sin = await abrir('?f=0', (r) => r.abort())
+    // no cover and no HDR, or a cover that never comes while the viewer is elsewhere: the scene still shows
+    const sin = await abrir('?f=0', (r) => r.abort(), (r) => r.abort())
     await ready(sin.page)
     await sin.context.close()
     const colgada = await abrir('?f=0', () => {})
@@ -397,7 +417,7 @@ async function entrada() {
     await ready(colgada.page)
     await colgada.context.close()
   }
-  console.log('first visible frames: framing already final at 390 and 1440; a missing or stalled cover does not hide the scene')
+  console.log('first visible frames: on the still (framing, ride, reflections) at 390 and 1440; a missing or stalled file does not hide the scene')
 }
 
 try {

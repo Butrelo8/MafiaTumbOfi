@@ -1,7 +1,7 @@
 // The live scene at /escena: the truck sways in place while the road wraps under it.
 // The console cut opens the rail. The cast and the next sightline stream after the first frame.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Object3D, Vector3, Color, FogExp2, AgXToneMapping, SRGBColorSpace,
+  MathUtils, WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Object3D, Vector3, Color, FogExp2, AgXToneMapping, SRGBColorSpace,
   AnimationMixer, LoopPingPong, MeshStandardMaterial, MeshBasicMaterial, SpotLight, PointLight, HemisphereLight,
   PMREMGenerator, Box3, Matrix4, BufferGeometry, BufferAttribute, InstancedMesh, DataTexture, type Material, type Texture, type SkinnedMesh,
   TextureLoader, RepeatWrapping, SphereGeometry, BackSide, EquirectangularReflectionMapping, ClampToEdgeWrapping, DoubleSide, AdditiveBlending, Frustum,
@@ -231,7 +231,7 @@ export async function arrancar() {
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
   let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
-  let portadaRelease: Mesh | undefined, encuadreParada = -1, portadaPendiente = true
+  let portadaRelease: Mesh | undefined, encuadreParada = -1, portadaPendiente = true, entornoPendiente = true, vaivenDesde = -1
   /** Measures with the truck at rest, as the still was shot: the ride's sway must not move the screen or the framing. */
   function enReposo<T>(medir: () => T) {
     const vaiven = [camion.rotation.x, camion.rotation.z, camion.position.y]
@@ -303,9 +303,11 @@ export async function arrancar() {
     if (verge) verge.position.z = (tiempo * d.velocidad) % roadsidePeriod
     girarRuedas(ruedas, tiempo * d.velocidad, vivo) // the unwrapped distance: the road's wrap must not jump a wheel
     if (vivo) {
-      camion.rotation.z = 0.004 * Math.sin(tiempo * 1.9) + 0.002 * Math.sin(tiempo * 4.3)
-      camion.rotation.x = 0.0025 * Math.sin(tiempo * 1.3 + 1)
-      camion.position.y = 0.008 * Math.sin(tiempo * 7.1)
+      // the ride eases in once the canvas shows: its first frames sit where the still does
+      const k = vaivenDesde < 0 ? 0 : MathUtils.smoothstep(tiempo - vaivenDesde, 0, 3)
+      camion.rotation.z = k * (0.004 * Math.sin(tiempo * 1.9) + 0.002 * Math.sin(tiempo * 4.3))
+      camion.rotation.x = k * 0.0025 * Math.sin(tiempo * 1.3 + 1)
+      camion.position.y = k * 0.008 * Math.sin(tiempo * 7.1)
     }
     for (const m of mezclas) m.setTime(FIJO ? 0 : tiempo)
     // the two poles nearest the cab carry a real light (no allocation per frame)
@@ -414,7 +416,7 @@ export async function arrancar() {
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
       dispatchEvent(new Event('vivo-primer-cuadro'))
-      requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)))
+      requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)).finally(() => { entornoPendiente = false }))
       verge = roadside()
       verge.destello(reflejos.uFuerza.value)
       verge.activar(barridoActivo)
@@ -424,8 +426,11 @@ export async function arrancar() {
         ajustarEncuadre()
       }).catch((e) => console.warn('[vivo] pantalla', e)).finally(() => { portadaPendiente = false })
     }
-    // the canvas shows once its framing is final, over a still shot with that framing: at stop 1 the screen cover sets it
-    if (!portadaPendiente || actual !== 0) canvas.classList.add('listo')
+    // the canvas shows once it looks like the still under it: at stop 1 the screen cover sets the framing and the HDR lights the metal
+    if ((!portadaPendiente && !entornoPendiente) || actual !== 0) {
+      canvas.classList.add('listo')
+      if (vaivenDesde < 0) vaivenDesde = tiempo
+    }
     requestAnimationFrame(cuadro)
   }
   // compile every material now, not only the first stop's frustum: the first move to the side stop hitched 346 ms (390 CPU x4)
