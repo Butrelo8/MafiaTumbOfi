@@ -453,6 +453,8 @@ def exterior(k):
     def guardar(prefijo, o, escalar=False, suave=0):
         pos, nor, tri = mundo(o)
         idx = np.nonzero(vistos(bvh, pos, nor, CAMS))[0].astype(np.int32)
+        if o.name == "carga:carga_red_alien":  # the page lights a triangle with an unbaked vertex live: on the straps, a bright patch with hard edges
+            idx = np.arange(len(pos), dtype=np.int32)
         todo = leer(o)
         if suave:
             todo = suavizar(todo, tri, suave)
