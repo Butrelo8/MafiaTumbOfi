@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// The armrest in the phone placeholder must match the settled scene within 25%.
+// The armrest in the phone placeholder must match the settled scene within 25%, and the placeholder must sit where the
+// scene does (vertical offset of at most 4 px) on a short phone, a tall phone and two desktops.
 // node scripts/probar-stop1-flash.mjs <origin> [old-poster-webp]
 import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
@@ -48,6 +49,40 @@ try {
   assert.ok(delta <= 0.25, `phone stop 1 armrest brightness differs by ${(delta * 100).toFixed(1)}%`)
   assert.ok(Date.now() - started < 60000, `flash check took ${Date.now() - started} ms`)
   await context.close()
+
+  const sharp = require('sharp')
+  const gris = async (page) => (await sharp(await page.screenshot({ timeout: 600000 })).greyscale().raw().toBuffer({ resolveWithObject: true }))
+  const MAX = 110
+  /** The dy for which the scene at y + dy looks most like the placeholder at y. */
+  const desfase = (a, b, ancho, alto) => {
+    let mejor = { dy: 0, error: Infinity }
+    for (let dy = -MAX; dy <= MAX; dy++) {
+      let suma = 0, n = 0
+      for (let y = MAX; y < alto - MAX; y += 2) for (let x = 20; x < ancho - 20; x += 3) { suma += Math.abs(a[y * ancho + x] - b[(y + dy) * ancho + x]); n++ }
+      if (suma / n < mejor.error) mejor = { dy, error: suma / n }
+    }
+    return mejor.dy
+  }
+  const fuera = []
+  for (const [width, height] of [[390, 700], [390, 844], [1440, 900], [1440, 700]]) {
+    const movil = width < 601
+    const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
+    const p = await c.newPage()
+    p.setDefaultTimeout(600000)
+    await p.goto(`${origin.replace(/\/$/, '')}/escena/?f=0`, { waitUntil: 'domcontentloaded', timeout: 600000 })
+    // the release screen moves the opening camera down when it arrives: measure the settled frame
+    await p.waitForFunction(() => window.__vivo?.escena.getObjectByName('pantalla-release')?.parent && getComputedStyle(document.querySelector('#lienzo')).opacity === '1', null, { timeout: 600000, polling: 100 })
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    await p.addStyleTag({ content: 'h1, #acciones, main, #escenas, #creditos { visibility: hidden !important }' })
+    const escena = await gris(p)
+    await p.addStyleTag({ content: '#lienzo { visibility: hidden !important }' })
+    const respaldo = await gris(p)
+    const dy = desfase(respaldo.data, escena.data, escena.info.width, escena.info.height)
+    console.log(JSON.stringify({ viewport: `${width}x${height}`, offsetPx: dy }))
+    if (Math.abs(dy) > 4) fuera.push(`${width}x${height}: ${dy} px`)
+    await c.close()
+  }
+  assert.deepEqual(fuera, [], 'the placeholder does not sit where the scene does')
 } finally {
   await browser.close()
 }
