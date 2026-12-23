@@ -10,6 +10,8 @@ HORNO_REF_NPZ is for when one rider's pose changed and the others must keep thei
 rider's mean light, so one moved rider would shift all of them a little. With it, the exposure reference and the gain come from the older bake
 (packed with the same arguments) and only the riders whose light changed come out different.
 
+After packing the cabin, run scripts/vivo-caras-suavizar.mjs once: it evens out the light on the riders' face skin in cabina-horno-reparto-p.bin.
+
 Given blender/vivo_bake.py's exterior bake (exterior-horno.npz, ticket 40) it writes <out_dir>/exterior-horno-{d,p}.bin (matte radiance `ext/*`, exposure = argument 3),
 exterior-calido-{d,p}.bin (warm bounce `warm/*`, argument 3 times HORNO_CALIDO, default 1) and exterior-oclu-{d,p}.bin (ambient occlusion `oclu/*`, always at
 exposure 1), same layout (one gain each, so the dim matte values do not share a quantisation range with the bright bounce). Writes <out_dir>/cabina-horno-{d,p}.bin (desktop, phone) for the opening cut (cabina + brazos: in the first download) and
