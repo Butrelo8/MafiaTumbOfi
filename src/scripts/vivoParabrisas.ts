@@ -1,8 +1,79 @@
-// Ticket 44: at stop 2 the band reads as slate figures through the windshield. Two parts, both swapped by one flag from the frame loop.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, FrontSide, Mesh, MeshMatcapMaterial, SRGBColorSpace, Vector3, type Material, type MeshStandardMaterial, type Object3D } from 'three'
+// Stop 2 looks into the cab from outside (ticket 44, owner 2026-12-22): clear glass with a soft reflection, the band lit
+// behind it, and the name strip fitted to the windshield. The glass and the light swap by one flag from the frame loop, so
+// every other stop keeps the cab's own glass and bake.
+import { BufferAttribute, BufferGeometry, Color, FrontSide, Matrix4, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3, type Material, type Object3D } from 'three'
+import { asentarLetras, caraParabrisas, franjaEnParabrisas, type Punto, type Tri } from '../lib/vivoFranja'
 
-const DELANTE = '#414b56', ATRAS = '#252c35' // dark slate silhouettes, front row and rear row
-const OPACIDAD = 0.84 // one face at 0.84; the double-sided pair at 0.9 left 1 % of the background (assets/40-mejoras-astra-r2.md, 2A)
+/** How much brighter the riders are at stop 2: a phone draws them unlit from the bake, a desktop with the cab's lamps. */
+// [front row, rear row]: the rear row already has the stronger cab lamps (in the bake too)
+const LUZ_REPARTO = { telefono: [1.3, 1], escritorio: [1.8, 1.2] }
+
+/** A thin pane: a faint tint, more sky toward grazing angles, and two slanted bands of reflection that read as glass. */
+function cristal(tinte: string, base: number, borde: number, brillo: number) {
+  return new ShaderMaterial({
+    transparent: true, depthWrite: false, side: FrontSide,
+    uniforms: { tinte: { value: new Color(tinte) }, cielo: { value: new Color('#b9c4d6') }, base: { value: base }, borde: { value: borde }, brillo: { value: brillo } },
+    vertexShader: `varying vec3 vN, vV, vW;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalMatrix * normal; vV = -mv.xyz; vW = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform vec3 tinte, cielo; uniform float base, borde, brillo;
+      varying vec3 vN, vV, vW;
+      void main() {
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0);
+        float s = vW.x * 0.75 + vW.y * 1.1 + vW.z * 0.35;
+        float banda = smoothstep(0.10, 0.0, abs(fract(s * 0.9) - 0.30)) + 0.5 * smoothstep(0.035, 0.0, abs(fract(s * 0.9) - 0.52));
+        float luz = borde * f + brillo * banda * smoothstep(1.2, 1.9, vW.y);
+        float a = clamp(base + luz, 0.0, 1.0);
+        gl_FragColor = vec4(mix(tinte, cielo, luz / max(a, 1e-4)), a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })
+}
+
+const esVidrio = (o: Object3D) => (o as Mesh).isMesh && ((o as Mesh).material as Material).name === 'web_vidrio' && !!(o as Mesh).geometry.index
+
+/** `m`'s vertices in the truck's frame. */
+function enCamion(camion: Object3D, m: Mesh) {
+  camion.updateMatrixWorld(true)
+  const rel = camion.matrixWorld.clone().invert().multiply(m.matrixWorld)
+  const pos = m.geometry.attributes.position, v = new Vector3()
+  return Array.from({ length: pos.count }, (_, i) => v.fromBufferAttribute(pos, i).applyMatrix4(rel).toArray() as Punto)
+}
+
+function triangulos(camion: Object3D, m: Mesh): Tri[] {
+  const p = enCamion(camion, m), idx = m.geometry.index!.array
+  return Array.from({ length: idx.length / 3 }, (_, t) => [p[idx[t * 3]], p[idx[t * 3 + 1]], p[idx[t * 3 + 2]]] as Tri)
+}
+
+/** Refits the name strip and its lettering to the windshield, before the static merge. */
+export function asentarFranja(camion: Object3D, raiz: Object3D) {
+  const mallas: Mesh[] = []
+  raiz.traverse((o) => { if ((o as Mesh).isMesh) mallas.push(o as Mesh) })
+  const vidrio = mallas.filter(esVidrio).flatMap((m) => triangulos(camion, m))
+  const cara = caraParabrisas(vidrio).map((i) => vidrio[i])
+  const de = (nombre: string) => mallas.find((m) => (m.material as Material).name === nombre)
+  const plano = de('pp_franja'), letras = de('pp_franja_letra')
+  if (!cara.length || !plano || !letras) return console.warn('[vivo] name strip: missing glass or strip')
+  const aLocal = (m: Mesh) => new Matrix4().copy(m.matrixWorld).invert().multiply(camion.matrixWorld)
+  const tira = franjaEnParabrisas(cara)
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(tira.pos, 3))
+  g.setIndex(tira.idx)
+  g.applyMatrix4(aLocal(plano))
+  g.computeVertexNormals()
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(tira.pos.length / 3 * 2), 2))
+  plano.geometry = g
+  plano.material = new MeshBasicMaterial({ name: 'pp_franja', color: 0x0a0a0d }) // the same black on every lighting tier
+  const puntos = asentarLetras(cara, Float32Array.from(enCamion(camion, letras).flat()), tira.medio)
+  const l = letras.geometry.clone() // the GLB's attribute may be quantised or interleaved: write a fresh one
+  l.setAttribute('position', new BufferAttribute(puntos, 3))
+  l.applyMatrix4(aLocal(letras))
+  letras.geometry = l
+}
 
 function recortar(src: BufferGeometry, tris: number[]) {
   const idx = src.index!.array, nuevo = new Map<number, number>(), viejo: number[] = [], ind: number[] = []
@@ -21,96 +92,53 @@ function recortar(src: BufferGeometry, tris: number[]) {
   return g.setIndex(ind)
 }
 
-/** Takes the windshield (the cab glass faces that look fore or aft) out of the cab's `web_vidrio` before the static merge, as two
- * meshes: the original double-sided pair, and its outer face alone. Returns the switch: true shows the single face, false the original.
- * Side glass and the rest of the glass stay in the merge. Both variants exist from the start, so the first compile covers them. */
-export function aislarParabrisas(camion: Object3D, raiz: Object3D) {
-  camion.updateMatrixWorld(true)
-  const aCamion = camion.matrixWorld.clone().invert()
-  const piezas: { doble: Mesh; simple: Mesh }[] = []
-  const vidrios: Mesh[] = []
-  raiz.traverse((o) => { if ((o as Mesh).isMesh && ((o as Mesh).material as Material).name === 'web_vidrio' && (o as Mesh).geometry.index) vidrios.push(o as Mesh) })
-  raiz.traverse((o) => { if (/bebida/.test(o.name)) o.traverse((m) => (m.userData.solo = true)) }) // ticket 44: the drink stays its own meshes, to swap at stop 2
-  for (const m of vidrios) {
-    const pos = m.geometry.attributes.position, idx = m.geometry.index!.array
-    const rel = m.matrixWorld.clone().premultiply(aCamion)
-    const a = new Vector3(), b = new Vector3(), c = new Vector3()
-    const frente: number[] = [], todas: number[] = [], resto: number[] = []
-    for (let t = 0; t < idx.length / 3; t++) {
-      a.fromBufferAttribute(pos, idx[t * 3]).applyMatrix4(rel); b.fromBufferAttribute(pos, idx[t * 3 + 1]).applyMatrix4(rel); c.fromBufferAttribute(pos, idx[t * 3 + 2]).applyMatrix4(rel)
-      const nz = b.sub(a).cross(c.sub(a)).normalize().z // front is -z in the truck's frame
-      if (Math.abs(nz) <= 0.4) resto.push(t)
-      else { todas.push(t); if (nz < 0) frente.push(t) }
-    }
-    if (!frente.length) continue
-    const mat = m.material as MeshStandardMaterial
-    const una = mat.clone()
-    Object.assign(una, { side: FrontSide, opacity: OPACIDAD })
-    const doble = new Mesh(recortar(m.geometry, todas), mat), simple = new Mesh(recortar(m.geometry, frente), una)
-    for (const p of [doble, simple]) {
-      p.name = 'parabrisas'
-      p.position.copy(m.position); p.quaternion.copy(m.quaternion); p.scale.copy(m.scale)
-      p.userData.solo = true // the merge would fold it back into the side glass
-      m.parent!.add(p)
-    }
-    simple.visible = false
-    if (resto.length) m.geometry = recortar(m.geometry, resto)
-    else m.removeFromParent()
-    piezas.push({ doble, simple })
-  }
-  return (exterior: boolean) => { for (const p of piezas) { p.doble.visible = !exterior; p.simple.visible = exterior } }
-}
-
-/** A matcap that darkens toward the rim: an unlit slate with a soft edge, so overlapping riders still part. */
-function bordeSuave() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 64
-  const x = c.getContext('2d')!
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32)
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#e6e6e6'); g.addColorStop(1, '#8c8c8c')
-  x.fillStyle = g
-  x.fillRect(0, 0, 64, 64)
-  const t = new CanvasTexture(c)
-  t.colorSpace = SRGBColorSpace
-  return t
-}
-
-/** The cast at stop 2 as slate figures: every rider's skinned mesh and the drink in hand swap to an unlit matcap (front row lighter,
- * rear row darker, the drink in the rear tone), the cap decals hide. `poner(false)` puts every original back. The originals are
- * kept as they were, so the swap costs no upload; `calentar` compiles the silhouette programs once, before the cast is attached. */
-export function crearSiluetas(camion: Object3D, grupo: Object3D) {
-  camion.updateMatrixWorld(true)
-  const aCamion = camion.matrixWorld.clone().invert()
-  const matcap = bordeSuave()
-  const tono = (hex: string) => new MeshMatcapMaterial({ matcap, color: new Color(hex), transparent: false })
-  const delante = tono(DELANTE), atras = tono(ATRAS)
-  const piezas: { m: Mesh; original: Material; silueta: Material | null }[] = []
-  grupo.traverse((o) => {
-    const m = o as Mesh
-    if (!m.isMesh || Array.isArray(m.material)) return
-    const rig = /^([a-z]+_v5)/.exec(m.name)?.[1]
-    if (rig) {
-      const raiz = grupo.getObjectByName(`${rig}_rig`)
-      const z = raiz ? raiz.getWorldPosition(new Vector3()).applyMatrix4(aCamion).z : 0
-      piezas.push({ m, original: m.material, silueta: m.material.transparent ? null : z < -0.3 ? delante : atras }) // a transparent mesh is a cap decal
-    }
-  })
-  const botella = new Set<Mesh>() // the drink is a node `k5_bebida_mano` of plain meshes in the cab, kept out of the static merge by aislarParabrisas
-  camion.traverse((o) => { if (/bebida/.test(o.name)) o.traverse((m) => { if ((m as Mesh).isMesh) botella.add(m as Mesh) }) })
-  for (const m of botella) piezas.push({ m, original: m.material as Material, silueta: atras })
+/** The clear twins of every `web_vidrio` pane: a light windshield and somewhat darker other glass. `agregar(parte)` makes the
+ * twins of a part before its static merge (the originals merge as usual); `poner(true)` shows the twins and hides the originals.
+ * The twins exist from the start, so the page's first compile covers their programs. */
+export function crearVidrios(camion: Object3D) {
+  const delante = cristal('#1b2430', 0.07, 0.55, 0.09), lados = cristal('#10161f', 0.56, 0.14, 0.06)
+  const originales = new Set<Material>(), gemelos: Mesh[] = []
+  let claro = false
   const poner = (activa: boolean) => {
-    for (const p of piezas) {
-      p.m.material = activa && p.silueta ? p.silueta : p.original
-      p.m.visible = !(activa && !p.silueta)
+    claro = activa
+    for (const m of originales) m.visible = !activa
+    for (const g of gemelos) g.visible = activa
+  }
+  const agregar = (parte: Object3D) => {
+    const mallas: Mesh[] = []
+    parte.traverse((o) => { if (esVidrio(o)) mallas.push(o as Mesh) })
+    for (const m of mallas) {
+      originales.add(m.material as Material)
+      const frente = new Set(caraParabrisas(triangulos(camion, m)))
+      const resto = Array.from({ length: m.geometry.index!.count / 3 }, (_, t) => t).filter((t) => !frente.has(t))
+      for (const [tris, mat] of [[[...frente], delante], [resto, lados]] as const) {
+        if (!tris.length) continue
+        const g = new Mesh(recortar(m.geometry, tris), mat)
+        g.name = 'cristal'
+        g.position.copy(m.position); g.quaternion.copy(m.quaternion); g.scale.copy(m.scale)
+        g.userData.solo = true // the merge would fold it into one mesh with the original material
+        g.renderOrder = 2 // after the riders' transparent decals
+        m.parent!.add(g)
+        gemelos.push(g)
+      }
     }
+    poner(claro)
   }
-  /** Compiles the silhouette programs before the cast is attached: the riders swap while detached, the drink (already on screen) by a detached twin. */
-  const calentar = async (listo: (o: Object3D) => Promise<unknown>) => {
-    const jinetes = piezas.filter((p) => !botella.has(p.m) && p.silueta)
-    for (const p of jinetes) p.m.material = p.silueta!
-    const [una] = botella
-    await Promise.all([...jinetes.map((p) => listo(p.m)), ...(una ? [listo(new Mesh(una.geometry, atras))] : [])])
-    for (const p of jinetes) p.m.material = p.original
-  }
-  return { poner, calentar }
+  return { agregar, poner }
+}
+
+/** The riders brighter while `activa`: every material of the cast under `grupo` scales its colour, and gets it back after. */
+export function iluminarReparto(camion: Object3D, grupo: Object3D, telefono: boolean) {
+  camion.updateMatrixWorld(true)
+  const [delante, atras] = telefono ? LUZ_REPARTO.telefono : LUZ_REPARTO.escritorio
+  const materiales = new Map<MeshBasicMaterial, { color: Color; k: number }>()
+  grupo.traverse((o) => {
+    const m = o as Mesh, rig = /^[a-z]+_v5/.exec(m.name)?.[0]
+    if (!m.isMesh || Array.isArray(m.material) || !rig) return
+    const raiz = grupo.getObjectByName(`${rig}_rig`)
+    const z = raiz ? camion.worldToLocal(raiz.getWorldPosition(new Vector3())).z : 0
+    const mat = m.material as MeshBasicMaterial
+    materiales.set(mat, { color: mat.color.clone(), k: z < -0.3 ? delante : atras })
+  })
+  return (activa: boolean) => { for (const [m, { color, k }] of materiales) m.color.copy(color).multiplyScalar(activa ? k : 1) }
 }

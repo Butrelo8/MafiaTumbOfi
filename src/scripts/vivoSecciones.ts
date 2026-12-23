@@ -19,7 +19,7 @@ import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
 import { crearSondeo } from '../lib/vivoSondeo'
-import { aislarParabrisas, crearSiluetas } from './vivoParabrisas'
+import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -76,6 +76,7 @@ export async function arrancar() {
   const placa = placaWhatsApp(camion, cam, canvas, () => actual === 3 && reposo)
   vidrios(raiz)
 
+  asentarFranja(camion, raiz)
   // live lights that travel with the truck: two headlamps, the cab dome (vivo.json gives world positions)
   raiz.updateMatrixWorld(true)
   const local = (p: V3) => camion.worldToLocal(b2t(p))
@@ -139,7 +140,8 @@ export async function arrancar() {
   const pantalla = preservarPantallaRelease(raiz)
   const barrido = SIN_LUCES ? barridoCabina(raiz) : null
   const reflejos = { uPaso: { value: 1.75 }, uFuerza: { value: 0 } }
-  const parabrisas = aislarParabrisas(camion, raiz) // ticket 44: before the glass merges
+  const cristales = crearVidrios(camion) // ticket 44: before the glass merges
+  cristales.agregar(raiz)
   for (const g of rigidos) fusionar(g, (o) => rigidos.has(o))
   UNI_CABINA.uOcl.value = OCLUSION
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
@@ -147,7 +149,7 @@ export async function arrancar() {
 
   // The rail holds four cameras, cuts the first two legs and moves on the rear leg. DOM navigation owns aria-current.
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
-  let actual = 0, progreso = 0, reposo = true, enBanda = false, siluetas: ((activa: boolean) => void) | null = null
+  let actual = 0, progreso = 0, reposo = true, enBanda = false, luzBanda: ((activa: boolean) => void) | null = null
   const mira = new Vector3()
   let lens = PARADAS[0].lens
   const ir = (i: number) => { location.hash = sections[i].id }
@@ -323,7 +325,7 @@ export async function arrancar() {
       for (const r of solicitudes(objetivo, estado)) pedir(r)
     }
     riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo'))
-    if ((actual === 1) !== enBanda) { enBanda = actual === 1; parabrisas(enBanda); siluetas?.(enBanda) } // stop 2 only: the band as slate through a single-face windshield
+    if ((actual === 1) !== enBanda) { enBanda = actual === 1; cristales.poner(enBanda); luzBanda?.(enBanda) } // stop 2 only: clear glass and a lit band
     const ganA = actual === 0 || actual === 1 ? 1 : 0
     if (lamparasGan !== ganA) {
       lamparasGan = FIJO || reducido ? ganA : ganA > lamparasGan ? Math.min(ganA, lamparasGan + dt / 0.6) : Math.max(ganA, lamparasGan - dt / 0.6)
@@ -415,10 +417,8 @@ export async function arrancar() {
     const reparto = await caras.cargarCaras(renderer, draco, TELEFONO || q.get('caras') === 'webp')
     const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
     await listo(reparto.scene)
-    const sil = crearSiluetas(camion, grupo)
-    await sil.calentar(listo)
-    siluetas = sil.poner
-    siluetas(enBanda) // a cold jump can reach stop 2 before this streamed cast is attached
+    luzBanda = iluminarReparto(camion, grupo, SIN_LUCES)
+    luzBanda(enBanda) // a cold jump can reach stop 2 before this streamed cast is attached
     caras.subirCaras(renderer, grupo)
     inicial.grupo.removeFromParent()
     camion.add(grupo)
@@ -440,7 +440,9 @@ export async function arrancar() {
       prepararReflejoExterior(parte, zona)
       reservarExterior(parte, radiancia, oclusion)
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
+      parte.getObjectByName('vest_banderin')?.removeFromParent() // the old truck's dash pennant: on this one it floats outside the windshield
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
+      cristales.agregar(parte)
       fusionar(parte, () => false)
       ocluirCabina(parte)
       barrerExterior(parte, zona, reflejos)
