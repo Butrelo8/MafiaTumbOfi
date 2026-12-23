@@ -165,6 +165,19 @@ export function geometriaPantalla(pantalla: Mesh, camara: Camera, escena?: Scene
   return g
 }
 
+/** The card is drawn with the page's own font, so its words are as wide on every device as in the still under the canvas: a system
+ * font's differ, and the title doubled while the still faded. */
+const LETRA = 'Archivo, system-ui, sans-serif'
+
+/** Waits for the card's two weights, a few seconds at most: without them the canvas would draw with the fallback. */
+function letraLista(texto: string) {
+  if (typeof document === 'undefined' || !document.fonts) return Promise.resolve()
+  return Promise.race([
+    Promise.all(['400', '600'].map((peso) => document.fonts.load(`${peso} 34px Archivo`, texto))).catch(() => undefined),
+    new Promise((r) => setTimeout(r, 3000)),
+  ])
+}
+
 function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, telefono: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = 512
@@ -174,17 +187,17 @@ function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, t
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.drawImage(imagen, 10, 10, 236, 236)
   ctx.fillStyle = '#f5f1e9'
-  ctx.font = '700 34px system-ui, sans-serif'
+  ctx.font = `600 34px ${LETRA}`
   ctx.textBaseline = 'middle'
   ctx.fillText(titulo, 266, telefono ? 128 : 105, 232)
   if (telefono) return new CanvasTexture(canvas)
   ctx.fillStyle = '#d1c8b8'
-  ctx.font = '500 19px system-ui, sans-serif'
+  ctx.font = `400 19px ${LETRA}`
   ctx.fillText(subtitulo, 266, 151, 232)
   ctx.fillStyle = '#ffbd70'
   ctx.fillRect(266, 181, 210, 3)
   ctx.fillStyle = '#d1c8b8'
-  ctx.font = '600 15px system-ui, sans-serif'
+  ctx.font = `600 15px ${LETRA}`
   ctx.fillText('MAFIA TUMBADA', 266, 211, 232)
   return new CanvasTexture(canvas)
 }
@@ -205,7 +218,7 @@ export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: 
   superficie.renderOrder = 2
   pantalla.add(superficie)
   alColocar(superficie)
-  const cubierta = await new TextureLoader().loadAsync(lanzamiento.cover)
+  const [cubierta] = await Promise.all([new TextureLoader().loadAsync(lanzamiento.cover), letraLista(lanzamiento.title + lanzamiento.subtitle + 'MAFIA TUMBADA')])
   const textura = portada(cubierta.image as CanvasImageSource, lanzamiento.title, lanzamiento.subtitle, telefono)
   cubierta.dispose()
   textura.colorSpace = SRGBColorSpace

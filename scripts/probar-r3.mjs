@@ -14,6 +14,7 @@ const errors = []
 /** For a check that holds a file on purpose: the page's own limit on waiting for it (6 s) is moved out of the way. */
 const sinLimiteDeEspera = (context) => context.addInitScript(() => { const nativo = window.setTimeout; window.setTimeout = (f, ms, ...a) => nativo(f, ms === 6000 ? 600000 : ms, ...a) })
 const timeouts = { timeout: 240000, polling: 100 }
+const MOTEADO = 0.035 // face light unevenness (moteado): 0.011-0.022 on the evened bake, 0.056-0.069 on the old one for three of the four riders
 
 async function pageAt(width, routes, waitForScene = true) {
   const context = await browser.newContext({ viewport: { width, height: width === 1440 ? 900 : 844 }, deviceScaleFactor: 1 })
@@ -375,7 +376,7 @@ async function entrada() {
           return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]
         }
         const mirar = (t) => {
-          if (document.getElementById('lienzo')?.classList.contains('listo') && window.__vivo && window.__visibles.length < 200) window.__visibles.push({ t, en: window.__pantalla(), reflejos: !!window.__vivo.escena.environment, fresas: window.__fresas() })
+          if (document.getElementById('lienzo')?.classList.contains('listo') && window.__vivo && window.__visibles.length < 200) window.__visibles.push({ t, en: window.__pantalla(), reflejos: window.__vivo.escena.environment?.name === 'noche', fresas: window.__fresas() })
           requestAnimationFrame(mirar)
         }
         requestAnimationFrame(mirar)
@@ -425,6 +426,7 @@ async function entrada() {
     // files that never settle, at stop 1: the scene shows anyway, within the page's limit
     const nunca = await abrir('', () => {}, () => {})
     await nunca.page.waitForFunction(() => document.getElementById('lienzo').classList.contains('listo'), null, { timeout: 60000, polling: 200 })
+    assert.ok(await nunca.page.evaluate(() => !!window.__vivo.escena.environment), `${width}: an HDR that never answers leaves the truck unlit`)
     assert.ok(Math.abs(await desfase(nunca.page) - final.desfase) <= 1, `${width}: the scene shown at the limit is framed like the still`)
     await nunca.context.close()
 
@@ -441,16 +443,129 @@ async function entrada() {
   console.log('first visible frames: on the still (framing, ride, reflections) at 390 and 1440; a missing or stalled file does not hide the scene')
 }
 
+/** In the page, before anything runs: the frame clock stops once the scene starts, so the world stays where the dash sweep is on (the
+ * pole 8 m ahead) while timers and fades run as usual; `__tablero` follows the dash sweep's strength as uploaded to the GPU, and
+ * `__textos` records what the screen card is drawn with. */
+function espiar() {
+  const nativo = window.requestAnimationFrame.bind(window)
+  let reloj = 0
+  window.requestAnimationFrame = (cb) => nativo((t) => cb(window.__vivo ? (reloj ||= t) : t))
+  const P = WebGL2RenderingContext.prototype, fuentes = new WeakMap(), tableros = new WeakSet(), sitios = new WeakSet()
+  const envolver = (nombre, hacer) => { const o = P[nombre]; P[nombre] = function (...a) { return hacer.call(this, o, ...a) } }
+  envolver('shaderSource', function (o, sombra, texto) { fuentes.set(sombra, texto); return o.call(this, sombra, texto) })
+  envolver('attachShader', function (o, programa, sombra) { if (fuentes.get(sombra)?.includes('vBarrido')) tableros.add(programa); return o.call(this, programa, sombra) })
+  envolver('getUniformLocation', function (o, programa, nombre) { const sitio = o.call(this, programa, nombre); if (sitio && nombre === 'uFuerza' && tableros.has(programa)) sitios.add(sitio); return sitio })
+  envolver('uniform1f', function (o, sitio, v) { if (sitios.has(sitio)) window.__tablero = v; return o.call(this, sitio, v) })
+  window.__textos = []
+  const escribir = CanvasRenderingContext2D.prototype.fillText
+  CanvasRenderingContext2D.prototype.fillText = function (texto, ...a) {
+    window.__textos.push({ texto, letra: this.font, cargada: document.fonts.check(this.font, texto) })
+    return escribir.call(this, texto, ...a)
+  }
+}
+
+/** How uneven the stored light is over the riders' face skin: each sampled vertex against its neighbours' mean, in gamma space, over
+ * the mean of all. Phone only (a desktop lights the cast live). */
+function moteado() {
+  const esPiel = (r, g, b) => { const max = Math.max(r, g, b), min = Math.min(r, g, b); return r === max && max > 100 && (max - min) / max > 0.18 && (max - min) / max < 0.75 && g >= b && (g - b) / (max - min) < 0.8 }
+  const salida = {}
+  window.__vivo.escena.traverse((o) => {
+    if (!o.isSkinnedMesh || !/^[a-z]+_v5$/.test(o.name) || !o.geometry.attributes.color) return
+    const imagen = o.material.map.image, lienzo = new OffscreenCanvas(imagen.width, imagen.height), ctx = lienzo.getContext('2d')
+    ctx.drawImage(imagen, 0, 0)
+    const pix = ctx.getImageData(0, 0, imagen.width, imagen.height).data
+    const { position, color, uv, skinIndex, skinWeight } = o.geometry.attributes
+    const piel = []
+    for (let i = 0; i < position.count; i++) {
+      let k = 0
+      for (let j = 1; j < 4; j++) if (skinWeight.getComponent(i, j) > skinWeight.getComponent(i, k)) k = j
+      if (!/(Head|Neck)(_\d+)?$/.test(o.skeleton.bones[skinIndex.getComponent(i, k)].name)) continue
+      const x = Math.min(imagen.width - 1, Math.floor((uv.getX(i) % 1) * imagen.width)), y = Math.min(imagen.height - 1, Math.floor((uv.getY(i) % 1) * imagen.height))
+      const p = (y * imagen.width + x) * 4
+      if (esPiel(pix[p], pix[p + 1], pix[p + 2])) piel.push({ x: position.getX(i), y: position.getY(i), z: position.getZ(i), l: Math.pow(0.2126 * color.getX(i) + 0.7152 * color.getY(i) + 0.0722 * color.getZ(i), 1 / 2.2) })
+    }
+    const R = 0.012, celda = (x, y, z) => `${Math.floor(x / R)},${Math.floor(y / R)},${Math.floor(z / R)}`, rejilla = new Map()
+    for (const v of piel) { const k = celda(v.x, v.y, v.z); if (!rejilla.has(k)) rejilla.set(k, []); rejilla.get(k).push(v) }
+    const media = piel.reduce((s, v) => s + v.l, 0) / piel.length
+    let suma = 0, n = 0
+    for (let i = 0; i < piel.length; i += 5) {
+      const v = piel[i]
+      let s = 0, m = 0
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        for (const w of rejilla.get(celda(v.x + dx * R, v.y + dy * R, v.z + dz * R)) ?? []) if ((w.x - v.x) ** 2 + (w.y - v.y) ** 2 + (w.z - v.z) ** 2 < R * R) { s += w.l; m++ }
+      }
+      if (m > 1) { suma += Math.abs(v.l - s / m); n++ }
+    }
+    salida[o.name] = { piel: piel.length, moteado: +(suma / n / media).toFixed(3) }
+  })
+  return salida
+}
+
+/** The review's fixes of 2026-12-23: reflections that fail, the dash sweep outside its view or during the fade, the screen card's
+ * font and the light on the riders' faces. */
+async function revision() {
+  const abrir = async (query, rutas) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
+    await context.addInitScript(espiar)
+    const page = await context.newPage()
+    page.setDefaultTimeout(240000)
+    page.on('pageerror', (error) => errors.push(error.message))
+    if (rutas) await rutas(page)
+    await page.goto(`${url}${query}`, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
+    return { context, page }
+  }
+  const vivo = await abrir('')
+  // during the fade over the still
+  await vivo.page.waitForFunction(() => document.getElementById('lienzo').classList.contains('listo'), null, { timeout: 240000, polling: 'raf' })
+  const enFundido = await vivo.page.evaluate(() => new Promise((ok) => {
+    const t0 = performance.now(), vistos = []
+    const mirar = () => { vistos.push(window.__tablero ?? null); if (performance.now() - t0 < 400) setTimeout(mirar, 20); else ok(vistos) }
+    mirar()
+  }))
+  assert.ok(enFundido.every((v) => !v), `the dash sweep crosses while the still fades: ${Math.max(...enFundido)}`)
+  await vivo.page.waitForFunction(() => window.__tablero > 0.3, null, { timeout: 60000, polling: 100 })
+  const textos = await vivo.page.evaluate(() => window.__textos.filter((t) => t.texto === 'PUTIFRESA'))
+  assert.ok(textos.length && textos.every((t) => t.letra.includes('Archivo') && t.cargada), `the screen card is not drawn with the page's font: ${JSON.stringify(textos)}`)
+  // outside the cabin view
+  await vivo.page.locator('#p-banda').click()
+  await vivo.page.waitForFunction(() => window.__vivo.estado().progreso === 1 && window.__vivo.cargado, null, timeouts)
+  await vivo.page.waitForTimeout(1500)
+  const fuera = await vivo.page.evaluate(() => window.__tablero)
+  assert.equal(fuera, 0, `the dash sweep paints over the windshield at stop 2: ${fuera}`)
+  const caras = await vivo.page.evaluate(moteado)
+  console.log('face light unevenness', JSON.stringify(caras))
+  assert.equal(Object.keys(caras).length, 4, 'the four riders are baked')
+  assert.ok(Object.values(caras).every((c) => c.piel > 500 && c.moteado < MOTEADO), `the light on the riders' faces is blotchy: ${JSON.stringify(caras)}`)
+  await vivo.context.close()
+
+  // one dropped request for the reflections: tried again; all of them dropped: the truck is still lit
+  let pedidos = 0
+  const una = await abrir('', (pg) => pg.route('**/vivo/*.hdr', (r) => (++pedidos === 1 ? r.abort() : r.continue())))
+  await una.page.waitForFunction(() => window.__vivo.escena.environment?.name === 'noche', null, { timeout: 60000, polling: 200 })
+  await una.context.close()
+  const ninguna = await abrir('', (pg) => pg.route('**/vivo/*.hdr', (r) => r.abort()))
+  await ready(ninguna.page)
+  assert.ok(await ninguna.page.evaluate(() => !!window.__vivo.escena.environment), 'without its HDR the truck has no reflections at all')
+  await ninguna.context.close()
+
+  // a strawberry that never answers does not hold the first frame
+  const sinFresa = await abrir('', (pg) => pg.route('**/vivo/parada-fresa.glb', () => {}))
+  await sinFresa.context.close()
+  console.log('review fixes: dash sweep, screen font, face light, dropped reflections and a stalled strawberry passed')
+}
+
 try {
-  if (process.env.R3_CREDIT) await credito()
+  if (process.env.R3_REVISION) await revision()
+  else if (process.env.R3_CREDIT) await credito()
   else if (process.env.R3_DPR) await resolucion()
   else if (process.env.R3_ENTRADA) await entrada()
   else {
     await framing()
-    if (!process.env.R3_STOP) { await credito(); await resolucion(); await entrada() }
+    if (!process.env.R3_STOP) { await credito(); await resolucion(); await entrada(); await revision() }
   }
   if (process.env.R3_COVER) await portada()
-  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR && !process.env.R3_ENTRADA) await injection()
+  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR && !process.env.R3_ENTRADA && !process.env.R3_REVISION) await injection()
 } finally {
   await browser.close()
 }

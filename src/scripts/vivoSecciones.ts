@@ -37,6 +37,9 @@ const TELEFONO = matchMedia('(pointer: coarse)').matches || innerWidth < 700
 
 /** The longest the canvas waits, after its first frame, for the screen cover and the HDR. */
 const ESPERA_APARECER = 6000
+/** The stills' fade to the live canvas (#lienzo's transition in escena.astro), and how long the dash sweep takes to come in after it. */
+const FUNDIDO = 600
+const esperar = (ms: number) => new Promise<null>((r) => setTimeout(r, ms, null))
 
 export async function arrancar() {
   const canvas = document.getElementById('lienzo') as HTMLCanvasElement
@@ -69,7 +72,7 @@ export async function arrancar() {
   // L* -10.6, -2.7, -4.5 against Cycles, from -13.4, -6.8, -11.0 with the old near-black)
   scene.background = new Color(0x3a352e)
   scene.fog = new FogExp2(0x3a352e, 0.016)
-  scene.environmentIntensity = 0.4 // night map, set after the first frame (nightEnvironment); the studio RoomEnvironment needed 0.12
+  scene.environmentIntensity = 0.4 // night map: a plain sky until the HDR arrives (cargarNoche); the studio RoomEnvironment needed 0.12
   const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
 
   const [d, cabina, brazos, luzCab, ...horno] = await descargas
@@ -152,7 +155,7 @@ export async function arrancar() {
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
   // the strawberry in stop 1's view belongs to the exterior, which streams later: a copy of its own covers until that attaches
-  const fresa = (await descargaFresa)?.scene.getObjectByName('camion')
+  const fresa = (await Promise.race([descargaFresa, esperar(ESPERA_APARECER)]))?.scene.getObjectByName('camion')
   if (fresa) {
     fresa.name = 'fresa_temprana'
     fusionar(fresa, () => false)
@@ -243,7 +246,7 @@ export async function arrancar() {
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
   let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
-  let portadaRelease: Mesh | undefined, encuadreParada = -1, portadaPendiente = true, entornoPendiente = true, vaivenDesde = -1
+  let portadaRelease: Mesh | undefined, encuadreParada = -1, portadaPendiente = true, entornoPendiente = true, vaivenDesde = -1, visibleDesde = Infinity
   /** Measures with the truck at rest, as the still was shot: the ride's sway must not move the screen or the framing. */
   function enReposo<T>(medir: () => T) {
     const vaiven = [camion.rotation.x, camion.rotation.z, camion.position.y]
@@ -329,13 +332,12 @@ export async function arrancar() {
       if (a0 < 0 || di < Math.abs(posPostes[a0].z + z)) { a1 = a0; a0 = i } else if (a1 < 0 || di < Math.abs(posPostes[a1].z + z)) a1 = i
     }
     ;[a0, a1].forEach((k, i) => { if (k >= 0 && postes[i]) postes[i].position.copy(posPostes[k]).setZ(posPostes[k].z + z) })
+    let fuerzaTablero = 0
     if (a0 >= 0) {
       const paso = barridoPoste(posPostes[a0].z + z + 1)
       barridoGan = atenuarBarrido(barridoGan, barridoActivo, dt)
-      if (barrido) {
-        barrido.uPaso.value = paso.x
-        barrido.uFuerza.value = paso.fuerza * barridoGan
-      }
+      fuerzaTablero = paso.fuerza * barridoGan
+      if (barrido) barrido.uPaso.value = paso.x
       reflejos.uPaso.value = paso.x
       reflejos.uFuerza.value = paso.fuerza * barridoGan
       verge?.destello(paso.fuerza * barridoGan)
@@ -354,6 +356,9 @@ export async function arrancar() {
       for (const r of solicitudes(objetivo, estado)) pedir(r)
     }
     riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo'))
+    // the dash sweep is a strip of the cabin view (from outside it painted a tan slab over the windshield's black border), and it
+    // waits for the still to finish fading out; frozen (?f, how the stills are shot) it is off
+    if (barrido) barrido.uFuerza.value = actual === 0 && !FIJO ? fuerzaTablero * MathUtils.clamp((performance.now() - visibleDesde - FUNDIDO) / FUNDIDO, 0, 1) : 0
     if ((actual === 1) !== enBanda) { enBanda = actual === 1; cristales.poner(enBanda); luzBanda?.(enBanda) } // stop 2 only: clear glass and a lit band
     const ganA = actual === 0 || actual === 1 ? 1 : 0
     if (lamparasGan !== ganA) {
@@ -428,7 +433,7 @@ export async function arrancar() {
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
       dispatchEvent(new Event('vivo-primer-cuadro'))
-      requestAnimationFrame(() => nightEnvironment(renderer, scene).catch((e) => console.error('[vivo] night environment', e)).finally(() => { entornoPendiente = false }))
+      requestAnimationFrame(() => cargarNoche(renderer, scene).catch((e) => console.warn('[vivo] night environment', e)).finally(() => { entornoPendiente = false }))
       verge = roadside()
       verge.destello(reflejos.uFuerza.value)
       verge.activar(barridoActivo)
@@ -443,10 +448,11 @@ export async function arrancar() {
     // the canvas shows once it looks like the still under it: at stop 1 the screen cover sets the framing and the HDR lights the metal
     if ((!portadaPendiente && !entornoPendiente) || actual !== 0) {
       canvas.classList.add('listo')
-      if (vaivenDesde < 0) vaivenDesde = tiempo
+      if (vaivenDesde < 0) { vaivenDesde = tiempo; visibleDesde = performance.now() }
     }
     requestAnimationFrame(cuadro)
   }
+  scene.environment = entornoProvisional(renderer) // before the compile: the materials are built once, with a map in place
   // compile every material now, not only the first stop's frustum: the first move to the side stop hitched 346 ms (390 CPU x4)
   await renderer.compileAsync(scene, cam)
   requestAnimationFrame(cuadro)
@@ -739,22 +745,59 @@ const OCLUSION = 0.3, TABLERO = 0.25
 const LAMPARAS: [number, number] = [1.0, 3.5]
 const CHARCO = 2.0 // headlight pool gain: stop 5 road (bottom third) L* 41.4 vs Cycles 43.7; 0.9 gave 34.0, 3.5 gave 48.1
 
+/** A radiance map from a sphere around the viewer, through fromScene at size 256 (the size the materials are compiled for). */
+function prefiltrar(renderer: WebGLRenderer, esfera: Mesh) {
+  const fondo = new Scene()
+  fondo.add(esfera)
+  const pmrem = new PMREMGenerator(renderer)
+  const mapa = pmrem.fromScene(fondo, 0, 0.1, 100, { size: 256 }).texture
+  esfera.geometry.dispose()
+  ;(esfera.material as MeshBasicMaterial).dispose()
+  pmrem.dispose()
+  return mapa
+}
+
+/** The stand-in until the HDR arrives, and for good if it never does (without a map the truck is nearly black at stop 4): a warm
+ * sky over a dark ground, a little under the HDR's mean radiance (0.93 0.75 0.72 overall, 1.66 1.31 1.22 above the horizon). */
+function entornoProvisional(renderer: WebGLRenderer) {
+  const g = new SphereGeometry(10, 32, 16)
+  const pos = g.attributes.position, color = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) color.set(pos.getY(i) > 0 ? [1.1, 0.88, 0.8] : [0.16, 0.15, 0.17], i * 3)
+  g.setAttribute('color', new BufferAttribute(color, 3))
+  return prefiltrar(renderer, new Mesh(g, new MeshBasicMaterial({ vertexColors: true, side: BackSide, toneMapped: false })))
+}
+
 /** Shanghai Bund (Poly Haven, CC0), 256x128 box-reduced from the 1k HDR with its peaks kept (the 1k file's lamps reach 21,600, the 256 file's 1,982). It goes on a back-face sphere
  * and through fromScene, not fromEquirectangular: three r181 sizes the cube from the map width / 4, and below 512 px wide the cubeUV target is
  * too narrow for its layout (read in PMREMGenerator.js, not instrumented; measured: the diffuse comes out 0, which is what turned round 1's 256x128
  * black); with the 1k map's peaks the equirect path also lost texels, probably half-float overflow. fromScene at size 256 gave the same radiance from 256, 512 and 1024 px maps. */
-async function nightEnvironment(renderer: WebGLRenderer, scene: Scene) {
-  const hdr = await new HDRLoader().loadAsync('/vivo/shanghai-bund-256.hdr')
+async function cargarNoche(renderer: WebGLRenderer, scene: Scene) {
+  const hdr = await descargarHdr('/vivo/shanghai-bund-256.hdr')
   hdr.mapping = EquirectangularReflectionMapping
-  const fondo = new Scene()
-  const esfera = new Mesh(new SphereGeometry(10, 64, 32), new MeshBasicMaterial({ map: hdr, side: BackSide, toneMapped: false }))
-  fondo.add(esfera)
-  const pmrem = new PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(fondo, 0, 0.1, 100, { size: 256 }).texture
+  const mapa = prefiltrar(renderer, new Mesh(new SphereGeometry(10, 64, 32), new MeshBasicMaterial({ map: hdr, side: BackSide, toneMapped: false })))
+  mapa.name = 'noche'
   hdr.dispose()
-  esfera.geometry.dispose()
-  ;(esfera.material as MeshBasicMaterial).dispose()
-  pmrem.dispose()
+  scene.environment?.dispose()
+  scene.environment = mapa
+}
+
+/** Three tries, each with a time limit. Fetched here rather than by the loader, which would hand a retry the request still hanging. */
+async function descargarHdr(url: string) {
+  for (let intento = 1; ; intento++) {
+    const corte = new AbortController()
+    const limite = setTimeout(() => corte.abort(), 20000)
+    try {
+      const r = await fetch(url, { signal: corte.signal })
+      if (!r.ok) throw new Error(`${url}: ${r.status}`)
+      const blob = URL.createObjectURL(await r.blob())
+      try { return await new HDRLoader().loadAsync(blob) } finally { URL.revokeObjectURL(blob) }
+    } catch (e) {
+      if (intento === 3) throw e
+      await esperar(1000 * intento)
+    } finally {
+      clearTimeout(limite)
+    }
+  }
 }
 
 /** A hand-set ambient occlusion for the cab: every lit material of the meshes under `g` (skinned too: the cast) scales its diffuse
