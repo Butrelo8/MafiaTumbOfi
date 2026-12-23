@@ -81,6 +81,8 @@ const paradas = [
       #cabina .cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
       #cabina .cuerpo > * + * { margin-top: 0; }
       #cabina .cuerpo :global(.boton) { grid-column: 1 / -1; }
+      /* the grid stretches the key: its face must stretch with it, or the lip shows beside a narrow label */
+      #cabina .cuerpo :global(.tapa) { flex: 1; justify-content: center; }
       #cabina .cuerpo a:not(.boton) { font-size: 11px; white-space: nowrap; }
       #banda .cuerpo { max-width: min(20rem, calc(100vw - 32px)); font-size: 14px; line-height: 1.35; }
       #caja .redes { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 8px; margin-left: auto; font-size: 12px; }

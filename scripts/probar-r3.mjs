@@ -61,6 +61,15 @@ async function framing() {
   for (const width of widths) {
     const { context, page } = await pageAt(width)
     await ready(page)
+    // the key's face covers its lip even when the label is narrower than the links under it (short song title, narrow local font)
+    const tecla = await page.evaluate(() => {
+      const boton = document.querySelector('#cabina .boton'), et = boton.querySelector('.et'), texto = et.textContent
+      et.textContent = 'X'
+      const medida = { boton: boton.getBoundingClientRect().width, tapa: boton.querySelector('.tapa').getBoundingClientRect().width }
+      et.textContent = texto
+      return medida
+    })
+    assert.ok(tecla.boton - tecla.tapa < 1, `${width}: the Spotify key shows its lip beside the face: ${JSON.stringify(tecla)}`)
     let sweepDistance
     if (!process.env.R3_STOP && width === widths[0]) {
       const geom = readFileSync(new URL('./geom-segmento.mjs', import.meta.url), 'utf8').replace('export { segTri }', '')
