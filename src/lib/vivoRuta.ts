@@ -10,6 +10,11 @@ const rec = (k: keyof typeof stills) => ({ pos: stills[k].pos as V3, mira: still
 
 /** The four selected cameras: interior, front, roof and rear. */
 export const PARADAS: Parada[] = [rec('19-r3-inside-b-v'), rec('19-r3-front-b-v'), rec('19-stop2-techo-v'), rec('19-r3-rear-b-v')]
+/** Stop 1 on a narrow screen (the width that takes the -v still, escena.astro's <picture>): closer and longer, so the console
+ * fills what the wide pose left as a blank armrest. */
+export const APERTURA_ANGOSTA: Parada = { pos: [1.75, 0.47, 1.4], mira: [1.67, 1.3, 0.79], lens: 29 }
+export const esAngosto = () => matchMedia('(max-width: 600px)').matches
+export const parada = (i: number, angosto: boolean): Parada => (i === 0 && angosto ? APERTURA_ANGOSTA : PARADAS[i])
 export const CORTES = PARADAS.slice(0, -1).map((salida, i) => ({ salida, entrada: PARADAS[i + 1] }))
 
 /** What each stop needs. The opening cabin and arms come with the first frame. */
@@ -24,9 +29,9 @@ export interface Vista extends Parada {
   tramo: number
 }
 
-export function evaluar(p: number, _aspecto = 1): Vista {
+export function evaluar(p: number, angosto = false): Vista {
   const c = Math.min(3, Math.max(0, p)), i = Math.min(Math.floor(c), 2), u = c - i
-  const a = PARADAS[i], b = PARADAS[i + 1]
+  const a = parada(i, angosto), b = PARADAS[i + 1]
   const vista = (v: Parada, actual: number, reposo: boolean): Vista => ({ ...v, actual, reposo, tramo: i })
   if (i === 2) {
     const t = u * u * (3 - 2 * u)

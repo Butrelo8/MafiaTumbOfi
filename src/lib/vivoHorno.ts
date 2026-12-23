@@ -193,7 +193,10 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
       const { geo, viejo } = subgeometria(completa, dentro)
       const col = new Float32Array(viejo.length * 3)
       viejo.forEach((v, i) => col.set(h.rgb.subarray(rank[v] * 3, rank[v] * 3 + 3), i * 3))
-      if (telefono && m.name === 'g63_piel_blanca') for (let i = 0; i < col.length; i++) col[i] *= 0.25
+      if (telefono && m.name === 'g63_piel_blanca') {
+        for (let i = 0; i < col.length; i++) col[i] *= 0.25
+        levantarNegros(col)
+      }
       let material: Material
       // the bake has no gloss, so metal and plastic need live reflections to read as such: a phone draws only the matte rest unlit
       if (telefono && !REFLEJA.test(m.name)) {
@@ -226,7 +229,59 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
     } else m.removeFromParent()
     hechas++
   }
+  if (telefono) quitarForro(g)
   return hechas
+}
+
+/** Leather the bake left black (crevices, and what lay under the shell `quitarForro` takes off) showed as hard slivers along the
+ * seams: no channel goes under a quarter of the lit leather's mean. */
+export function levantarNegros(col: Float32Array) {
+  const media = [0, 0, 0]
+  let n = 0
+  for (let i = 0; i < col.length; i += 3) if (col[i] + col[i + 1] + col[i + 2] > 0.15) { for (let c = 0; c < 3; c++) media[c] += col[i + c]; n++ }
+  if (!n) return
+  for (let i = 0; i < col.length; i++) col[i] = Math.max(col[i], (media[i % 3] / n) * 0.25)
+}
+
+/** The source model lays a dark plastic shell on the seat leather, vertex on vertex, and leaves two bare rails floating over the
+ * armrest: from a phone's opening camera both read as black slivers. Takes those plastic triangles out (three.js axes). */
+export function quitarForro(g: Object3D) {
+  const cuero: Mesh[] = [], plastico: Mesh[] = []
+  g.updateMatrixWorld(true)
+  g.traverse((o) => { if (o.name === 'g63_piel_blanca') cuero.push(o as Mesh); else if (o.name === 'g63_plastico') plastico.push(o as Mesh) })
+  const D = 0.003, H = 2 * D, v = new Vector3() // cells twice D wide: a point's neighbours lie in 2 x 2 x 2 of them
+  const celda = (x: number, y: number, z: number) => ((x + 4096) * 8192 + y + 4096) * 8192 + z + 4096
+  const rejilla = new Map<number, number[]>()
+  for (const m of cuero) {
+    const p = m.geometry.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)
+      const k = celda(Math.floor(v.x / H), Math.floor(v.y / H), Math.floor(v.z / H))
+      const lista = rejilla.get(k)
+      if (lista) lista.push(v.x, v.y, v.z); else rejilla.set(k, [v.x, v.y, v.z])
+    }
+  }
+  const sobreCuero = () => {
+    const x = Math.floor(v.x / H - 0.5), y = Math.floor(v.y / H - 0.5), z = Math.floor(v.z / H - 0.5)
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let c = 0; c < 2; c++) {
+      const l = rejilla.get(celda(x + a, y + b, z + c))
+      if (l) for (let i = 0; i < l.length; i += 3) if ((l[i] - v.x) ** 2 + (l[i + 1] - v.y) ** 2 + (l[i + 2] - v.z) ** 2 <= D * D) return true
+    }
+    return false
+  }
+  const enRiel = () => Math.abs(Math.abs(v.x - 1.72) - 0.1) < 0.02 && v.y > 1 && v.y < 1.08 && v.z > -0.66 && v.z < -0.25
+  for (const m of plastico) {
+    const p = m.geometry.attributes.position, ind = m.geometry.index
+    if (!ind) continue
+    const clase = new Uint8Array(p.count) // 0 not looked at yet, 1 stays, 2 on the leather, 3 on a rail
+    const ver = (i: number) => clase[i] || (clase[i] = (v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld), enRiel() ? 3 : sobreCuero() ? 2 : 1))
+    const quedan: number[] = []
+    for (let t = 0; t < ind.count; t += 3) {
+      const a = ind.getX(t), b = ind.getX(t + 1), c = ind.getX(t + 2), x = ver(a), y = ver(b), z = ver(c)
+      if (!(x === y && y === z && x > 1)) quedan.push(a, b, c)
+    }
+    if (quedan.length < ind.count) m.geometry.setIndex(quedan)
+  }
 }
 
 const BRILLO_MIN = '0.03'

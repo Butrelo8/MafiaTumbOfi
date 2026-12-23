@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { desplazamientoVerticalPantalla, evaluar, fovVertical, PARADAS, prioridadRecursos, requisitos, solicitudes } from './vivoRuta'
+import { APERTURA_ANGOSTA, desplazamientoVerticalPantalla, evaluar, fovVertical, PARADAS, prioridadRecursos, requisitos, solicitudes } from './vivoRuta'
 
 const stills = JSON.parse(readFileSync(new URL('../../docs/wayfinder/escenas/assets/19-stills/cameras.json', import.meta.url), 'utf8')).stills
 const claves = ['19-r3-inside-b-v', '19-r3-front-b-v', '19-stop2-techo-v', '19-r3-rear-b-v']
@@ -10,8 +10,13 @@ describe('round-three route', () => {
     claves.forEach((k, i) => {
       const { pos, mira, lens } = stills[k]
       expect(PARADAS[i]).toEqual({ pos, mira, lens })
-      for (const aspect of [390 / 844, 1440 / 900]) expect(evaluar(i, aspect)).toMatchObject({ pos, mira, lens, actual: i, reposo: true })
+      expect(evaluar(i)).toMatchObject({ pos, mira, lens, actual: i, reposo: true })
     })
+  })
+  test('a narrow screen changes only stop 1, and the cut to stop 2 stays', () => {
+    expect(evaluar(0, true)).toMatchObject({ ...APERTURA_ANGOSTA, actual: 0, reposo: true })
+    expect(evaluar(0.49999, true)).toMatchObject({ ...APERTURA_ANGOSTA, actual: 0 })
+    for (const p of [0.5, 1, 1.7, 2, 2.5, 3]) expect(evaluar(p, true)).toEqual(evaluar(p))
   })
   test('the first two legs stay cuts; the last leg moves reversibly between roof and rear', () => {
     for (let i = 0; i < 2; i++) {

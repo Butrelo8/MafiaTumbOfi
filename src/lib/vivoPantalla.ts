@@ -1,6 +1,6 @@
 import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type InstancedMesh, type Scene, type WebGLRenderer } from 'three'
 import catalog from '../data/catalog.json'
-import { fovVertical, PARADAS } from './vivoRuta'
+import { esAngosto, fovVertical, parada } from './vivoRuta'
 
 const lanzamiento = catalog.releases[0]
 
@@ -207,10 +207,11 @@ function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, t
 export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, enReposo = <T>(medir: () => T) => medir(), alColocar: (superficie: Mesh) => void = () => {}, compilar?: (o: Mesh) => Promise<unknown>) {
   if (!pantalla) return undefined
   const aspecto = camara.aspect || 1
-  const interior = new PerspectiveCamera(fovVertical(PARADAS[0].lens, aspecto), aspecto, camara.near, camara.far)
+  const apertura = parada(0, esAngosto())
+  const interior = new PerspectiveCamera(fovVertical(apertura.lens, aspecto), aspecto, camara.near, camara.far)
   const convertir = ([x, y, z]: [number, number, number]) => new Vector3(x, z, -y)
-  interior.position.copy(convertir(PARADAS[0].pos))
-  interior.lookAt(convertir(PARADAS[0].mira))
+  interior.position.copy(convertir(apertura.pos))
+  interior.lookAt(convertir(apertura.mira))
   interior.updateMatrixWorld(true)
   const material = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false, depthWrite: false, visible: false })
   const superficie = new Mesh(enReposo(() => geometriaPantalla(pantalla, interior, escena)), material)

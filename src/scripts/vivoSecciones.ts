@@ -11,7 +11,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { desplazamientoVerticalPantalla, evaluar, fovVertical, PARADAS, requisitos, solicitudes, type Bounds2D, type Recurso, type V3 } from '../lib/vivoRuta'
+import { desplazamientoVerticalPantalla, evaluar, fovVertical, esAngosto, parada, requisitos, solicitudes, type Bounds2D, type Recurso, type V3 } from '../lib/vivoRuta'
 import { leerHorno, hornearCabina, hornearReparto, hornearExterior, reservarExterior } from '../lib/vivoHorno'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
@@ -184,7 +184,7 @@ export async function arrancar() {
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
   let actual = 0, progreso = 0, reposo = true, enBanda = false, luzBanda: ((activa: boolean) => void) | null = null
   const mira = new Vector3()
-  let lens = PARADAS[0].lens
+  let lens = parada(0, esAngosto()).lens
   const ir = (i: number) => { location.hash = sections[i].id }
   function avance() {
     const y = scrollY
@@ -198,7 +198,7 @@ export async function arrancar() {
   // per resource and only moves on a successful attach, so a failed download never advances the rail.
   let fijo = 0, objetivo = 0
   function riel(p: number, listo: boolean) {
-    const v = evaluar(listo ? p : fijo, cam.aspect)
+    const v = evaluar(listo ? p : fijo, esAngosto())
     if (listo && v.reposo) fijo = v.actual
     progreso = listo ? p : fijo
     cam.position.copy(b2t(v.pos))
@@ -257,7 +257,7 @@ export async function arrancar() {
   // frame where no label copy is in the view, so a title never changes while you can read it
   const FILA = 170 / 1024
   const cajasRotulo: Box3[] = []
-  let texRotulo: Texture | null = null, letreroVisto = actual
+  let texRotulo: Texture | null = null, letreroVisto = actual, titulos: Mesh | undefined
   const frustum = new Frustum(), cajaR = new Box3(), PV = new Matrix4()
 
   let ruedas: Ruedas = { giros: [], estelas: [] } // built with the streamed exterior
@@ -299,13 +299,17 @@ export async function arrancar() {
         bounds.top = Math.min(bounds.top, y); bounds.bottom = Math.max(bounds.bottom, y)
       }
     })
-    const paneles = [...document.querySelectorAll<HTMLElement>('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')]
-      // panels as they sit with stop 1 at rest (section top at the viewport top), so the offset holds while scrolling
-      .map((e) => {
-        const { left, top, right, bottom } = e.getBoundingClientRect()
-        const dy = getComputedStyle(e).position === 'fixed' ? 0 : scrollY - (document.getElementById('cabina')?.offsetTop ?? 0)
-        return { left, top: top + dy, right, bottom: bottom + dy }
-      })
+    // panels as they sit with stop 1 at rest (section top at the viewport top), so the offset holds while scrolling
+    const enReposoCaja = (e: Element) => {
+      const { left, top, right, bottom } = e.getBoundingClientRect()
+      const dy = getComputedStyle(e).position === 'fixed' ? 0 : scrollY - (document.getElementById('cabina')?.offsetTop ?? 0)
+      return { left, top: top + dy, right, bottom: bottom + dy }
+    }
+    const paneles = [...document.querySelectorAll('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')].map(enReposoCaja)
+    // narrow: the -v still (taken 390 wide, card 240 px down) scales with the width, so the card goes where the still has it at this
+    // width, and never under the copy: all above that line counts as covered, also on a short screen where the card starts higher
+    const copia = enReposoCaja(document.querySelector('#cabina .cuerpo')!)
+    if (esAngosto()) paneles.push({ left: -Infinity, right: Infinity, top: -Infinity, bottom: Math.max(copia.bottom + 7, innerWidth * 240 / 390) - 16 })
     const desplazamiento = desplazamientoVerticalPantalla(bounds, paneles)
     if (desplazamiento) cam.setViewOffset(innerWidth, innerHeight, 0, -desplazamiento, innerWidth, innerHeight)
     else cam.clearViewOffset()
@@ -315,6 +319,7 @@ export async function arrancar() {
     renderer.setSize(w, h, false)
     bloom?.ajustar(w, h, dpr)
     cam.aspect = w / h
+    riel(progreso, true) // crossing 600 px changes stop 1's pose: the screen's offset is measured from the new one
     cam.fov = fovVertical(lens, cam.aspect)
     cam.updateProjectionMatrix()
     cam.lookAt(mira)
@@ -442,6 +447,7 @@ export async function arrancar() {
       }
     }
     placa.revisar()
+    if (titulos) titulos.visible = !(actual === 0 && esAngosto()) // stop 1, narrow: the header covers where it passes, and it read as broken text behind the buttons
     if (texRotulo && letreroVisto !== actual) {
       if (!cajasRotulo.some((b) => frustum.intersectsBox(cajaR.copy(b).translate(vias.position)))) {
         letreroVisto = actual
@@ -595,6 +601,7 @@ export async function arrancar() {
     atlas.offset.y = 1 - (filaRotulo[letreroVisto] + 1) * FILA
     carteles.add(rotulo)
     texRotulo = atlas
+    titulos = rotulo
     // traffic: one InstancedMesh per car model and merged material; the tint goes in the instance colour
     const tinte = [0x8a1c1c, 0x1d3f7a, 0xd8d8d8, 0x202020, 0x6b6b6b, 0xc9a227]
     const plan = [...[0, 1, 2, 3].map((i) => ({ mismo: true, i })), ...[0, 1, 2, 3, 4].map((i) => ({ mismo: false, i: i + 4 }))]
