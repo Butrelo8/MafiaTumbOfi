@@ -153,7 +153,7 @@ function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, t
 }
 
 /** Loads the current catalog cover after first paint and pins it to the preserved console patch. */
-export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean) {
+export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, enReposo = <T>(medir: () => T) => medir()) {
   if (!pantalla) return undefined
   const cubierta = await new TextureLoader().loadAsync(lanzamiento.cover)
   const textura = portada(cubierta.image as CanvasImageSource, lanzamiento.title, lanzamiento.subtitle, telefono)
@@ -169,7 +169,7 @@ export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: 
   interior.position.copy(convertir(PARADAS[0].pos))
   interior.lookAt(convertir(PARADAS[0].mira))
   interior.updateMatrixWorld(true)
-  const superficie = new Mesh(geometriaPantalla(pantalla, interior, escena), material)
+  const superficie = new Mesh(enReposo(() => geometriaPantalla(pantalla, interior, escena)), material)
   superficie.name = 'pantalla-release'
   superficie.userData.solo = true
   superficie.renderOrder = 2

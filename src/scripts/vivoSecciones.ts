@@ -231,7 +231,17 @@ export async function arrancar() {
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
   let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
-  let portadaRelease: Mesh | undefined, encuadreParada = -1
+  let portadaRelease: Mesh | undefined, encuadreParada = -1, portadaPendiente = true
+  /** Measures with the truck at rest, as the still was shot: the ride's sway must not move the screen or the framing. */
+  function enReposo<T>(medir: () => T) {
+    const vaiven = [camion.rotation.x, camion.rotation.z, camion.position.y]
+    camion.rotation.x = camion.rotation.z = camion.position.y = 0
+    camion.updateMatrixWorld(true)
+    const medida = medir()
+    ;[camion.rotation.x, camion.rotation.z, camion.position.y] = vaiven
+    camion.updateMatrixWorld(true)
+    return medida
+  }
   function ajustarEncuadre() {
     if (actual !== 0 || !portadaRelease) { cam.clearViewOffset(); return }
     const proyector = cam.clone() as PerspectiveCamera
@@ -239,15 +249,16 @@ export async function arrancar() {
     proyector.position.copy(cam.position)
     proyector.lookAt(mira)
     proyector.updateMatrixWorld(true)
-    portadaRelease.updateWorldMatrix(true, false)
-    const posiciones = portadaRelease.geometry.attributes.position as BufferAttribute
+    const release = portadaRelease, posiciones = release.geometry.attributes.position as BufferAttribute
     const bounds: Bounds2D = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
-    for (let i = 0; i < posiciones.count; i++) {
-      const p = portadaRelease.localToWorld(new Vector3().fromBufferAttribute(posiciones, i)).project(proyector)
-      const x = (p.x + 1) * innerWidth / 2, y = (1 - p.y) * innerHeight / 2
-      bounds.left = Math.min(bounds.left, x); bounds.right = Math.max(bounds.right, x)
-      bounds.top = Math.min(bounds.top, y); bounds.bottom = Math.max(bounds.bottom, y)
-    }
+    enReposo(() => {
+      for (let i = 0; i < posiciones.count; i++) {
+        const p = release.localToWorld(new Vector3().fromBufferAttribute(posiciones, i)).project(proyector)
+        const x = (p.x + 1) * innerWidth / 2, y = (1 - p.y) * innerHeight / 2
+        bounds.left = Math.min(bounds.left, x); bounds.right = Math.max(bounds.right, x)
+        bounds.top = Math.min(bounds.top, y); bounds.bottom = Math.max(bounds.bottom, y)
+      }
+    })
     const paneles = [...document.querySelectorAll<HTMLElement>('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')]
       // panels as they sit with stop 1 at rest (section top at the viewport top), so the offset holds while scrolling
       .map((e) => {
@@ -400,7 +411,6 @@ export async function arrancar() {
     if (primero) {
       primero = false
       medida.ttff = performance.now()
-      canvas.classList.add('listo')
       document.documentElement.dataset.listo = '1'
       console.info('[vivo] first frame', Math.round(medida.ttff), 'ms; load', Math.round(medida.ttff - t0))
       dispatchEvent(new Event('vivo-primer-cuadro'))
@@ -409,11 +419,13 @@ export async function arrancar() {
       verge.destello(reflejos.uFuerza.value)
       verge.activar(barridoActivo)
       scene.add(verge)
-      cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO).then((release) => {
+      cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO, enReposo).then((release) => {
         portadaRelease = release
         ajustarEncuadre()
-      }).catch((e) => console.warn('[vivo] pantalla', e))
+      }).catch((e) => console.warn('[vivo] pantalla', e)).finally(() => { portadaPendiente = false })
     }
+    // the canvas shows once its framing is final, over a still shot with that framing: at stop 1 the screen cover sets it
+    if (!portadaPendiente || actual !== 0) canvas.classList.add('listo')
     requestAnimationFrame(cuadro)
   }
   // compile every material now, not only the first stop's frustum: the first move to the side stop hitched 346 ms (390 CPU x4)

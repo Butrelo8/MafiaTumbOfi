@@ -342,15 +342,66 @@ async function resolucion() {
   console.log('phone resolution: DPR 3 held under a 30 fps cap, one notch down at 20 fps')
 }
 
+/** Every frame the canvas is visible has the framing it keeps (the still under it was shot with that one). The cover sets
+ * stop 1's view offset and arrives after the first frame: it is held back here, so a canvas shown early is always caught. */
+async function entrada() {
+  const desfase = () => window.__vivo.cam.view?.enabled ? window.__vivo.cam.view.offsetY : 0
+  for (const [width, height, movil] of [[390, 844, true], [1440, 900, false]]) {
+    const abrir = async (query, portada) => {
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
+      await context.addInitScript(() => {
+        window.__visibles = []
+        const mirar = () => {
+          const v = window.__vivo
+          if (v && document.getElementById('lienzo')?.classList.contains('listo') && window.__visibles.length < 200) window.__visibles.push(v.cam.view?.enabled ? v.cam.view.offsetY : 0)
+          requestAnimationFrame(mirar)
+        }
+        requestAnimationFrame(mirar)
+      })
+      const page = await context.newPage()
+      page.setDefaultTimeout(240000)
+      page.on('pageerror', (error) => errors.push(error.message))
+      if (portada) await page.route('**/music/putifresa.webp', portada)
+      await page.goto(`${url}${query}`, { waitUntil: 'domcontentloaded' })
+      await page.waitForFunction(() => window.__vivo?.ttff > 0, null, timeouts)
+      return { context, page }
+    }
+    const quieto = await abrir('?f=0')
+    await quieto.page.waitForFunction(() => window.__vivo.escena.getObjectByName('pantalla-release')?.parent, null, timeouts)
+    const final = await quieto.page.evaluate(desfase)
+    await quieto.context.close()
+    assert.ok(Math.abs(final) > 4, `${width}: stop 1 has a view offset to get wrong (${final})`)
+
+    // driving (no ?f): the sway must not move the framing either
+    const vivo = await abrir('', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue() })
+    await vivo.page.waitForFunction(() => window.__visibles.length >= 10, null, timeouts)
+    const visibles = await vivo.page.evaluate(() => window.__visibles)
+    await vivo.context.close()
+    const peor = Math.max(...visibles.map((v) => Math.abs(v - final)))
+    assert.ok(peor < 1, `${width}: a visible frame sits ${peor.toFixed(1)} px off the framing (first ${visibles[0].toFixed(1)}, final ${final.toFixed(1)})`)
+
+    // no cover, or a cover that never comes while the viewer is elsewhere: the scene still shows
+    const sin = await abrir('?f=0', (r) => r.abort())
+    await ready(sin.page)
+    await sin.context.close()
+    const colgada = await abrir('?f=0', () => {})
+    await scrollTo(colgada.page, 1)
+    await ready(colgada.page)
+    await colgada.context.close()
+  }
+  console.log('first visible frames: framing already final at 390 and 1440; a missing or stalled cover does not hide the scene')
+}
+
 try {
   if (process.env.R3_CREDIT) await credito()
   else if (process.env.R3_DPR) await resolucion()
+  else if (process.env.R3_ENTRADA) await entrada()
   else {
     await framing()
-    if (!process.env.R3_STOP) { await credito(); await resolucion() }
+    if (!process.env.R3_STOP) { await credito(); await resolucion(); await entrada() }
   }
   if (process.env.R3_COVER) await portada()
-  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR) await injection()
+  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR && !process.env.R3_ENTRADA) await injection()
 } finally {
   await browser.close()
 }
