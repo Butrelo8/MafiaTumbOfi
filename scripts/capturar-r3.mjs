@@ -28,10 +28,11 @@ try {
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.goto(`${base.replace(/\/$/, '')}/escena/?f=0&sinpantalla`, { waitUntil: 'domcontentloaded', timeout: 120000 })
-    page.setDefaultTimeout(120000)
-    await page.waitForFunction(() => window.__vivo?.ttff > 0, null, { timeout: 120000 })
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#lienzo')).opacity === '1', null, { timeout: 120000 })
+    page.setDefaultTimeout(600000) // SwiftShader on a busy machine
+    await page.goto(`${base.replace(/\/$/, '')}/escena/?f=0`, { waitUntil: 'domcontentloaded' })
+    // settled stop 1: the cast, the release screen (it shifts the camera when it arrives) and the desktop bloom
+    await page.waitForFunction(() => window.__vivo?.cargado && window.__vivo.escena.getObjectByName('pantalla-release')?.parent
+      && (window.__vivo.telefono || window.__vivo.bloom) && getComputedStyle(document.querySelector('#lienzo')).opacity === '1', null, { polling: 100 })
     await page.evaluate(() => document.fonts.ready)
     for (let stop = 0; stop < 4; stop++) {
       if (stop) {
@@ -40,7 +41,7 @@ try {
         await page.waitForFunction((index) => {
           const state = window.__vivo?.estado()
           return state && state.actual === index && Math.abs(state.progreso - index) < 0.001
-        }, stop, { timeout: 120000 })
+        }, stop, { polling: 100 })
       }
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       const dataUrl = await page.locator('#lienzo').evaluate((canvas) => canvas.toDataURL('image/png'))
