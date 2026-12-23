@@ -78,7 +78,7 @@ async function framing() {
           const view = window.__vivo.cam.view
           return { triangles: card.parent.geometry.index.count / 3, offset: view?.enabled ? view.offsetY : null }
         })
-        assert.equal(cover.triangles, 191, `${width}: cover uses the 191-triangle baked glass patch`)
+        assert.equal(cover.triangles, width < 600 ? 196 : 191, `${width}: cover patch fits the baked glass at ${width}px`)
         assert.ok(cover.offset < 0, `${width}: opening camera shifts the cover below the controls`)
       }
       if (width < 600) {
@@ -181,7 +181,7 @@ async function portada() {
     const card = window.__vivo.escena.getObjectByName('pantalla-release')
     return { triangles: card.parent.geometry.index.count / 3, offset: window.__vivo.cam.view?.enabled ?? false }
   })
-  assert.equal(late.triangles, 191, 'delayed cover uses the usable baked patch')
+  assert.equal(late.triangles, 196, 'delayed phone cover uses the usable baked patch')
   assert.equal(late.offset, true, 'a cover that loads while stop 1 is still active gets the same rest offset')
   await go(delayedCover.page, 0)
   await delayedCover.page.setViewportSize({ width: 844, height: 390 })

@@ -4,7 +4,6 @@
 import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
 import { mkdirSync, statSync } from 'node:fs'
-import { resolve } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(`${execSync('npm root -g').toString().trim()}/playwright`)

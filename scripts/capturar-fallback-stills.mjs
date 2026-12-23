@@ -15,7 +15,7 @@ async function capturar() {
     return
   }
 
-  const paradas = ['cabina', 'caja', 'gira', 'placa']
+  const paradas = ['cabina', 'banda', 'caja', 'gira']
   const vistas = [
     { nombre: '390', width: 390, height: 844, formato: 'v' },
     { nombre: '1440', width: 1440, height: 900, formato: 'h' },
@@ -39,7 +39,7 @@ async function capturar() {
       if (modo === 'sin-webgl') await pagina.locator('html.sin-webgl').waitFor()
 
       const poster = await pagina.locator('#respaldo img').evaluate((img) => img.currentSrc)
-      if (!poster.endsWith(`/prototipo/parada-1-${vista.formato}.webp`)) throw new Error(`${modo}/${vista.nombre}: poster inesperado ${poster}`)
+      if (!poster.endsWith(`/prototipo/r3-1-${vista.formato}.webp`)) throw new Error(`${modo}/${vista.nombre}: poster inesperado ${poster}`)
       await pagina.locator('#respaldo img').evaluate((img) => img.decode())
       if (modo === 'sin-webgl') {
         await pagina.evaluate(() => {
@@ -65,7 +65,7 @@ async function capturar() {
           await el.decode()
         })
         const currentSrc = await img.evaluate((el) => el.currentSrc)
-        if (!currentSrc.endsWith(`/prototipo/parada-${i + 1}-${vista.formato}.webp`)) {
+        if (!currentSrc.endsWith(`/prototipo/r3-${i + 1}-${vista.formato}.webp`)) {
           throw new Error(`${modo}/${vista.nombre}/${id}: still inesperado ${currentSrc}`)
         }
         const archivo = `${carpeta}/${vista.nombre}-38-${modo}-parada${i + 1}.png`
