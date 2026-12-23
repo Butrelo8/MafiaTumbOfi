@@ -6,8 +6,8 @@ import { decodificarHorno, hornearCabina, hornearExterior, hornearReparto, reser
 import fixture from './vivoHorno.subdiv.json'
 
 // the layout scripts/vivo-horno-empaquetar.py writes: u32 header length, JSON, then per mesh varint index deltas and the G, R-G, B-G planes
-function empaquetar(gain: number, mallas: { k: string; v: number; idx: number[]; g: number[]; dr: number[]; db: number[]; r?: number[] }[]) {
-  const cab = new TextEncoder().encode(JSON.stringify({ gain, bits: [8, 8], l: 99, mesh: mallas.map((m) => ({ k: m.k, v: m.v, w: m.v, n: m.idx.length, r: m.r })) }))
+function empaquetar(gain: number, mallas: { k: string; v: number; idx: number[]; g: number[]; dr: number[]; db: number[]; r?: number[]; gain?: number }[]) {
+  const cab = new TextEncoder().encode(JSON.stringify({ gain, bits: [8, 8], l: 99, mesh: mallas.map((m) => ({ k: m.k, v: m.v, w: m.v, n: m.idx.length, r: m.r, gain: m.gain })) }))
   const cuerpo: number[] = []
   for (const m of mallas) {
     let prev = 0
@@ -25,6 +25,25 @@ describe('baked cabin light', () => {
     const bytes = new Uint8Array(gunzipSync(readFileSync(new URL('../../public/vivo/cabina-horno-p.bin', import.meta.url))))
     const keys = [...decodificarHorno(bytes).keys()]
     expect(keys).toEqual(expect.arrayContaining(['cuerpo/alejandro_v5', 'cuerpo/diego_v5', 'cuerpo/hector_v5', 'cuerpo/manager_v5']))
+  })
+
+  test('a mesh with its own gain is read with it, the others with the shared one', () => {
+    const uno = { v: 1, idx: [0], g: [255], dr: [0], db: [0] }
+    const h = decodificarHorno(empaquetar(4, [{ k: 'cabina/a', ...uno, gain: 0.1 }, { k: 'cabina/b', ...uno }]))
+    expect(h.get('cabina/a')!.rgb[1]).toBeCloseTo(0.1, 5)
+    expect(h.get('cabina/b')!.rgb[1]).toBeCloseTo(4, 5)
+  })
+
+  // a dark part packed under a bright one's gain keeps a handful of steps and shows green and purple patches
+  test('every mesh of the phone bakes uses its range', () => {
+    for (const nombre of ['cabina-horno-p', 'cabina-horno-reparto-p']) {
+      const h = decodificarHorno(new Uint8Array(gunzipSync(readFileSync(new URL(`../../public/vivo/${nombre}.bin`, import.meta.url)))))
+      const bytes = gunzipSync(readFileSync(new URL(`../../public/vivo/${nombre}.bin`, import.meta.url)))
+      const cab = JSON.parse(bytes.subarray(4, 4 + bytes.readUInt32LE(0)).toString()) as { gain: number; mesh: { k: string; gain?: number }[] }
+      for (const { k, gain = cab.gain } of cab.mesh.filter((m) => !m.k.startsWith('cuerpo/'))) {
+        expect({ k, usa: h.get(k)!.rgb.reduce((a, b) => Math.max(a, b), 0) > gain / 2 }).toEqual({ k, usa: true })
+      }
+    }
   })
 
   test('refinement matches the bake\'s (blender/vivo_bake.py) output on the fixture', () => {

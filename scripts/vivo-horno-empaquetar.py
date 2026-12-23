@@ -18,9 +18,9 @@ exposure 1), same layout (one gain each, so the dim matte values do not share a 
   u32 header length, header JSON {"gain": g, "bits": [lumabits, chromabits], "mesh": [{"k": "cabina/g63_plastico", "v": vertices of
   the mesh (the page skips a mesh whose count differs), "w": vertices after the page refines it with `subdividir` (edges longer than the header's "l" split), "n": baked count, "r": [r, g, b] flat factor for the rest of a cast body}, ...]}, then per mesh
   its sorted vertex indices as varint deltas followed by three planes of n bytes: G, R-G and B-G (chroma centred on 128).
-A byte v stands for linear value gain * (v / 255) ** 2.2 (green) and, for the chroma planes, the difference of the two gamma-coded
-channels. The page decodes into a float colour attribute, so no shader changes. Phone: 7-bit luma and 6-bit chroma steps (the low bits
-are zeroed so gzip finds the runs), desktop: 8 and 6.
+A byte v stands for linear value gain * (v / 255) ** 2.2 (green; the phone's cabin and cast meshes carry their own gain) and, for the chroma planes, the difference of the two gamma-coded
+channels. The page decodes into a float colour attribute, so no shader changes. Phone cabin and cast: 8 and 8 bits. The other streams drop
+low bits so gzip finds the runs: 7 and 6 on a phone, 8 and 6 on desktop.
 """
 import gzip, json, os, struct, sys
 import numpy as np
@@ -82,7 +82,7 @@ def relleno(k):
     return RELLENO_REPARTO if k.startswith(("brazos/", "reparto/")) else 0.0
 
 
-def empaquetar(ks, bits):
+def empaquetar(ks, bits, por_malla=False):
     lb, cb = bits
     vals = np.concatenate([_BASE[k + "/rgb"] * exp(k, _BASE) + relleno(k) for k in ks])
     gain = float(np.percentile(vals.max(axis=1), 99.5))  # brighter than this clips (the dial itself)
@@ -93,7 +93,9 @@ def empaquetar(ks, bits):
             raise ValueError(f"{k}: phone bake covers {len(idx)} of {int(npz[k + '/w'][0])} refined vertices")
         o = np.argsort(idx)
         idx, rgb = idx[o], rgb[o]
-        g = np.clip(rgb / gain, 0, 1) ** (1 / 2.2) * 255
+        # a mesh's own gain: under the shared one a dark plastic part used a sliver of the range and came out in green and purple patches
+        propio = float(np.percentile(rgb.max(axis=1), 99.9)) if por_malla else gain
+        g = np.clip(rgb / propio, 0, 1) ** (1 / 2.2) * 255
         r8, g8, b8 = (np.round(g[:, i]).astype(np.int32) for i in range(3))
         ql, qc = 8 - lb, 8 - cb
         redondear = lambda x, q: np.clip(((x + (1 << q >> 1)) >> q) << q, 0, 255)  # to the nearest step: flooring would tint everything green
@@ -103,6 +105,8 @@ def empaquetar(ks, bits):
         cuerpos.append(varint(np.diff(idx, prepend=0)) + g8.astype(np.uint8).tobytes() + dr.astype(np.uint8).tobytes() + db.astype(np.uint8).tobytes())
         nombre = k.replace("cabina-telefono/", "cabina/", 1)
         m = {"k": nombre, "v": int(npz[k + "/total"][0]), "w": int(npz[k + "/w"][0]), "n": int(len(idx))}
+        if por_malla:
+            m["gain"] = round(propio, 5)
         if k + "/resto" in npz.files:
             m["r"] = [round(float(x) * exp(k) + relleno(k), 4) for x in npz[k + "/resto"]]
         meta.append(m)
@@ -114,7 +118,7 @@ def empaquetar(ks, bits):
 # desktop adds the baked radiance to the live lights (hemisphere, environment), so it takes DESKTOP times the phone's exposure
 DESKTOP = float(sys.argv[6]) if len(sys.argv) > 6 else 0.3
 EXT_TIERS = (("d", (8, 6)), ("p", (7, 6)))
-for nombre, ks, tiers in (("cabina-horno", APERTURA, (("d", (8, 6)), ("p", (7, 6)))), ("cabina-horno-reparto", REPARTO, (("p", (7, 6)),)),
+for nombre, ks, tiers in (("cabina-horno", APERTURA, (("d", (8, 6)), ("p", (8, 8)))), ("cabina-horno-reparto", REPARTO, (("p", (8, 8)),)),
                           ("exterior-horno", RADIANCIA, EXT_TIERS), ("exterior-calido", CALIDO_K, EXT_TIERS), ("exterior-oclu", OCLUSION_EXT, EXT_TIERS)):
     if not ks:
         continue
@@ -122,6 +126,6 @@ for nombre, ks, tiers in (("cabina-horno", APERTURA, (("d", (8, 6)), ("p", (7, 6
         EXPOSICION = EXPOSICION_FASE * (DESKTOP if t == "d" else 1.0)
         fuente = APERTURA_P if nombre == "cabina-horno" and t == "p" else ks
         incluidos = [k for k in fuente if t == "p" or not k.startswith(("brazos/", "reparto/"))]
-        b = empaquetar(incluidos, bits)
+        b = empaquetar(incluidos, bits, t == "p" and nombre.startswith("cabina"))
         open(f"{sal}/{nombre}-{t}.bin", "wb").write(b)
         print(f"{nombre}-{t}.bin", len(b), "bytes", sum(len(npz[k + '/idx']) for k in incluidos), "vertices")

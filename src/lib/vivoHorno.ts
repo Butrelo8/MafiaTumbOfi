@@ -9,11 +9,11 @@ export type Horno = Map<string, Malla>
 export function decodificarHorno(bytes: Uint8Array): Horno {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const lh = dv.getUint32(0, true)
-  const cab = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + lh))) as { gain: number; l: number; mesh: { k: string; v: number; w: number; n: number; r?: [number, number, number] }[] }
+  const cab = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + lh))) as { gain: number; l: number; mesh: { k: string; v: number; w: number; n: number; r?: [number, number, number]; gain?: number }[] }
   const salida: Horno = new Map()
   let p = 4 + lh
-  const lin = (g: number) => cab.gain * Math.pow(Math.min(1, Math.max(0, g / 255)), 2.2)
-  for (const { k, v, w, n, r } of cab.mesh) {
+  const lin = (g: number, gain: number) => gain * Math.pow(Math.min(1, Math.max(0, g / 255)), 2.2)
+  for (const { k, v, w, n, r, gain = cab.gain } of cab.mesh) {
     const idx = new Uint32Array(n)
     let acc = 0
     for (let i = 0; i < n; i++) {
@@ -24,7 +24,7 @@ export function decodificarHorno(bytes: Uint8Array): Horno {
     const rgb = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) {
       const g = bytes[p + i], dr = bytes[p + n + i] - 128, db = bytes[p + 2 * n + i] - 128
-      rgb[i * 3] = lin(g + dr); rgb[i * 3 + 1] = lin(g); rgb[i * 3 + 2] = lin(g + db)
+      rgb[i * 3] = lin(g + dr, gain); rgb[i * 3 + 1] = lin(g, gain); rgb[i * 3 + 2] = lin(g + db, gain)
     }
     p += 3 * n
     salida.set(k, { v, w, l: cab.l, idx, rgb, resto: r })
