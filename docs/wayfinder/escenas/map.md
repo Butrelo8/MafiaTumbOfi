@@ -82,8 +82,8 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Land the roof net settled by physics (cc/youdrone) and rebuild](tickets/05-red-fisica.md): roof net by physics built end to end and on the vivo preview (medir all zero, 0.070 mm per 10 steps, camion_extras +13.8 KB, draw calls unchanged); merge to main waits for the owner's OK
 - [Land Héctor's D cap (cc/clowndrone) and check it against the roof](tickets/06-gorra-hector.md): cap rebuilt from the owner's photo (v3 photo-simple) and in the seated cast on the vivo preview; +2 draw calls max, reparto.glb +71.8 KB, 0 errors; merge to main waits for the owner's OK
 - [Licences for the manager's figure and the Tripo terms](tickets/07-licencias.md): owner #71: keep the risk until go-live; owner accepts it for production
+- [Open look picks, G63 paint and the rear-screen copy](tickets/18-gustos-pendientes.md): >-
 - [Use the G63's own interior as modelled; no Tripo consoles](tickets/20-tripo-consoles-g63.md): "Owner 2026-12-17: the G63's own interior stays as modelled; the Tripo consoles are out. Shipped escena.glb has none; the interior is 127,448 tris, no textures, about 0.4 MB of the 1.71 MB."
-- [Prioritize the console and dial atlas](tickets/24-console-dial-atlas.md): Out of scope (owner 12-17): the G63 interior ships as modelled with flat vertex-colour materials, no UVs or atlas to sharpen; finding in cc/breadbit 685bfef
 - [Measure entry weight in exact bytes](tickets/21-byte-accurate-weight.md): medir-peso splits at first frame; /escena/ entry 2.90 MB, pass (53f03e6)
 - [Measure a baked stop in Mac WebKit and on iPhone](tickets/28-measure-baked-stop.md): Mac WebKit yes (entry 1,886,223 B, median 17 ms at 390); owner iPhone 2026-12-18: 'is good for now'; scroll hitches go to ticket 35
 - [Night environment map for paint and chrome](tickets/29-night-environment.md): Night environment shipped with Shanghai Bund at 0.4; phone entry 1,847,852 B; main 93467b5.
@@ -94,9 +94,9 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
 - [Make the console look switched on](tickets/34-console-on.md): Local dash bake lift and visible screen-aligned release artwork verified
 - [Give each stop its content](tickets/36-stop-content.md): Stop links, dates empty state and phone plate cue shipped; main 6628e99.
 - [Fallback stills that match the four stops](tickets/38-fallback-stills.md): Four-stop fallback stills shipped, but show the old stops and need redoing after ticket 19; main 6628e99.
-- [Put the release cover back on the console screen](tickets/43-console-cover.md): Console cover back on the 191-triangle patch, stop 1 view offset holds through the stop; main 470e993, efa930b.
-- [Restore the roof rack bars and round the pink ring](tickets/45-rack-and-ring.md): Roof rack crossbars and feet back in the cargo cut, pink ring smoothed; main 8defd41, 9b5cfd3.
 - [Phone roof under the pink ring renders black](tickets/39-phone-roof-black.md): Phone roof under the ring now renders navy; entry is 1,846,571 B; main 6628e99.
+- [Put the release cover back on the console screen and frame it](tickets/43-console-cover.md): Console cover back on the 191-triangle patch, stop 1 view offset holds through the stop; main 470e993, efa930b.
+- [Restore the roof rack bars and round the pink ring](tickets/45-rack-and-ring.md): Roof rack crossbars and feet back in the cargo cut, pink ring smoothed; main 8defd41, 9b5cfd3.
 
 ## Not yet specified
 
