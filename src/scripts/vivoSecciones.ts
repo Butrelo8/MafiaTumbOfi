@@ -17,6 +17,7 @@ import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
+import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../lib/vivoRuedas'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
 import { crearSondeo } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
@@ -75,8 +76,8 @@ export async function arrancar() {
   const camion = raiz.getObjectByName('camion')!
   const placa = placaWhatsApp(camion, cam, canvas, () => actual === 3 && reposo)
   vidrios(raiz)
-
   asentarFranja(camion, raiz)
+
   // live lights that travel with the truck: two headlamps, the cab dome (vivo.json gives world positions)
   raiz.updateMatrixWorld(true)
   const local = (p: V3) => camion.worldToLocal(b2t(p))
@@ -220,11 +221,13 @@ export async function arrancar() {
   let texRotulo: Texture | null = null, letreroVisto = actual
   const frustum = new Frustum(), cajaR = new Box3(), PV = new Matrix4()
 
+  let ruedas: Ruedas = { giros: [], estelas: [] } // built with the streamed exterior
+
   // ---- loop
   const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, cargado: false,
     fases: {} as Record<string, number>, dpr, telefono: TELEFONO, sondeo: '', bloom: false,
     clips: brazos.animations.map((c) => c.name), autos: 0, escena: scene, lamparas, cam, mira, mezclas,
-    estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
+    estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, distancia: tiempo * d.velocidad, ruedas: ruedas.giros.map((g) => g.rotation.x), letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
   ;(window as unknown as { __vivo: typeof medida }).__vivo = medida
   let antes = performance.now(), tiempo = 0, primero = true, quiereAntes = 0
   let bloom: Awaited<ReturnType<typeof import('../lib/vivoBloom').crearBloom>> | null = null
@@ -287,6 +290,7 @@ export async function arrancar() {
     const z = (tiempo * d.velocidad) % d.periodo
     vias.position.z = z
     if (verge) verge.position.z = (tiempo * d.velocidad) % roadsidePeriod
+    girarRuedas(ruedas, tiempo * d.velocidad, vivo) // the unwrapped distance: the road's wrap must not jump a wheel
     if (vivo) {
       camion.rotation.z = 0.004 * Math.sin(tiempo * 1.9) + 0.002 * Math.sin(tiempo * 4.3)
       camion.rotation.x = 0.0025 * Math.sin(tiempo * 1.3 + 1)
@@ -436,14 +440,15 @@ export async function arrancar() {
     for (const [i, g] of exterior.entries()) {
       const parte = g.scene.getObjectByName('camion')!
       const zona: 'trasera' | 'carga' = i === 0 ? 'trasera' : 'carga'
+      parte.getObjectByName('vest_banderin')?.removeFromParent() // the old truck's dash pennant: on this one it floats outside the windshield
       vidrios(parte)
+      cristales.agregar(parte)
       prepararReflejoExterior(parte, zona)
       reservarExterior(parte, radiancia, oclusion)
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
-      parte.getObjectByName('vest_banderin')?.removeFromParent() // the old truck's dash pennant: on this one it floats outside the windshield
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
-      cristales.agregar(parte)
-      fusionar(parte, () => false)
+      if (zona === 'carga') ruedas = montarRuedas(parte, (giro) => fusionar(giro, () => false), materialEstela())
+      fusionar(parte, (o) => o.name.startsWith('giro_')) // the turning wheels stay their own nodes
       ocluirCabina(parte)
       barrerExterior(parte, zona, reflejos)
       hornearExterior(parte, radiancia, oclusion, TELEFONO) // last: the bake wraps the patches above
