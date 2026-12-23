@@ -313,14 +313,44 @@ async function credito() {
   console.log('car credit: clear of every control at 1440x900, 1440x700 and 1024x768')
 }
 
+/** A phone draws at its own DPR (3 here), keeps it under a 30 fps cap and steps down one notch only when slower than that. The frame
+ * timestamps are made up (`paso` ms apart), so the answer does not depend on how fast this machine renders. */
+async function resolucion() {
+  const abrir = async (paso) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+    await context.addInitScript((paso) => {
+      const nativo = window.requestAnimationFrame.bind(window)
+      let reloj = 0, cuadro = -1
+      window.requestAnimationFrame = (cb) => nativo((t) => {
+        if (t !== cuadro) { cuadro = t; reloj = reloj ? reloj + paso : performance.now() }
+        cb(reloj)
+      })
+    }, paso)
+    const page = await context.newPage()
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(url, { waitUntil: 'domcontentloaded' }) // no ?f: it turns the probe off
+    await page.waitForFunction(() => window.__vivo?.sondeo, null, { timeout: 900000, polling: 200 })
+    const medido = await page.evaluate(() => ({ dpr: window.__vivo.dpr, ancho: document.getElementById('lienzo').width, sondeo: window.__vivo.sondeo }))
+    await context.close()
+    return medido
+  }
+  const capado = await abrir(1000 / 30)
+  assert.equal(capado.dpr, 3, `a 30 fps cap is not a slow GPU: ${JSON.stringify(capado)}`)
+  assert.equal(capado.ancho, 1170, `the phone canvas has the screen's pixels: ${JSON.stringify(capado)}`)
+  const lento = await abrir(50)
+  assert.equal(lento.dpr, 2, `a slow phone steps down one notch: ${JSON.stringify(lento)}`)
+  console.log('phone resolution: DPR 3 held under a 30 fps cap, one notch down at 20 fps')
+}
+
 try {
   if (process.env.R3_CREDIT) await credito()
+  else if (process.env.R3_DPR) await resolucion()
   else {
     await framing()
-    if (!process.env.R3_STOP) await credito()
+    if (!process.env.R3_STOP) { await credito(); await resolucion() }
   }
   if (process.env.R3_COVER) await portada()
-  else if (!process.env.R3_STOP && !process.env.R3_CREDIT) await injection()
+  else if (!process.env.R3_STOP && !process.env.R3_CREDIT && !process.env.R3_DPR) await injection()
 } finally {
   await browser.close()
 }

@@ -19,7 +19,7 @@ import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../lib/vivoRuedas'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
-import { crearSondeo } from '../lib/vivoSondeo'
+import { crearSondeo, dprTelefono } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 
 interface Datos {
@@ -56,7 +56,7 @@ export async function arrancar() {
     ...['suelo', 'ancho', 'faros', 'arboles_der', 'arboles_izq'].map((n) => textura(`/vivo/${n}.webp`)),
   ])
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: FIJO })
-  let dpr = Math.min(devicePixelRatio, TELEFONO ? 1.25 : 1.5)
+  let dpr = Math.min(devicePixelRatio, TELEFONO ? 3 : 1.5) // a phone draws every pixel it has; the frame probe steps down if it cannot
   renderer.setPixelRatio(dpr)
   renderer.toneMapping = AgXToneMapping
   renderer.outputColorSpace = SRGBColorSpace
@@ -375,20 +375,26 @@ export async function arrancar() {
     medida.calls = bloom ? bloom.medida.calls : renderer.info.render.calls
     medida.tris = bloom ? bloom.medida.tris : renderer.info.render.triangles
     medida.bloom = !!bloom
-    // Probe each settled stop after the cast arrives, including visits in reverse.
-    const med = sondear(actual, medida.cargado, reposo, medida.frameMs.at(-1)!)
+    // Probe each settled stop after the cast arrives, including visits in reverse; not while a resource is still loading.
+    const med = sondear(actual, medida.cargado && !Object.values(estado).includes('curso'), reposo, medida.frameMs.at(-1)!)
     if (med !== null) {
       medida.sondeo = `mediana ${med.toFixed(1)} ms`
-      if (med > 20 && !FIJO && bloom) {
+      // the DPR to step down to, or null: a phone one notch at a time and only past a 30 fps cap; a desktop straight to 1
+      const escalon = TELEFONO ? dprTelefono(med, dpr) : med > 20 ? Math.min(dpr, 1) : null
+      if (escalon !== null && !FIJO && bloom) {
         // the cheaper step first: bloom off, the next settled stop is probed again
         bloom.dispose(); bloom = null; medida.bloom = false
         medida.sondeo += ' -> sin bloom'
-      } else if (med > 20 && !FIJO) {
-        dpr = Math.min(dpr, 1); renderer.setPixelRatio(dpr); ajustar(); medida.dpr = dpr
-        postes.forEach((p) => (p.visible = false))
-        barridoActivo = false
-        verge?.activar(false)
-        medida.sondeo += ' -> dpr 1, sin postes'
+      } else if (escalon !== null && !FIJO) {
+        dpr = escalon; renderer.setPixelRatio(dpr); ajustar(); medida.dpr = dpr
+        medida.sondeo += ` -> dpr ${dpr}`
+        if (dpr <= 1) {
+          postes.forEach((p) => (p.visible = false))
+          barridoActivo = false
+          verge?.activar(false)
+          medida.sondeo += ', sin postes'
+        }
+        if (TELEFONO) sondear.repetir() // the same stop again, at the new size
       }
     }
     if (primero) {
