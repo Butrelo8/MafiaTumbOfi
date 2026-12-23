@@ -255,6 +255,8 @@ async function injection() {
     if (name === 'exterior') await page.waitForFunction((key) => window.__vivo.estado().listo[key] === 'fallo', key, timeouts)
     if (name === 'road') await go(page, 2)
     else await scrollTo(page, destination)
+    // the retry on navigation starts with the next frame: until then the state is still the first failure's
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
     await page.waitForFunction((key) => window.__vivo.estado().listo[key] === 'fallo', key, timeouts)
     const initial = requests
     await page.waitForTimeout(1200)
