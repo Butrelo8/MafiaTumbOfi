@@ -49,23 +49,33 @@ describe('baked cabin light', () => {
   })
 
   // two triangles over four vertices; vertices 0-2 are baked, so the first triangle moves out and the second stays
-  const malla = () => {
+  const malla = (nombre = 'g63_plastico') => {
     const geo = new BufferGeometry()
     geo.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]), 3))
     geo.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3))
     geo.setAttribute('color', new BufferAttribute(new Float32Array(12).fill(0.5), 3))
     geo.setIndex([0, 1, 2, 2, 1, 3])
     const m = new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, name: 'web_plastico' }))
-    m.name = 'g63_plastico'
+    m.name = nombre
     const g = new Group()
     g.add(m)
     return { g, m }
   }
-  const payload = (v: number) => decodificarHorno(empaquetar(1, [{ k: 'cabina/g63_plastico', v, idx: [0, 1, 2], g: [255, 255, 255], dr: [0, 0, 0], db: [0, 0, 0] }]))
+  const payload = (v: number, nombre = 'g63_plastico') => decodificarHorno(empaquetar(1, [{ k: `cabina/${nombre}`, v, idx: [0, 1, 2], g: [255, 255, 255], dr: [0, 0, 0], db: [0, 0, 0] }]))
 
-  test('phone: the baked triangles become an unlit mesh, the rest stays', () => {
-    const { g, m } = malla()
-    expect(hornearCabina(g, payload(4), true)).toBe(1)
+  test('phone: metal, plastic and screen keep live reflections over the bake', () => {
+    for (const nombre of ['g63_aluminio', 'g63_carbono', 'g63_plastico', 'g63_pantalla']) {
+      const { g, m } = malla(nombre)
+      expect(hornearCabina(g, payload(4, nombre), true)).toBe(1)
+      const material = (g.children.find((c) => c !== m) as Mesh).material as MeshStandardMaterial
+      expect(material).toBeInstanceOf(MeshStandardMaterial)
+      expect(material.userData.horno).toBe(true)
+    }
+  })
+
+  test('phone: the baked triangles of a matte part become an unlit mesh, the rest stays', () => {
+    const { g, m } = malla('g63_goma')
+    expect(hornearCabina(g, payload(4, 'g63_goma'), true)).toBe(1)
     const nueva = g.children.find((c) => c !== m) as Mesh
     expect(nueva.material).toBeInstanceOf(MeshBasicMaterial)
     expect(nueva.geometry.index!.count).toBe(3)

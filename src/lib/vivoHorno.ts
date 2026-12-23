@@ -139,8 +139,10 @@ export function materialHorno(m: MeshStandardMaterial, oclusion: number) {
   return c
 }
 
+const REFLEJA = /^g63_(aluminio|carbono|plastico|pantalla)/
+
 /** Static cabin: for every baked g63 mesh under `g`, the triangles whose three vertices were baked move to a new mesh whose colours are the
- * bake (phone: an unlit MeshBasicMaterial; desktop: `materialHorno`); the mesh keeps the rest. Returns how many meshes were swapped. */
+ * bake (`materialHorno`; a phone's matte parts: an unlit MeshBasicMaterial); the mesh keeps the rest. Returns how many meshes were swapped. */
 export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclusion = 0.3) {
   const propios = new Map<Material, Material>()
   let hechas = 0
@@ -193,7 +195,8 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
       viejo.forEach((v, i) => col.set(h.rgb.subarray(rank[v] * 3, rank[v] * 3 + 3), i * 3))
       if (telefono && m.name === 'g63_piel_blanca') for (let i = 0; i < col.length; i++) col[i] *= 0.25
       let material: Material
-      if (telefono) {
+      // the bake has no gloss, so metal and plastic need live reflections to read as such: a phone draws only the matte rest unlit
+      if (telefono && !REFLEJA.test(m.name)) {
         geo.deleteAttribute('color'); geo.setAttribute('color', new BufferAttribute(col, 3))
         if (!propios.has(mat)) propios.set(mat, Object.assign(new MeshBasicMaterial({ vertexColors: true, side: mat.side }), { name: mat.name }))
         material = propios.get(mat)!

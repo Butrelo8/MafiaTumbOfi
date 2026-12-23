@@ -677,21 +677,25 @@ function barridoCabina(g: Object3D) {
   const vistos = new Set<Material>()
   g.traverse((o) => {
     const m = (o as Mesh).material as MeshBasicMaterial | undefined
-    if (!(o as Mesh).isMesh || !o.userData.solo || !m?.isMeshBasicMaterial || vistos.has(m)) return
+    if (!(o as Mesh).isMesh || !o.userData.solo || !m || !(m.isMeshBasicMaterial || m.userData.horno) || vistos.has(m)) return
     vistos.add(m)
-    m.onBeforeCompile = (s) => {
+    // unlit: the strip adds to the colour; a lit baked material (the console's metal and plastic) takes it as glow
+    const [punto, destino] = m.userData.horno ? ['#include <emissivemap_fragment>', 'totalEmissiveRadiance'] : ['#include <color_fragment>', 'diffuseColor.rgb']
+    const antes = m.onBeforeCompile, clave = m.customProgramCacheKey()
+    m.onBeforeCompile = (s, r) => {
+      antes.call(m, s, r)
       Object.assign(s.uniforms, u)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBarrido;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvBarrido = (modelMatrix * vec4(transformed, 1.0)).xyz;')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBarrido;\nuniform float uPaso, uFuerza;')
-        .replace('#include <color_fragment>', `#include <color_fragment>
+        .replace(punto, `${punto}
   float dash = smoothstep(0.82, 0.92, vBarrido.x) * (1.0 - smoothstep(2.52, 2.62, vBarrido.x));
   dash *= smoothstep(1.05, 1.15, vBarrido.y) * (1.0 - smoothstep(1.55, 1.65, vBarrido.y));
   dash *= smoothstep(-1.45, -1.35, vBarrido.z) * (1.0 - smoothstep(-0.65, -0.55, vBarrido.z));
   float franja = 1.0 - smoothstep(0.04, 0.22, abs(vBarrido.x - uPaso));
-  diffuseColor.rgb += vec3(0.28, 0.12, 0.035) * dash * franja * uFuerza;`)
+  ${destino} += vec3(0.28, 0.12, 0.035) * dash * franja * uFuerza;`)
     }
-    m.customProgramCacheKey = () => 'barrido-cabina'
+    m.customProgramCacheKey = () => 'barrido-cabina' + clave
   })
   return u
 }
