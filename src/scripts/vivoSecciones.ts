@@ -305,11 +305,12 @@ export async function arrancar() {
       const dy = getComputedStyle(e).position === 'fixed' ? 0 : scrollY - (document.getElementById('cabina')?.offsetTop ?? 0)
       return { left, top: top + dy, right, bottom: bottom + dy }
     }
-    const paneles = [...document.querySelectorAll('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')].map(enReposoCaja)
-    // narrow: the -v still (taken 390 wide, card 240 px down) scales with the width, so the card goes where the still has it at this
-    // width, and never under the copy: all above that line counts as covered, also on a short screen where the card starts higher
-    const copia = enReposoCaja(document.querySelector('#cabina .cuerpo')!)
-    if (esAngosto()) paneles.push({ left: -Infinity, right: Infinity, top: -Infinity, bottom: Math.max(copia.bottom + 7, innerWidth * 240 / 390) - 16 })
+    const angosto = esAngosto(), copia = document.querySelector('#cabina .cuerpo')!
+    const paneles = [...document.querySelectorAll('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')]
+      .filter((e) => !(angosto && e === copia)).map(enReposoCaja)
+    // narrow: the -v still (390x844, card 240 px down) covers the screen, so the card goes where the still has it at this size, and
+    // never under the copy (7 px gap, in place of the 16 above): all above that line counts as covered, also where the card starts higher
+    if (angosto) paneles.push({ left: -Infinity, right: Infinity, top: -Infinity, bottom: Math.max(enReposoCaja(copia).bottom + 7, 240 * Math.max(innerWidth / 390, innerHeight / 844)) - 16 })
     const desplazamiento = desplazamientoVerticalPantalla(bounds, paneles)
     if (desplazamiento) cam.setViewOffset(innerWidth, innerHeight, 0, -desplazamiento, innerWidth, innerHeight)
     else cam.clearViewOffset()

@@ -64,7 +64,7 @@ try {
     return mejor.dy
   }
   const fuera = []
-  for (const [width, height] of [[375, 667], [390, 700], [390, 844], [430, 932], [1440, 900], [1440, 700]]) {
+  for (const [width, height] of [[375, 667], [390, 700], [390, 844], [412, 915], [430, 932], [1440, 900], [1440, 700]]) {
     const movil = width < 601
     const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: movil, hasTouch: movil })
     const p = await c.newPage()
