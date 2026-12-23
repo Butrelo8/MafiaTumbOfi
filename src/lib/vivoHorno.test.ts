@@ -27,6 +27,15 @@ describe('baked cabin light', () => {
     expect(keys).toEqual(expect.arrayContaining(['cuerpo/alejandro_v5', 'cuerpo/diego_v5', 'cuerpo/hector_v5', 'cuerpo/manager_v5']))
   })
 
+  // the page draws a triangle with an unbaked vertex under its live lights: on the roof straps that was a bright patch with hard edges at stop 2
+  test('the roof straps are baked whole: no triangle is left to the live light', () => {
+    for (const t of ['p', 'd']) {
+      const bytes = new Uint8Array(gunzipSync(readFileSync(new URL(`../../public/vivo/exterior-horno-${t}.bin`, import.meta.url))))
+      const correas = decodificarHorno(bytes).get('ext/carga_red_alien')!
+      expect(correas.idx.length).toBe(correas.w)
+    }
+  })
+
   test('a mesh with its own gain is read with it, the others with the shared one', () => {
     const uno = { v: 1, idx: [0], g: [255], dr: [0], db: [0] }
     const h = decodificarHorno(empaquetar(4, [{ k: 'cabina/a', ...uno, gain: 0.1 }, { k: 'cabina/b', ...uno }]))

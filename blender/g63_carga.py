@@ -26,7 +26,10 @@ CARGA = (("maleta_a", "maleta", 0.88), ("maleta_b", "maleta", 0.88), ("guitarra_
 CX = 1.72                               # the car's centre line
 BARRA_ALTO = 0.034                      # g63_rack.BARRA_ALTO
 HILO = 0.007                            # net rope radius
-CINTA = (0.040, 0.004)                  # strap: width, thickness
+CINTA = (0.060, 0.005)                  # strap: width, thickness (a 60 mm ratchet strap: flat, it is seen almost edge-on from stop 3)
+CORREA_COLOR = (0.62, 0.135, 0.022)     # linear: the old strap's orange (0.55, 0.12, 0.02), lifted by what the weave takes away
+HERRAJE_COLOR = (0.085, 0.085, 0.095)   # ratchet and rail hooks: dark steel
+DOBLEZ = 0.012                          # radius a taut strap bends with at a contact
 
 
 def caja_vert(o):
@@ -270,21 +273,6 @@ def tubo(bm, pts, r, lados=6):
             bm.faces.new((anillos[i][k], anillos[i][(k + 1) % lados], anillos[i + 1][(k + 1) % lados], anillos[i + 1][k]))
 
 
-def cinta(bm, pts, ancho, grueso):
-    """Flat ribbon along pts that run in the x-z plane: `ancho` along y, `grueso` along the local normal."""
-    L = Vector((0, 1, 0))
-    anillos = []
-    for i, p in enumerate(pts):
-        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        n = t.cross(L).normalized()
-        anillos.append([bm.verts.new(p + L * sy * ancho / 2 + n * sn * grueso / 2) for sy, sn in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-    for i in range(len(anillos) - 1):
-        for k in range(4):
-            bm.faces.new((anillos[i][k], anillos[i][(k + 1) % 4], anillos[i + 1][(k + 1) % 4], anillos[i + 1][k]))
-    bm.faces.new(anillos[0][::-1])
-    bm.faces.new(anillos[-1])
-
-
 def malla(nombre, bm, color, padre):
     me = bpy.data.meshes.new(nombre)
     bm.to_mesh(me)
@@ -301,6 +289,38 @@ def malla(nombre, bm, color, padre):
     o.parent = padre
     o.matrix_parent_inverse = padre.matrix_world.inverted() if padre else Matrix.Identity(4)
     return o
+
+
+def malla_red(lineas, padre, solidos=()):
+    """carga_red from the ropes' centrelines: round 7 mm tubes, smooth shaded (one vertex per ring point). Any vertex or edge middle of a tube
+    that still ends up inside one of `solidos` (BVHs), or within 5 mm of its surface, goes out to 6 mm."""
+    bm = bmesh.new()
+    for linea in lineas:
+        tubo(bm, linea, HILO)
+
+    def fuera(t, p):
+        hit, nor, _, d = t.find_nearest(p)
+        dentro = _seis_rayos(t, p)
+        if not dentro and d >= 0.0052:
+            return None
+        u = (hit - p) if dentro else (p - hit)
+        return hit + (u.normalized() if u.length > 1e-9 else nor) * 0.006 - p
+    bm.verts.ensure_lookup_table()
+    for _ in range(4):
+        movidos = 0
+        for t in solidos:
+            for verts in [(v,) for v in bm.verts] + [tuple(e.verts) for e in bm.edges]:
+                paso = fuera(t, sum((v.co for v in verts), Vector()) / len(verts))
+                if paso is not None:
+                    movidos += 1
+                    for v in verts:
+                        v.co += paso
+        if not movidos:
+            break
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        f.smooth = True
+    return malla("carga_red", bm, ("web_red_cuerda", (0.05, 0.05, 0.05), 0.8), padre)
 
 
 def tender(cajas, alien_obj, rg, padre, paso=0.22):
@@ -327,30 +347,257 @@ def tender(cajas, alien_obj, rg, padre, paso=0.22):
             p.z = altura(bx, p.x, p.y, base, 0.035)
         tubo(bm, pts, HILO)
     red = malla("carga_red", bm, ("web_red_cuerda", (0.05, 0.05, 0.05), 0.8), padre)
-    # straps
-    bm = bmesh.new()
-    bvh = BVHTree.FromPolygons([alien_obj.matrix_world @ v.co for v in alien_obj.data.vertices], [p.vertices[:] for p in alien_obj.data.polygons])
-    xa, xb = x0 - 0.03, x1 + 0.03
-    for y in (rg["ys"][1], rg["ys"][2]):
-        xs = [xa + k * 0.01 for k in range(int((xb - xa) / 0.01) + 1)]
-        zp, za = [], []
-        for x in xs:
-            z = rg["zb"] + CINTA[1]
-            for a, b in bx:   # the pile's outline, 4.5 cm out at the sides, 3 cm clear over the net
-                if a.x - 0.045 <= x <= b.x + 0.045 and a.y - 0.02 <= y <= b.y + 0.02:
-                    z = max(z, b.z + 0.03)
-            zp.append(z)
-            h = 0.0
-            for dy in (-CINTA[0] / 2, -CINTA[0] / 4, 0.0, CINTA[0] / 4, CINTA[0] / 2):   # across the ribbon: it rests on the highest of them
-                hit, _, _, _ = bvh.ray_cast(Vector((x, y + dy, 4.0)), Vector((0, 0, -1)))
-                if hit:
-                    h = max(h, hit.z + 0.010)
-            za.append(h)
-        # the alien's height spreads 3 cm to each side, so the ribbon never cuts through its flank on the way down
-        pts = [Vector((x, y, max(zp[k], max(za[max(0, k - 3):k + 4])))) for k, x in enumerate(xs)]
-        cinta(bm, pts, *CINTA)
-    correas = malla("carga_red_alien", bm, ("web_correa", (0.55, 0.12, 0.02), 0.7), padre)
+    correas = correas_tensas({k: O[k] for k in cajas}, alien_obj, red, rg, padre)
     return red, correas
+
+
+# ---------------------------------------------------------------- the straps: a taut webbing over what is really there
+def _envolvente(pts):
+    """Upper convex hull of (x, z) points, sorted by x: the line a taut string takes over them from the first to the last."""
+    h = []
+    for x, z in sorted(pts):
+        while len(h) > 1 and (h[-1][0] - h[-2][0]) * (z - h[-2][1]) - (h[-1][1] - h[-2][1]) * (x - h[-2][0]) >= 0:
+            h.pop()
+        h.append((x, z))
+    return h
+
+
+def _trayecto(bvhs, vertices, y_de_x, xa, xb, za):
+    """The strap's centreline from (xa, za) to (xb, za), [(x, z)]: the heights under its whole width are raycast on the real meshes, each sample is
+    a disc of radius DOBLEZ whose top lies half a thickness + 4 mm over it, and the string is pulled tight over the discs, so it touches the highest
+    things, runs straight between them and bends round at each contact."""
+    w, c = CINTA[0], CINTA[1] / 2 + 0.004   # 4 mm: _redondear() takes most of it back at the corners, so the strap presses on what it crosses
+    nube = [(xa, za), (xb, za)]
+    altos = [(v.x, v.z) for v in vertices if xa < v.x < xb and abs(v.y - y_de_x(v.x)) <= w / 2]
+    for i in range(int((xb - xa) / 0.004) + 1):
+        x = xa + i * 0.004
+        y = y_de_x(x)
+        for q in range(13):
+            for t in bvhs:
+                hit = t.ray_cast(Vector((x, y + (q / 12 - 0.5) * w, 4.0)), Vector((0, 0, -1)))[0]
+                if hit:
+                    altos.append((x, hit.z))
+    tope = {}
+    for x, z in altos:
+        k = round(x / 0.001)
+        tope[k] = max(z, tope.get(k, z))
+    for k0, h in tope.items():
+        x = k0 * 0.001
+        for k in range(17):
+            a = math.pi * k / 16
+            px = x + DOBLEZ * math.cos(a)
+            if xa + DOBLEZ < px < xb - DOBLEZ:   # the first 15 mm at each end belong to the hook on the bar
+                nube.append((px, h + c - DOBLEZ + DOBLEZ * math.sin(a)))
+    return _envolvente(nube)
+
+
+def _muestrear(linea, paso):
+    """A polyline [(x, z)] resampled: points closer than 6 mm merge, no segment longer than `paso`."""
+    limpia = [linea[0]]
+    for p in linea[1:-1]:
+        if math.dist(p, limpia[-1]) > 0.006:
+            limpia.append(p)
+    limpia.append(linea[-1])
+    sal = [limpia[0]]
+    for a, b in zip(limpia, limpia[1:]):
+        n = max(1, math.ceil(math.dist(a, b) / paso))
+        sal += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(1, n + 1)]
+    return sal
+
+
+def _redondear(linea, vueltas=3):
+    """The path resampled every centimetre and its corners averaged out, ends kept: a short soft bend at each contact, the spans between them left straight."""
+    pts = _muestrear(linea, 0.010)
+    for _ in range(vueltas):
+        pts = [pts[0]] + [((a[0] + 2 * b[0] + c[0]) / 4, (a[1] + 2 * b[1] + c[1]) / 4) for a, b, c in zip(pts, pts[1:], pts[2:])] + [pts[-1]]
+    return pts
+
+
+def _marcos(pts):
+    """(tangent, width direction, outward normal) at every point of a strap path that runs toward +x."""
+    sal = []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        lado = Vector((0, 1, 0))
+        lado = (lado - t * lado.dot(t)).normalized()
+        n = t.cross(lado).normalized()
+        if n.z < -0.5:
+            n = -n
+        sal.append((t, lado, n))
+    return sal
+
+
+def _tira(vs, fs, cols, filas, color_de):
+    """Quads between consecutive rows of points (all the same length); color_de(row, column) -> rgb."""
+    base = len(vs)
+    n = len(filas[0])
+    for i, fila in enumerate(filas):
+        vs.extend(fila)
+        cols.extend(color_de(i, j) for j in range(n))
+    for i in range(len(filas) - 1):
+        for j in range(n - 1):
+            a = base + i * n + j
+            fs.append((a, a + n, a + n + 1, a + 1))
+
+
+def _cinta_plana(vs, fs, cols, pts, ancho, grueso, color, tejido=False):
+    """A flat ribbon along pts: the face with its weave (ribs and edges darker, a checker between rows and lanes), the back and the two thin edges."""
+    m = _marcos(pts)
+    carriles = (-1, -0.80, -0.45, -0.20, 0.20, 0.45, 0.80, 1) if tejido else (-1, 1)
+    tono = (0.76, 1.0, 0.84, 1.0, 1.0, 0.84, 1.0, 0.76)
+
+    def punto(i, u, s):
+        return pts[i] + m[i][1] * (u * ancho / 2) + m[i][2] * (s * grueso / 2)
+
+    def color_de(i, j):
+        f = tono[j] * (1.08 if (i + j) % 2 else 0.92) if tejido else 1.0
+        return tuple(min(1.0, c * f) for c in color)
+    n = range(len(pts))
+    _tira(vs, fs, cols, [[punto(i, u, 1) for u in carriles] for i in n], color_de)
+    oscuro = tuple(c * 0.82 for c in color)   # back and edges: the same orange, a little darker
+    for fila in ([[punto(i, 1, -1), punto(i, -1, -1)] for i in n], [[punto(i, -1, -1), punto(i, -1, 1)] for i in n],
+                 [[punto(i, 1, 1), punto(i, 1, -1)] for i in n]):
+        _tira(vs, fs, cols, fila, lambda i, j: oscuro)
+
+
+def _caja(vs, fs, cols, centro, ejes, medidas, color):
+    """A box centred on `centro` with its three axes `ejes` and full sizes `medidas`; every face has its own vertices (hard edges)."""
+    a, b, c = (e * (m / 2) for e, m in zip(ejes, medidas))
+    for n, u, v in ((a, b, c), (-a, c, b), (b, c, a), (-b, a, c), (c, a, b), (-c, b, a)):
+        base = len(vs)
+        vs.extend([centro + n - u - v, centro + n + u - v, centro + n + u + v, centro + n - u + v])
+        cols.extend([color] * 4)
+        fs.append((base, base + 1, base + 2, base + 3))
+
+
+def _trinquete(vs, fs, cols, p, t, lado, n):
+    """A ratchet buckle on the strap at p (tangent t, width direction lado, outward n): two side plates, the spool between them and the raised handle."""
+    acero = HERRAJE_COLOR
+    for s in (-1, 1):
+        _caja(vs, fs, cols, p + lado * s * (CINTA[0] / 2 + 0.006) + n * 0.010, (t, lado, n), (0.085, 0.007, 0.022), acero)
+    _caja(vs, fs, cols, p + t * 0.012 + n * 0.012, (t, lado, n), (0.022, CINTA[0] + 0.012, 0.018), acero)
+    a = math.radians(14)
+    t2, n2 = t * math.cos(a) + n * math.sin(a), n * math.cos(a) - t * math.sin(a)
+    _caja(vs, fs, cols, p - t * 0.018 + n * 0.028, (t2, lado, n2), (0.080, CINTA[0] + 0.004, 0.006), tuple(x * 1.7 for x in acero))
+    _caja(vs, fs, cols, p - t * 0.058 + n * 0.018, (t2, lado, n2), (0.018, CINTA[0] + 0.016, 0.012), tuple(x * 0.6 for x in acero))
+
+
+def correas_tensas(piezas, alien_obj, red, rg, padre):
+    """carga_red_alien: one 50 mm strap over the load at the middle and at the front bar. Each runs from a hook on one end of the bar over the net, the
+    cases and the alien to the other end, pulled tight (_trayecto), with a ratchet on one side. The front one hooks on its bar and runs over the load a
+    little behind it, so its whole width stays on the flight cases. Returns the object: one mesh, one material, the colours in its vertices."""
+    bpy.context.view_layer.update()
+    bajo = (*piezas.values(), alien_obj, red, *(O[f"rack_barra{k}"] for k in range(3)))
+    bvhs = [bvh_mundo(o) for o in bajo]
+    vertices = [o.matrix_world @ v.co for o in bajo for v in o.data.vertices]
+    frente = min(caja_vert(o)[1].y for k, o in piezas.items() if "maleta" in k)
+    x0, x1, zb = rg["x0"], rg["x1"], rg["zb"]
+    xa, xb, za = x0 + 0.012, x1 - 0.012, zb + CINTA[1] / 2 + 0.001
+    vs, fs, cols = [], [], []
+    for yb, lado_trinquete in ((rg["ys"][1], 1), (rg["ys"][2], 0)):
+        dentro = min(yb, frente - 0.045)
+        y_de_x = lambda x: yb + (dentro - yb) * suavizar((x - xa) / 0.14) * suavizar((xb - x) / 0.14)
+        linea = _trayecto(bvhs, vertices, y_de_x, xa, xb, za)
+        print("CORREA", f"y {yb:.3f} -> {dentro:.3f}", "spans (m):", [round(math.dist(a, b), 3) for a, b in zip(linea, linea[1:]) if math.dist(a, b) > 0.05], flush=True)
+        suave = _redondear(linea)
+        suave = suave[::2] + ([] if len(suave) % 2 else [suave[-1]])
+        pts = [Vector((x, y_de_x(x), z)) for x, z in suave]
+        _cinta_plana(vs, fs, cols, pts, *CINTA, CORREA_COLOR, tejido=True)
+        for sx, borde in ((-1, x0), (1, x1)):   # the hook: from the strap's end round the bar's end to under it
+            gancho = [Vector((borde + sx * dx, yb, zb + dz)) for dx, dz in ((-0.026, 0.009), (-0.010, 0.009), (0.004, 0.007), (0.009, -0.002), (0.009, -0.032), (0.003, -0.041), (-0.018, -0.041))]
+            _cinta_plana(vs, fs, cols, gancho if sx > 0 else gancho[::-1], 0.034, 0.005, HERRAJE_COLOR)
+        # the ratchet: on the first straight run of the chosen side, 45 % of the way from the hook to the first contact
+        a, b = (linea[0], linea[1]) if lado_trinquete == 0 else (linea[-1], linea[-2])
+        x, z = a[0] + (b[0] - a[0]) * 0.45, a[1] + (b[1] - a[1]) * 0.45
+        t = Vector((b[0] - a[0], 0, b[1] - a[1])).normalized()
+        n = Vector((-t.z, 0, t.x))
+        if n.x * (1 if lado_trinquete else -1) < 0:
+            n = -n
+        _trinquete(vs, fs, cols, Vector((x, y_de_x(x), z)), t, Vector((0, 1, 0)), n)
+    v = O.get("carga_red_alien")
+    if v:
+        O.remove(v, do_unlink=True)
+    me = bpy.data.meshes.new("carga_red_alien")
+    me.from_pydata([tuple(p) for p in vs], [], fs)
+    capa = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+    capa.data.foreach_set("color", [c for col in cols for c in (*col, 1.0)])
+    for p in me.polygons:
+        p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(35))
+    me.materials.append(material_correa())
+    o = bpy.data.objects.new("carga_red_alien", me)
+    sc.collection.objects.link(o)
+    o.parent = padre
+    o.matrix_parent_inverse = padre.matrix_world.inverted() if padre else Matrix.Identity(4)
+    return o
+
+
+def material_correa():
+    """web_correa: matte fabric, its base colour from the mesh's vertex colours (the weave, the edges and the steel of the hardware)."""
+    m = bpy.data.materials.get("web_correa") or bpy.data.materials.new("web_correa")
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    c = nt.nodes.new("ShaderNodeVertexColor")
+    c.layer_name = "Color"
+    nt.links.new(c.outputs["Color"], p.inputs["Base Color"])
+    p.inputs["Roughness"].default_value = 0.9
+    p.inputs["Metallic"].default_value = 0.0
+    return m
+
+
+# ---------------------------------------------------------------- the net's bends
+def suavizar_red(lineas, solidos, minimo, vueltas=6):
+    """lineas: the ropes' centrelines. Rounds the stiff, angular bends and keeps the layout: points two ropes share (closer than 3 mm) stay shared,
+    rope ends stay where they hook, a few passes of neighbour averaging (kept `minimo` off `solidos`), then a midpoint on the curve wherever a rope
+    still turns more than 12 degrees. Returns the new centrelines."""
+    nodos, vecinos, fijos, ids, celdas = [], [], set(), [], {}
+    for linea in lineas:
+        fila = []
+        for p in linea:
+            c = tuple(int(math.floor(x / 0.003)) for x in p)
+            i = next((j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1) for j in celdas.get((c[0] + dx, c[1] + dy, c[2] + dz), ())
+                      if (nodos[j] - p).length < 0.003), None)
+            if i is None:
+                i = len(nodos)
+                nodos.append(p.copy())
+                vecinos.append(set())
+                celdas.setdefault(c, []).append(i)
+            if not fila or fila[-1] != i:
+                fila.append(i)
+        for a, b in zip(fila, fila[1:]):
+            vecinos[a].add(b)
+            vecinos[b].add(a)
+        fijos.update((fila[0], fila[-1]))
+        ids.append(fila)
+    for _ in range(vueltas):
+        nuevos = list(nodos)
+        for i, p in enumerate(nodos):
+            if i not in fijos and vecinos[i]:
+                medio = sum((nodos[j] for j in vecinos[i]), Vector()) / len(vecinos[i])
+                nuevos[i] = _fuera(solidos, p.lerp(medio, 0.5), minimo)
+        nodos = nuevos
+    sal = []
+    for fila in ids:
+        pts = [nodos[i] for i in fila]
+        dobla = [0.0] + [(pts[k] - pts[k - 1]).angle(pts[k + 1] - pts[k], 0.0) for k in range(1, len(pts) - 1)] + [0.0]
+        linea = [pts[0]]
+        for k in range(len(pts) - 1):
+            if max(dobla[k], dobla[k + 1]) > math.radians(12):
+                p0, p1, p2, p3 = pts[max(k - 1, 0)], pts[k], pts[k + 1], pts[min(k + 2, len(pts) - 1)]
+                linea.append(_fuera(solidos, (-p0 + 9 * p1 + 9 * p2 - p3) / 16, minimo))
+            linea.append(pts[k + 1])
+        for _ in range(3):   # a chord that passes close to a sharp edge: its middle goes back out too
+            fina = [linea[0]]
+            for q in linea[1:]:
+                medio = (fina[-1] + q) / 2
+                fuera = _fuera(solidos, medio.copy(), minimo)
+                if (fuera - medio).length > 5e-4 and (fina[-1] - q).length > 0.008:
+                    fina.append(fuera)
+                fina.append(q)
+            linea = fina
+        sal.append(linea)
+    return sal
 
 
 # ---------------------------------------------------------------- the checks of the brief
@@ -363,6 +610,7 @@ def medir(items, alien, red, correas, barras, titulo=""):
     bpy.context.view_layer.update()
     r = {}
     vs = [red.matrix_world @ v.co for v in red.data.vertices]
+    vs += [red.matrix_world @ ((red.data.vertices[a].co + red.data.vertices[b].co) / 2) for a, b in (e.vertices for e in red.data.edges)]
     dentro, en_caja = {}, {}
     for k, o in items.items():
         t = bvh_mundo(o)
@@ -378,9 +626,18 @@ def medir(items, alien, red, correas, barras, titulo=""):
         dentro[k] = c
         en_caja[k] = cb
     r["cuerda_dentro"] = dentro
+    # the straps (hardware included): no sample of a face (corners, edge midpoints, centre) inside a piece, no face of theirs crossing a piece or a rope
+    mc = []
+    for p in correas.data.polygons:
+        q = [correas.matrix_world @ correas.data.vertices[i].co for i in p.vertices]
+        mc += q + [(a + b) / 2 for a, b in zip(q, q[1:] + q[:1])] + [sum(q, Vector()) / len(q)]
+    tc = bvh_mundo(correas)
+    solidas = {k: bvh_mundo(o) for k, o in {**items, "k3_alien": alien}.items()}
+    r["correa_dentro"] = {k: sum(1 for v in mc if _seis_rayos(t, v)) for k, t in solidas.items()}
+    r["correa_cruza"] = {k: len(tc.overlap(t)) for k, t in {**solidas, "carga_red": bvh_mundo(red)}.items()}
     r["cuerda_en_caja"] = en_caja
     # net vs pieces: nearest rope point clear of the surface (>= 1 mm); counts rope vertices closer than the rope radius
-    tr = BVHTree.FromPolygons(vs, [p.vertices[:] for p in red.data.polygons])
+    tr = BVHTree.FromPolygons(vs[:len(red.data.vertices)], [p.vertices[:] for p in red.data.polygons])
     # alien above the net: no net above any alien vertex (ray up), and the smallest gap to the net below
     va = [alien.matrix_world @ v.co for v in alien.data.vertices]
     arriba = sum(1 for v in va[::3] if tr.ray_cast(v, Vector((0, 0, 1)))[0] is not None)
@@ -535,8 +792,7 @@ def tender_fisica(piezas, alien_obj, rg, padre, paso=0.22):
     cut length, may go slack, gravity, contact with the solids) instead of laid by formula. `piezas` {name: object} (everything but the alien) are the
     colliders, the roof and the three bars too, and the alien is a ceiling over the net. The net starts as a tent over the pieces (rim 10 cm outside,
     cut 3 % slack), is held at the rack's hooks (the six points where the side edges meet the bars) and falls until it rests on the pieces and sags between
-    them; it is stepped until settled. The ropes are the grid lines every SIM_SUB cells. The alien's two straps are chains held on the bars at both ends,
-    taut over the pile and the alien. Returns (net, straps) like tender()."""
+    them; it is stepped until settled. The ropes are the grid lines every SIM_SUB cells. The two straps are correas_tensas(). Returns (net, straps) like tender()."""
     for n in ("carga_red", "carga_red_alien"):
         v = O.get(n)
         if v:
@@ -585,8 +841,8 @@ def tender_fisica(piezas, alien_obj, rg, padre, paso=0.22):
     bpy.data.meshes.remove(suelo_me)
     print("SIM red", f"{N + 1}x{M + 1} vertices, {len(pines)} hooks, {pasos} steps, mean move in the last 10 {mov:.3f} mm, largest {mx:.3f} mm", flush=True)
     solidos = duros[:-1]
-    bm = bmesh.new()
     lineas = [[fin[idx(i, j)] for j in range(M + 1)] for i in range(0, N + 1, SIM_SUB)] + [[fin[idx(i, j)] for i in range(N + 1)] for j in range(0, M + 1, SIM_SUB)]
+    cuerdas = []
     for linea in lineas:
         sal = []
         for k, p in enumerate(linea):
@@ -596,35 +852,7 @@ def tender_fisica(piezas, alien_obj, rg, padre, paso=0.22):
                 if (mid - (sal[-1] + q) / 2).length > 1e-4:
                     sal.append(mid)
             sal.append(q)
-        tubo(bm, sal, HILO)
-    red = malla("carga_red", bm, ("web_red_cuerda", (0.05, 0.05, 0.05), 0.8), padre)
-    # ---- the alien's straps: a chain along x held on the bar at both ends, resting on the highest of the pieces' tops and the alien across its width
-    bm = bmesh.new()
-    xa, xb = x0 - 0.03, x1 + 0.03
-    k = int((xb - xa) / 0.03)
-    xs = [xa + (xb - xa) * q / k for q in range(k + 1)]
-    pieza_bvh = [bvh_mundo(o) for o in piezas.values()]
-    for y in (rg["ys"][1], rg["ys"][2]):
-        piso = []
-        for x in xs:
-            z = rg["zb"] + CINTA[1]
-            for a, b in bx:
-                if a.x - 0.045 <= x <= b.x + 0.045 and a.y - 0.02 <= y <= b.y + 0.02:
-                    z = max(z, b.z + 0.03)
-            for dy in (-CINTA[0] / 2, -CINTA[0] / 4, 0.0, CINTA[0] / 4, CINTA[0] / 2):
-                hit = ta.ray_cast(Vector((x, y + dy, 4.0)), Vector((0, 0, -1)))[0]
-                if hit:
-                    z = max(z, hit.z + 0.010)
-            piso.append(z)
-        piso = [max(piso[max(0, q - 1):q + 2]) for q in range(k + 1)]   # the alien's height spreads 3 cm to each side: the ribbon never cuts its flank on the way down
-        sp = [Vector((x, y, z)) for x, z in zip(xs, piso)]   # starts on the load; cut 1.5 % short, so it pulls taut over the highest points and bridges the dips
-        for q in (0, k):
-            sp[q].z = rg["zb"] + CINTA[1]
-        fin2, mov2, mx2, pasos2 = _relajar(sp, [(q, q + 1) for q in range(k)], [0, k], [], suelo=np.array(piso), holgura=0.985, etiqueta=f"correa y{y:.2f}")
-        print("SIM correa", f"y {y:.3f}: {pasos2} steps, mean move in the last 10 {mov2:.3f} mm, largest {mx2:.3f} mm", flush=True)
-        cl = list(fin2)
-        for q in range(1, k):   # clear of the alien by 6 mm and of the pieces by 12 mm (the net's rope under it is 7 mm thick)
-            cl[q] = _fuera(pieza_bvh, _fuera([ta], cl[q], 0.006), 0.012)
-        cinta(bm, cl, *CINTA)
-    correas = malla("carga_red_alien", bm, ("web_correa", (0.55, 0.12, 0.02), 0.7), padre)
+        cuerdas.append(sal)
+    red = malla_red(suavizar_red(cuerdas, solidos + [ta], libre), padre, solidos + [ta])
+    correas = correas_tensas(piezas, alien_obj, red, rg, padre)
     return red, correas

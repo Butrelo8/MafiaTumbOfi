@@ -46,7 +46,6 @@ M_ALU = mat("web_barra_aluminio", (0.62, 0.62, 0.64), 1.0, 0.28)
 M_PIE = mat("web_pie_plastico", (0.012, 0.012, 0.013), 0.0, 0.6)
 M_CIL = mat("web_pie_cilindro", (0.7, 0.7, 0.72), 1.0, 0.2)
 M_RED = mat("web_red_cuerda", (0.05, 0.05, 0.05), 0.0, 0.8)   # black nylon, lifted so the net still reads on the dark paint at night
-M_CORREA = mat("web_correa", (0.55, 0.12, 0.02), 0.0, 0.7)
 
 
 def objeto(nombre, bm, m, padre=None):
