@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type InstancedMesh, type Scene, type WebGLRenderer } from 'three'
 import catalog from '../data/catalog.json'
 import { fovVertical, PARADAS } from './vivoRuta'
 
@@ -38,6 +38,42 @@ function dentro(punto: Vector2, poligono: Vector2[]) {
   })
 }
 
+/** What a ray from `camara` to the glass can meet, as a flat list: of each mesh only the triangles inside the box that holds both
+ * ends, posed as they are now. Raycasting the whole scene for every sample froze the page for 7 s on a desktop. */
+function estorbos(escena: Object3D, pantalla: Mesh, camara: Camera) {
+  const caja = new Box3().setFromObject(pantalla).expandByPoint(camara.getWorldPosition(new Vector3()))
+  const lista: Object3D[] = [], v = new Vector3(), tri = new Box3(), limites = new Box3()
+  escena.traverse((o) => {
+    const m = o as Mesh & { isSkinnedMesh?: boolean }
+    // the glass itself, and whatever is not a plain mesh, is tested as it is
+    if (o === pantalla || !m.isMesh || (o as InstancedMesh).isInstancedMesh || Array.isArray(m.material)) { if ((o as { geometry?: unknown }).geometry) lista.push(o); return }
+    const src = m.geometry, base = src.getAttribute('position'), posada = m.isSkinnedMesh || !!src.morphAttributes.position
+    if (!posada) {
+      if (!src.boundingBox) src.computeBoundingBox()
+      if (!limites.copy(src.boundingBox!).applyMatrix4(m.matrixWorld).intersectsBox(caja)) return
+    }
+    const local = new Float32Array(base.count * 3), mundo = new Float32Array(base.count * 3)
+    for (let i = 0; i < base.count; i++) {
+      m.getVertexPosition(i, v).toArray(local, i * 3)
+      v.applyMatrix4(m.matrixWorld).toArray(mundo, i * 3)
+    }
+    const n = src.index ? src.index.count : base.count, dentro: number[] = []
+    for (let t = 0; t + 2 < n; t += 3) {
+      const a = src.index ? src.index.getX(t) : t, b = src.index ? src.index.getX(t + 1) : t + 1, c = src.index ? src.index.getX(t + 2) : t + 2
+      tri.makeEmpty().expandByPoint(v.fromArray(mundo, a * 3)).expandByPoint(v.fromArray(mundo, b * 3)).expandByPoint(v.fromArray(mundo, c * 3))
+      if (tri.intersectsBox(caja)) dentro.push(a, b, c)
+    }
+    if (!dentro.length) return
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(local, 3))
+    g.setIndex(dentro)
+    const copia = new Mesh(g, m.material)
+    copia.matrixWorld.copy(m.matrixWorld)
+    lista.push(copia)
+  })
+  return lista
+}
+
 /** Fits a 2:1 release card inside the projected glass and conforms it to the actual screen mesh. */
 export function geometriaPantalla(pantalla: Mesh, camara: Camera, escena?: Scene) {
   const posiciones = pantalla.geometry.getAttribute('position') as BufferAttribute
@@ -58,10 +94,11 @@ export function geometriaPantalla(pantalla: Mesh, camara: Camera, escena?: Scene
     raycaster.setFromCamera(new Vector2(p.x / aspecto, p.y), camara)
     return raycaster.intersectObject(pantalla, false).length > 0
   }
+  const delante = escena && estorbos(escena, pantalla, camara)
   const visible = (p: Vector2) => {
-    if (!escena) return tocaPantalla(p)
+    if (!delante) return tocaPantalla(p)
     raycaster.setFromCamera(new Vector2(p.x / aspecto, p.y), camara)
-    return raycaster.intersectObject(escena, true)[0]?.object === pantalla
+    return raycaster.intersectObjects(delante, false)[0]?.object === pantalla
   }
   const punto = (centro: Vector2, escala: number, x: number, y: number) =>
     new Vector2(centro.x + alto * escala * (x * 2 - 1), centro.y + alto * escala * (y - 0.5))
