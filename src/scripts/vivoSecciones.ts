@@ -22,6 +22,7 @@ import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../lib/v
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
 import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
+import { apagarCabinaEnCarga } from '../lib/vivoLuces'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -583,6 +584,7 @@ export async function arrancar() {
       fusionar(parte, (o) => o.name.startsWith('giro_')) // the turning wheels stay their own nodes
       ocluirCabina(parte)
       barrerExterior(parte, zona, reflejos)
+      if (zona === 'carga') apagarCabinaEnCarga(parte) // the cab lamps cast no shadow: they would light the load through the roof
       hornearExterior(parte, radiancia, oclusion, TELEFONO) // last: the bake wraps the patches above
       await listo(g.scene)
     }

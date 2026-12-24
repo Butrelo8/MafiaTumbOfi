@@ -218,7 +218,7 @@ nor2.astype("<f4").tofile(f"{SALIDA}/inflable.NORMAL.f32")
 uv.astype("<f4").tofile(f"{SALIDA}/inflable.TEXCOORD_0.f32")
 tri2.astype("<u4").tofile(f"{SALIDA}/inflable.idx.u32")
 # roughness a little over the shipped 0.12: that sharp a mirror read as wet plastic
-json.dump({"partes": [{"nodo": "k3_alien", "datos": "inflable", "mapas": {"base": "inflable.webp"}, "rugosidad": 0.22}]}, open(f"{SALIDA}/injerto.json", "w"))
+json.dump({"partes": [{"nodo": "k3_alien", "datos": "inflable", "mapas": {"base": "inflable.webp"}, "rugosidad": 0.35}]}, open(f"{SALIDA}/injerto.json", "w"))
 
 # how the straps sit on it: distance of every strap vertex to the new surface, negative = inside the vinyl
 dentro = np.all((local > LO) & (local < HI), axis=1)
