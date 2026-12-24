@@ -308,12 +308,16 @@ export async function arrancar() {
       const dy = getComputedStyle(e).position === 'fixed' ? 0 : scrollY - (document.getElementById('cabina')?.offsetTop ?? 0)
       return { left, top: top + dy, right, bottom: bottom + dy }
     }
+    // that copy also holds its place while the page starts to scroll (sticky): unpin it to read where it rests
+    const fija = document.querySelector<HTMLElement>('#cabina .copia')!
+    fija.style.position = 'static'
     const angosto = esAngosto(), copia = document.querySelector('#cabina .cuerpo')!
     const paneles = [...document.querySelectorAll('#cabina h2, #cabina .cuerpo, #cabina > a, #acciones, h1, #creditos, #escenas')]
       .filter((e) => !(angosto && e === copia)).map(enReposoCaja)
     // narrow: the -v still (390x844, card 240 px down) covers the screen, so the card goes where the still has it at this size, and
     // never under the copy (7 px gap, in place of the 16 above): all above that line counts as covered, also where the card starts higher
     if (angosto) paneles.push({ left: -Infinity, right: Infinity, top: -Infinity, bottom: Math.max(enReposoCaja(copia).bottom + 7, 240 * Math.max(innerWidth / 390, innerHeight / 844)) - 16 })
+    fija.style.position = ''
     const desplazamiento = desplazamientoVerticalPantalla(bounds, paneles)
     if (desplazamiento) cam.setViewOffset(innerWidth, innerHeight, 0, -desplazamiento, innerWidth, innerHeight)
     else cam.clearViewOffset()

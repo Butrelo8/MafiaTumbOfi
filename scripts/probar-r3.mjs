@@ -194,6 +194,17 @@ async function portada() {
       return Math.min(...y) - document.querySelector('#cabina .cuerpo').getBoundingClientRect().bottom
     })
     assert.ok(hueco >= 4, `375x548: the cover sits under the copy panel, ${hueco.toFixed(0)} px from its bottom`)
+    // Safari resizes mid-scroll (its toolbar): the pinned stop 1 copy must not move the card's place
+    const lugares = await corto.page.evaluate(async () => {
+      const lugar = () => window.__vivo.cam.view?.enabled ? window.__vivo.cam.view.offsetY : 0
+      const reposo = lugar()
+      scrollTo(0, 40)
+      dispatchEvent(new Event('resize'))
+      const corrido = lugar()
+      scrollTo(0, 0)
+      return [reposo, corrido]
+    })
+    assert.ok(Math.abs(lugares[0] - lugares[1]) <= 1, `375x548: a resize mid-scroll moves the card: ${lugares}`)
     await corto.context.close()
   }
 
