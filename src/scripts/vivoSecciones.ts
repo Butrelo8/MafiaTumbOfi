@@ -580,6 +580,11 @@ export async function arrancar() {
       reservarExterior(parte, radiancia, oclusion)
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
+      // a trim strip lies on the face of the side moulding and pokes through it as a row of dots: aluminium loses the depth tie
+      parte.traverse((o) => {
+        const m = (o as Mesh).material as Material | undefined
+        if (m?.name === 'web_aluminio') Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
+      })
       if (zona === 'carga') ruedas = montarRuedas(parte, (giro) => fusionar(giro, () => false), materialEstela())
       fusionar(parte, (o) => o.name.startsWith('giro_')) // the turning wheels stay their own nodes
       ocluirCabina(parte)
