@@ -462,6 +462,15 @@ MEDIO = 0.035  # half that length
 curvados, hundidos = [0] * len(CODOS), []
 
 
+def duro(p):
+    """Height of each point over the hard things (the case corners, the alien, the donut), less a rope radius, and that normal."""
+    sq, sn, radio, arbol = solidos[0]
+    dist, j = arbol.query(p, distance_upper_bound=0.05)
+    cerca = np.isfinite(dist)
+    j = np.where(cerca, j, 0)
+    return np.where(cerca, ((p - sq[j]) * sn[j]).sum(1) - radio, 1), sn[j]
+
+
 def curvar(q):
     """Each of CODOS that `q` runs through, replaced by a curve tangent to the rope MEDIO before and after it."""
     for n, codo in enumerate(CODOS):
@@ -483,15 +492,19 @@ def curvar(q):
         ta, tb = np.linalg.solve([[1, k], [k, 1]], [(b - a) @ u, (b - a) @ v])
         c = (a + u * np.clip(ta, 0, 2 * m) + b - v * np.clip(tb, 0, 2 * m)) / 2
         t = np.linspace(0, 1, 13)[:, None]
-        arco = fuera((1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b)  # over a case corner the curve goes round it, not into it
+        arco = (1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b
+        # over a case corner the whole curve lifts, smoothly: pushing its points out one by one leaves kinks
+        campana = np.sin(np.pi * t[:, 0])
+        for _ in range(4):
+            alto, normal = duro(arco)
+            k = int(np.argmin(np.where(campana > 0.2, alto, 1)))
+            if alto[k] >= -0.001:
+                break
+            arco = arco - normal[k] * alto[k] / campana[k] * campana[:, None]
+        if duro(arco)[0].min() < -0.003:
+            hundidos.append((n, round(float(-duro(arco)[0].min()) * 1000, 1)))
         q = np.concatenate([q[s < sd[i] - m - 0.002], arco, q[s > sd[i] + m + 0.002]])
         curvados[n] += 1
-        for sq, sn, radio, arbol in solidos[:1]:  # hard things: the case corners, the alien, the donut
-            dist, j = arbol.query(arco, distance_upper_bound=0.05)
-            j = np.where(np.isfinite(dist), j, 0)
-            alto = np.where(np.isfinite(dist), ((arco - sq[j]) * sn[j]).sum(1) - radio, 1)
-            if alto.min() < -0.003:
-                hundidos.append((n, round(float(-alto.min()) * 1000, 1)))
     return q
 
 
