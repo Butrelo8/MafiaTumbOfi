@@ -452,6 +452,49 @@ def redondear(q, radio=0.025, grados=12.0, paso_max=0.085):
     return np.array(fino)
 
 
+# the bends seen at stop 2 that read as joints in a wire frame: each becomes a curve five rope widths long, the rest of the rope stays
+CODOS = [(2.187, 2.486, -0.516), (2.269, 2.455, 0.311), (2.175, 2.422, 0.403), (1.658, 2.287, -0.479),
+         (1.812, 2.390, -0.459), (2.246, 2.467, -0.516), (2.006, 2.569, -0.384), (2.021, 2.540, -0.437),
+         (2.260, 2.577, -0.490), (1.454, 2.329, -0.614), (1.196, 2.040, -0.610), (1.993, 2.122, -0.701),
+         (1.605, 2.025, -0.618), (2.241, 2.021, -0.658), (1.674, 2.245, 0.367),
+         (1.419, 2.456, -0.487)]
+MEDIO = 0.035  # half that length
+curvados, hundidos = [0] * len(CODOS), []
+
+
+def curvar(q):
+    """Each of CODOS that `q` runs through, replaced by a curve tangent to the rope MEDIO before and after it."""
+    for n, codo in enumerate(CODOS):
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        d = denso(q, 0.003)
+        sd = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(d, axis=0), axis=1))])
+        i = int(np.argmin(np.linalg.norm(d - codo, axis=1)))
+        if np.linalg.norm(d[i] - codo) > 0.008 or sd[i] < 0.012 or sd[i] > s[-1] - 0.012:
+            continue
+        m = min(MEDIO, sd[i], s[-1] - sd[i])
+        en = lambda t: np.array([np.interp(t, s, q[:, k]) for k in range(3)])
+        a, b = en(sd[i] - m), en(sd[i] + m)
+        u = unit(a - en(max(sd[i] - m - 0.004, 0))) if sd[i] - m > 0.001 else unit(en(0.004) - q[0])
+        v = unit(en(min(sd[i] + m + 0.004, s[-1])) - b) if sd[i] + m < s[-1] - 0.001 else unit(q[-1] - en(s[-1] - 0.004))
+        # the two tangents' nearest meeting point steers the curve
+        k = u @ v
+        if k > 0.999:
+            continue
+        ta, tb = np.linalg.solve([[1, k], [k, 1]], [(b - a) @ u, (b - a) @ v])
+        c = (a + u * np.clip(ta, 0, 2 * m) + b - v * np.clip(tb, 0, 2 * m)) / 2
+        t = np.linspace(0, 1, 13)[:, None]
+        arco = fuera((1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b)  # over a case corner the curve goes round it, not into it
+        q = np.concatenate([q[s < sd[i] - m - 0.002], arco, q[s > sd[i] + m + 0.002]])
+        curvados[n] += 1
+        for sq, sn, radio, arbol in solidos[:1]:  # hard things: the case corners, the alien, the donut
+            dist, j = arbol.query(arco, distance_upper_bound=0.05)
+            j = np.where(np.isfinite(dist), j, 0)
+            alto = np.where(np.isfinite(dist), ((arco - sq[j]) * sn[j]).sum(1) - radio, 1)
+            if alto.min() < -0.003:
+                hundidos.append((n, round(float(-alto.min()) * 1000, 1)))
+    return q
+
+
 dibujados = set()
 red_p, red_n, red_i, centros = [], [], [], []
 base, giro_peor = 0, 0.0
@@ -475,7 +518,7 @@ for k in [MUESTRA] + [i for i in range(len(cuerdas)) if i != MUESTRA]:
             if len(q) > 2:
                 pin = [i for i, j in enumerate(fila) if usos.get(j, 0) > 1]
                 q = enderezar(q, pin)
-            q = redondear(q)
+            q = curvar(redondear(q))
         keep = np.concatenate([[True], np.linalg.norm(np.diff(q, axis=0), axis=1) > 0.0015])
         q = q[keep]
         if len(q) < 2:
@@ -491,7 +534,8 @@ for k in [MUESTRA] + [i for i in range(len(cuerdas)) if i != MUESTRA]:
 red_p, red_n, red_i = np.concatenate(red_p), np.concatenate(red_n), np.concatenate(red_i)
 guardar("red", red_p, red_i, red_n)
 partes_glb.append({"nodo": "carga_red", "datos": "red"})
-informe["net"].update(tris=len(red_i), cords=len(centros), turn_p98_deg_worst_cord=round(giro_peor, 1))
+assert all(curvados) and not hundidos, f"a listed bend is on no rope, or its curve cuts a case: {curvados} {hundidos}"
+informe["net"].update(tris=len(red_i), cords=len(centros), turn_p98_deg_worst_cord=round(giro_peor, 1), bends_curved=curvados, sunk_mm=hundidos)
 json.dump([np.round(c, 4).tolist() for c in centros], open(f"{SALIDA}/cuerdas.json", "w"))
 
 
