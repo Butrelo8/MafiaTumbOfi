@@ -107,14 +107,14 @@ const paradas = [
       html[data-viaje]:not(.sin-webgl) main section:not(:has(:focus-visible)) > :not(picture) { opacity: 0; }
       html[data-viaje]:not(.sin-webgl) main section:not(:has(:focus-visible)) > :not(picture), html[data-viaje]:not(.sin-webgl) main section:not(:has(:focus-visible)) > :not(picture) * { pointer-events: none; }
     }
-    /* stop 1's copy never runs into the header: it holds its place while the camera leaves and fades as on the phone; mark() cuts whatever still goes up */
+    /* the copy never runs into the header: at stops 1-3 it holds its place while the camera leaves and fades as on the phone (the page ends at stop 4); mark() cuts whatever still goes up */
     @media (prefers-reduced-motion: no-preference) {
-      html:not(.sin-webgl) #cabina .copia { position: sticky; top: 4rem; }
+      html:not(.sin-webgl) :is(#cabina, #banda, #caja) .copia { position: sticky; top: 4rem; }
     }
     @media (min-width: 601px) and (prefers-reduced-motion: no-preference) {
-      #cabina .copia { transition: opacity .18s; }
-      html[data-viaje]:not(.sin-webgl) #cabina:not(:has(:focus-visible)) .copia { opacity: 0; }
-      html[data-viaje]:not(.sin-webgl) #cabina:not(:has(:focus-visible)) .copia, html[data-viaje]:not(.sin-webgl) #cabina:not(:has(:focus-visible)) .copia * { pointer-events: none; }
+      :is(#cabina, #banda, #caja) .copia { transition: opacity .18s; }
+      html[data-viaje]:not(.sin-webgl) :is(#cabina, #banda, #caja):not(:has(:focus-visible)) .copia { opacity: 0; }
+      html[data-viaje]:not(.sin-webgl) :is(#cabina, #banda, #caja):not(:has(:focus-visible)) .copia, html[data-viaje]:not(.sin-webgl) :is(#cabina, #banda, #caja):not(:has(:focus-visible)) .copia * { pointer-events: none; }
     }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
   </style>
@@ -193,12 +193,16 @@ const paradas = [
       if (location.hash !== hash) history.pushState(null, '', hash)
       sections[i].scrollIntoView()
     }))
-    const copia = document.querySelector<HTMLElement>('#cabina .copia')!
+    // each panel, not their wrapper: stop 4's is fixed to the bottom on a phone and a wrapper's cut would take it too
+    const paneles = [...document.querySelectorAll<HTMLElement>('main section .encabezado-parada, main section .cuerpo')]
     const acciones = document.getElementById('acciones')!
     const mark = () => {
       // the hold ends with the section, and a copy with the keyboard focus does not fade: cut what would pass under the header
-      const corte = acciones.getBoundingClientRect().bottom + 2 - copia.getBoundingClientRect().top
-      copia.style.clipPath = corte > 0 ? `inset(${corte}px -8px -8px)` : ''
+      const fondo = acciones.getBoundingClientRect().bottom + 2
+      for (const panel of paneles) {
+        const corte = fondo - panel.getBoundingClientRect().top
+        panel.style.clipPath = corte > 0 ? `inset(${corte}px -8px -8px)` : ''
+      }
       let current = 0
       sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= innerHeight / 2) current = i })
       document.documentElement.dataset.parada = String(current)
