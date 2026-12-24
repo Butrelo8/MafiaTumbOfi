@@ -23,6 +23,7 @@ import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPant
 import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 import { apagarCabinaEnCarga } from '../lib/vivoLuces'
+import { bigoteSinBrillo } from '../lib/vivoBigote'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -553,6 +554,7 @@ export async function arrancar() {
     if (SIN_LUCES && !luzRep) throw new Error('missing cast bake cabina-horno-reparto-p.bin')
     const reparto = await caras.cargarCaras(renderer, draco, TELEFONO, q.get('caras') === 'webp')
     const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
+    if (!SIN_LUCES) bigoteSinBrillo(grupo, 'manager_v5') // the driver
     await listo(reparto.scene)
     luzBanda = iluminarReparto(camion, grupo, SIN_LUCES)
     luzBanda(enBanda) // a cold jump can reach stop 2 before this streamed cast is attached
