@@ -7,7 +7,7 @@ straps press. Eyes, nostrils and mouth are a texture, projected on the face.
 
   uv run -q --with numpy --with scipy --with scikit-image --with fast-simplification --with pillow python -I scripts/vivo-inflable.py <straps dump base> <out dir>
 
-<straps dump base>: carga_red_alien as raw arrays (.POSITION.f32, .idx.u32), truck coordinates. Then scripts/vivo-inflable.mjs splices <out dir>.
+<straps dump base>: carga_red_alien as raw arrays (.POSITION.f32, .idx.u32), truck coordinates. Then scripts/vivo-injertar-malla.mjs splices <out dir>/injerto.json.
 """
 import json
 import sys
@@ -217,7 +217,8 @@ pos2.astype("<f4").tofile(f"{SALIDA}/inflable.POSITION.f32")
 nor2.astype("<f4").tofile(f"{SALIDA}/inflable.NORMAL.f32")
 uv.astype("<f4").tofile(f"{SALIDA}/inflable.TEXCOORD_0.f32")
 tri2.astype("<u4").tofile(f"{SALIDA}/inflable.idx.u32")
-Image.open(f"{SALIDA}/inflable.webp").convert("RGB").save(f"{SALIDA}/inflable.base.png")
+# roughness a little over the shipped 0.12: that sharp a mirror read as wet plastic
+json.dump({"partes": [{"nodo": "k3_alien", "datos": "inflable", "mapas": {"base": "inflable.webp"}, "rugosidad": 0.22}]}, open(f"{SALIDA}/injerto.json", "w"))
 
 # how the straps sit on it: distance of every strap vertex to the new surface, negative = inside the vinyl
 dentro = np.all((local > LO) & (local < HI), axis=1)
