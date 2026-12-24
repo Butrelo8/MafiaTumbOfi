@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The copy against the header. No stop's copy may touch the header's name or buttons at any scroll position, going down or coming
-// back up, and each stop's copy rests where it did after any scrolling. On phones the Redes panel also sits right under the
-// header. The 3D chunk is blocked: the copy is HTML, so this needs no GPU. Run against a served build.
+// back up, and each stop's copy rests where it did after any scrolling; a single jump leaves no panel cut from where it was. On
+// phones the Redes panel also sits right under the header. The 3D chunk is blocked: the copy is HTML, so this needs no GPU. Run against a served build.
 // node scripts/probar-stop1-header.mjs <origin>
 import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
@@ -114,8 +114,27 @@ async function leerTamano([width, height, reducedMotion = 'no-preference']) {
     await page.evaluate(() => document.activeElement.blur())
   }
   assert.deepEqual(await reposo(), antes, `${nombre}: a resting place changed after scrolling`)
+  // one jump to each stop, from the top of the page and from its end: no panel may keep a cut from where it was before the jump
+  // (stop 4's panel moves to the bottom when data-parada changes, after the scroll that moved it)
+  const cortados = []
+  for (const [i, id] of PARADAS.entries()) {
+    for (const [sentido, desde] of [['down', 0], ['up', tope]]) {
+      for (const d of [-200, 0, 120, 200, 400]) {
+        await medir(page, desde)
+        await contar(Math.max(0, Math.min(tope, bases[i] + d)))
+        const viejos = await page.evaluate(() => {
+          const fondo = document.getElementById('acciones').getBoundingClientRect().bottom + 2
+          return [...document.querySelectorAll('main section .encabezado-parada, main section .cuerpo')].flatMap((e) => {
+            const puesto = Number(/^inset\(([\d.]+)px/.exec(e.style.clipPath)?.[1] ?? 0), debido = Math.max(0, fondo - e.getBoundingClientRect().top)
+            return Math.abs(puesto - debido) > 1 ? [`${e.closest('section').id} ${e.className.split(' ')[0]} cut ${Math.round(puesto)}px, due ${Math.round(debido)}px`] : []
+          })
+        })
+        if (viejos.length) cortados.push(`${nombre} jump ${sentido} to ${id}${d < 0 ? d : '+' + d}: ${viejos.join(', ')}`)
+      }
+    }
+  }
   await context.close()
-  return { nombre, medidas, choques, antes }
+  return { nombre, medidas, choques, antes, cortados }
 }
 
 /** Stop 3 on a phone: the Redes panel sits under the header with the gap stop 1's copy has (owner, iPhone, 2026-12-24). */
@@ -162,8 +181,8 @@ async function leerRedes([width, height]) {
 
 try {
   const telefonos = [[390, 664], [390, 844], [375, 667], [430, 932]]
-  // the last one reads with reduced motion: nothing holds or fades there, the copy just scrolls
-  const tamanos = await Promise.all([...telefonos, [1440, 900], [390, 664, 'reduce']].map(leerTamano))
+  // the last two read with reduced motion: nothing holds or fades there, the copy just scrolls
+  const tamanos = await Promise.all([...telefonos, [1440, 900], [390, 664, 'reduce'], [1440, 900, 'reduce']].map(leerTamano))
   const choques = {}
   for (const t of tamanos) {
     console.log(`${t.nombre}: ${t.medidas} positions, over the header: ${JSON.stringify(t.choques)}`)
@@ -171,7 +190,9 @@ try {
     if (Object.keys(t.choques).length) choques[t.nombre] = t.choques
   }
   const redes = (await Promise.all(telefonos.map(leerRedes))).flat()
-  assert.deepEqual({ choques, redes }, { choques: {}, redes: [] })
+  const cortados = tamanos.flatMap((t) => t.cortados)
+  console.log(`panels left with a stale cut after a jump: ${cortados.length}${cortados.map((c) => '\n  ' + c).join('')}`)
+  assert.deepEqual({ choques, redes, cortados }, { choques: {}, redes: [], cortados: [] })
   console.log('header: ALL PASS')
 } finally {
   await browser.close()

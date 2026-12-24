@@ -197,12 +197,6 @@ const paradas = [
     const paneles = [...document.querySelectorAll<HTMLElement>('main section .encabezado-parada, main section .cuerpo')]
     const acciones = document.getElementById('acciones')!
     const mark = () => {
-      // the hold ends with the section, and a copy with the keyboard focus does not fade: cut what would pass under the header
-      const fondo = acciones.getBoundingClientRect().bottom + 2
-      for (const panel of paneles) {
-        const corte = fondo - panel.getBoundingClientRect().top
-        panel.style.clipPath = corte > 0 ? `inset(${corte}px -8px -8px)` : ''
-      }
       let current = 0
       sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= innerHeight / 2) current = i })
       document.documentElement.dataset.parada = String(current)
@@ -210,6 +204,12 @@ const paradas = [
       const { top, bottom } = sections[current].getBoundingClientRect()
       document.documentElement.toggleAttribute('data-viaje', top > innerHeight / 8 || bottom < innerHeight * 7 / 8)
       buttons.forEach((button, i) => button.setAttribute('aria-current', String(i === current)))
+      // last, so it reads where data-parada has put stop 4's panel. The hold ends with the section, and a copy with the keyboard focus does not fade: cut what would pass under the header
+      const fondo = acciones.getBoundingClientRect().bottom + 2
+      for (const panel of paneles) {
+        const corte = fondo - panel.getBoundingClientRect().top
+        panel.style.clipPath = corte > 0 ? `inset(${corte}px -8px -8px)` : ''
+      }
     }
     addEventListener('scroll', mark, { passive: true })
     mark()
