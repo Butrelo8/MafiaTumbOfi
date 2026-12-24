@@ -994,8 +994,11 @@ function fusionar(g: Object3D, corta: (o: Object3D) => boolean) {
       const geo = new BufferGeometry()
       geo.setAttribute('position', f32(src.attributes.position))
       geo.setAttribute('normal', f32(src.attributes.normal))
-      if (!plano) geo.setAttribute('uv', src.attributes.uv ? f32(src.attributes.uv) : new BufferAttribute(new Float32Array(n * 2), 2))
-      else {
+      if (!plano) {
+        geo.setAttribute('uv', src.attributes.uv ? f32(src.attributes.uv) : new BufferAttribute(new Float32Array(n * 2), 2))
+        // a textured part with its own vertex shading (the grey bag) keeps it: the material expects the attribute, and without it draws black
+        if (mat.map && mat.vertexColors && src.attributes.color) geo.setAttribute('color', f32(src.attributes.color))
+      } else {
         const c = new Float32Array(n * 3)
         for (let i = 0; i < n; i++) c.set([mat.color.r, mat.color.g, mat.color.b], i * 3)
         geo.setAttribute('color', new BufferAttribute(c, 3))
