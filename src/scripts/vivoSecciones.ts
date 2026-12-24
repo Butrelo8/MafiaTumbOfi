@@ -121,10 +121,20 @@ export async function arrancar() {
     const l = new PointLight(0xffbf80, 0, 1.6, 2)
     l.position.copy(local([x, y, d.lamparasZ ?? 2.12]))
     l.userData.base = LAMPARAS[k < 2 ? 0 : 1]
+    l.userData.cabina = l.position.clone()
+    // the rear pair has its own place and level while stop 2 looks in from outside
+    l.userData.banda = k < 2 ? null : { base: TRASERA_BANDA.base, donde: local([x, y + TRASERA_BANDA.delante, d.lamparasZ ?? 2.12]) }
     camion.add(l)
     return l
   })
   let lamparasGan = 0
+  const ponerLamparas = (enBanda: boolean) => {
+    for (const l of lamparas) {
+      const banda = enBanda ? l.userData.banda : null
+      l.intensity = (banda ? banda.base : l.userData.base) * lamparasGan
+      l.position.copy(banda ? banda.donde : l.userData.cabina)
+    }
+  }
   scene.add(new HemisphereLight(0x223044, 0x0a0806, 0.25))
 
   // ---- the world: road3 as built, moved under the truck and wrapped every period as ruta.py does
@@ -436,11 +446,11 @@ export async function arrancar() {
     // the dash sweep is a strip of the cabin view (from outside it painted a tan slab over the windshield's black border), and it
     // waits for the still to finish fading out; frozen (?f, how the stills are shot) it is off
     if (barrido) barrido.uFuerza.value = actual === 0 && !FIJO ? fuerzaTablero * MathUtils.clamp((performance.now() - visibleDesde - FUNDIDO) / FUNDIDO, 0, 1) : 0
-    if ((actual === 1) !== enBanda) { enBanda = actual === 1; cristales.poner(enBanda); luzBanda?.(enBanda) } // stop 2 only: clear glass and a lit band
+    if ((actual === 1) !== enBanda) { enBanda = actual === 1; cristales.poner(enBanda); luzBanda?.(enBanda); ponerLamparas(enBanda) } // stop 2 only: clear glass and a lit band
     const ganA = actual === 0 || actual === 1 ? 1 : 0
     if (lamparasGan !== ganA) {
       lamparasGan = FIJO || reducido ? ganA : ganA > lamparasGan ? Math.min(ganA, lamparasGan + dt / 0.6) : Math.max(ganA, lamparasGan - dt / 0.6)
-      for (const l of lamparas) l.intensity = l.userData.base * lamparasGan
+      ponerLamparas(enBanda)
     }
     const aspecto = cam.aspect
     cam.fov = fovVertical(lens, aspecto)
@@ -837,6 +847,8 @@ const OCLUSION = 0.3, TABLERO = 0.25
 // readable as Héctor): L* p75 of the member's silhouette within 110 px of the face, Héctor 35.0 at front 1 cd; the rear row
 // gave 33.3 / 32.8 at 3 cd and 36.6 / 35.7 at 4 (Alejandro / Diego). docs/handoffs/2026-11-18-p1-fase2.md
 const LAMPARAS: [number, number] = [1.0, 3.5]
+// at stop 2 the rear pair burned the back riders' faces white (3.5 cd at 0.3 m, then the bloom): dimmer and 22 cm further forward there
+const TRASERA_BANDA = { base: 2.0, delante: 0.22 }
 const CHARCO = 2.0 // headlight pool gain: stop 5 road (bottom third) L* 41.4 vs Cycles 43.7; 0.9 gave 34.0, 3.5 gave 48.1
 
 type Programa = { isReady(): boolean | null }
