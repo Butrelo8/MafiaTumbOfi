@@ -4,9 +4,9 @@
 // GT=<gltf-transform deps dir> bun scripts/vivo-injertar-malla.mjs <dir with injerto.json> public/vivo/parada-carga.glb [more.glb]
 //
 // injerto.json: {partes: [{nodo, material?, datos, mapas?: {base, orm}, sin?: ['normalTexture'], rugosidad?}]}. `nodo` is a node name prefix,
-// `datos` the prefix of <datos>.{POSITION,NORMAL,TEXCOORD_0}.f32 and .idx.u32 (node coordinates). A part whose node is not in a GLB is skipped.
+// `datos` the prefix of <datos>.{POSITION,NORMAL}.f32, .idx.u32 and, if the mesh has them, .TEXCOORD_0.f32 and .COLOR_0.f32 (node coordinates). A part whose node is not in a GLB is skipped.
 import { createRequire } from 'node:module'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const req = createRequire(join(process.env.GT ?? '.', 'node_modules', 'x.js'))
@@ -39,7 +39,11 @@ async function comprimir(datos) {
   const prim = doc.createPrimitive().setIndices(acc('SCALAR', posiciones.length / 3 < 65536 ? Uint16Array.from(indices) : indices))
     .setAttribute('POSITION', acc('VEC3', posiciones))
     .setAttribute('NORMAL', acc('VEC3', crudo(`${datos}.NORMAL.f32`, Float32Array)))
-    .setAttribute('TEXCOORD_0', acc('VEC2', crudo(`${datos}.TEXCOORD_0.f32`, Float32Array)))
+  if (existsSync(join(dir, `${datos}.TEXCOORD_0.f32`))) prim.setAttribute('TEXCOORD_0', acc('VEC2', crudo(`${datos}.TEXCOORD_0.f32`, Float32Array)))
+  if (existsSync(join(dir, `${datos}.COLOR_0.f32`))) {
+    const color = crudo(`${datos}.COLOR_0.f32`, Float32Array)
+    prim.setAttribute('COLOR_0', acc(color.length / (posiciones.length / 3) === 4 ? 'VEC4' : 'VEC3', color))
+  }
   doc.createScene().addChild(doc.createNode('parte').setMesh(doc.createMesh('parte').addPrimitive(prim)))
   await doc.transform(draco({ method: 'edgebreaker' }))
   const fresco = leer(await io.writeBinary(doc))
@@ -55,7 +59,7 @@ for (const destino of destinos) {
   let puestas = 0
   const puestos = new Map()
   for (const parte of partes) {
-    const nodo = json.nodes.find((n) => n.name?.startsWith(parte.nodo) && n.mesh !== undefined)
+    const nodo = (json.nodes.find((n) => n.name === parte.nodo && n.mesh !== undefined) ?? json.nodes.find((n) => n.name?.startsWith(parte.nodo) && n.mesh !== undefined))
     if (!nodo) continue
     const prim = json.meshes[nodo.mesh].primitives.find((q) => !parte.material || json.materials[q.material].name === parte.material)
     if (!prim) throw new Error(`${destino}: ${parte.nodo} has no ${parte.material} primitive`)
