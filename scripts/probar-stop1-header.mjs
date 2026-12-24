@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// No stop 1 copy may touch the header's name or buttons, at any scroll position, going down or coming back up. The 3D chunk is
-// blocked: the copy is HTML, so this needs no GPU. Run against a served build.
+// The copy against the header. Stop 1: none of it may touch the header's name or buttons, at any scroll position, going down or
+// coming back up. Stop 3 on phones: the Redes panel sits right under the header. The 3D chunk is blocked: the copy is HTML, so
+// this needs no GPU. Run against a served build.
 // node scripts/probar-stop1-header.mjs <origin>
 import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
@@ -93,8 +94,44 @@ try {
     await context.close()
   }
   console.log(`${fuera.length} positions with an overlap`)
-  assert.equal(fuera.length, 0, `stop 1 copy over the header:\n${fuera.join('\n')}`)
-  console.log('stop 1 header: ALL PASS')
+
+  // stop 3 on phones: the Redes panel sits under the header with the gap stop 1's copy has (owner, iPhone, 2026-12-24)
+  const redes = []
+  for (const [width, height] of [[390, 664], [390, 844], [375, 667], [430, 932]]) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    await page.route('**/vivoSecciones*.js', (route) => route.abort())
+    await page.goto(`${origin.replace(/\/$/, '')}/escena/`, { waitUntil: 'load' })
+    await page.evaluate(() => document.fonts.ready)
+    /** Scrolls to `p` screens past the top of a stop, lets the fade end and reads its panel against everything painted. */
+    const leer = (id, p) => page.evaluate(async ([id, p]) => {
+      scrollTo(0, document.getElementById(id).offsetTop + p * innerHeight)
+      await new Promise((r) => setTimeout(r, 400))
+      const opacidad = (e) => { let o = 1; for (; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o }
+      const panel = [...document.querySelectorAll(`#${id} .encabezado-parada, #${id} .cuerpo`)]
+      const rects = panel.map((e) => e.getBoundingClientRect())
+      const arriba = Math.min(...rects.map((r) => r.top)), abajo = Math.max(...rects.map((r) => r.bottom))
+      const izq = Math.min(...rects.map((r) => r.left)), der = Math.max(...rects.map((r) => r.right))
+      const cabecera = [...document.querySelectorAll('h1, #acciones > *')]
+      const otros = [...cabecera, document.getElementById('escenas'),
+        ...[...document.querySelectorAll('main section .encabezado-parada, main section .cuerpo')].filter((e) => !panel.includes(e) && opacidad(e) > 0.01)]
+      return {
+        hueco: Math.round(arriba - Math.max(...cabecera.map((e) => e.getBoundingClientRect().bottom))),
+        choques: otros.filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.bottom > arriba + 0.5 && r.top < abajo - 0.5 && r.right > izq && r.left < der })
+          .map((e) => e.textContent.trim().slice(0, 20)),
+        opacidad: panel.map(opacidad),
+      }
+    }, [id, p])
+    const uno = await leer('cabina', 0), tres = await leer('caja', 0), viaje = await leer('caja', -0.5)
+    console.log(`${width}x${height} stop 3: ${tres.hueco}px under the header (stop 1: ${uno.hueco}px), over [${tres.choques}], mid-travel opacity [${viaje.opacidad}]`)
+    if (tres.hueco < 0 || tres.hueco > 24 || Math.abs(tres.hueco - uno.hueco) > 1) redes.push(`${width}x${height}: ${tres.hueco}px under the header`)
+    if (tres.choques.length) redes.push(`${width}x${height}: over ${tres.choques.join(', ')}`)
+    if (tres.opacidad.some((o) => o !== 1)) redes.push(`${width}x${height}: the panel is not visible at rest`)
+    if (viaje.opacidad.some((o) => o !== 0)) redes.push(`${width}x${height}: the panel shows while the page travels`)
+    await context.close()
+  }
+  assert.deepEqual({ stop1: fuera, redes }, { stop1: [], redes: [] })
+  console.log('header: ALL PASS')
 } finally {
   await browser.close()
 }
