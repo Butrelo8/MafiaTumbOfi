@@ -24,6 +24,7 @@ import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 import { apagarCabinaEnCarga } from '../lib/vivoLuces'
 import { bigoteSinBrillo } from '../lib/vivoBigote'
+import { meterTira } from '../lib/vivoMoldura'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -582,17 +583,13 @@ export async function arrancar() {
       reservarExterior(parte, radiancia, oclusion)
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
-      // a trim strip lies on the face of the side moulding and pokes through it as a row of dots: aluminium loses the depth tie
-      parte.traverse((o) => {
-        const m = (o as Mesh).material as Material | undefined
-        if (m?.name === 'web_aluminio') Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
-      })
       if (zona === 'carga') ruedas = montarRuedas(parte, (giro) => fusionar(giro, () => false), materialEstela())
       fusionar(parte, (o) => o.name.startsWith('giro_')) // the turning wheels stay their own nodes
       ocluirCabina(parte)
       barrerExterior(parte, zona, reflejos)
       if (zona === 'carga') apagarCabinaEnCarga(parte) // the cab lamps cast no shadow: they would light the load through the roof
       hornearExterior(parte, radiancia, oclusion, TELEFONO) // last: the bake wraps the patches above
+      meterTira(parte) // after the bake, which matches vertices by the shipped positions
       await listo(g.scene)
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
