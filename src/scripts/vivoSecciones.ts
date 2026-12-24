@@ -996,8 +996,9 @@ function fusionar(g: Object3D, corta: (o: Object3D) => boolean) {
       geo.setAttribute('normal', f32(src.attributes.normal))
       if (!plano) {
         geo.setAttribute('uv', src.attributes.uv ? f32(src.attributes.uv) : new BufferAttribute(new Float32Array(n * 2), 2))
-        // a textured part with its own vertex shading (the grey bag) keeps it: the material expects the attribute, and without it draws black
-        if (mat.map && mat.vertexColors && src.attributes.color) geo.setAttribute('color', f32(src.attributes.color))
+        // a part with its own vertex shading (the soft bags) keeps it: the material expects the attribute, and without it draws black.
+        // Textured parts and the guitar cases only: other untextured vertex-coloured parts draw as they always have
+        if ((mat.map || /^guitarra_/.test(mat.name)) && mat.vertexColors && src.attributes.color) geo.setAttribute('color', f32(src.attributes.color))
       } else {
         const c = new Float32Array(n * 3)
         for (let i = 0; i < n; i++) c.set([mat.color.r, mat.color.g, mat.color.b], i * 3)

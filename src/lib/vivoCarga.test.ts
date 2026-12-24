@@ -30,5 +30,6 @@ test('el horno de la carga casa con la red y las cinchas, en escritorio y teléf
     const horno = decodificarHorno(new Uint8Array(gunzipSync(readFileSync(join(VIVO, `exterior-horno-${t}.bin`)))))
     for (const nombre of ['carga_red', 'carga_red_alien']) expect([t, nombre, horno.get(`ext/${nombre}`)!.v]).toEqual([t, nombre, malla(nombre).n])
   }
-  expect(malla('k3_bolsa').atributos).toContain('COLOR_0') // the grey bag's cord shadows and folds
+  // the soft bags' cord shadows and folds: a re-cut that drops them leaves flat bags, without any error
+  for (const n of ['k3_bolsa', 'k3_mochila', 'k3_guitarra_a', 'k3_guitarra_b']) expect([n, malla(n).atributos.includes('COLOR_0')]).toEqual([n, true])
 })
