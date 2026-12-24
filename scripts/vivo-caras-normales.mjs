@@ -1,0 +1,91 @@
+// Smooth skin on the desktop cast. The live heads' vertex normals carry the generated mesh's ripples: patches on cheeks and foreheads and
+// bright grit where an eyelid meets the eye. On skin, and a few vertices round it (eye and brow edges), the normals become the ones
+// scripts/lib/normales-filtradas.mjs gets from the geometry itself; cap, hair and clothes keep the shipped ones. No vertex moves.
+// Only the two desktop files: phones draw the cast unlit, and their baked light is keyed to reparto.glb's exact vertices.
+//   GT=<dir with @gltf-transform, draco3dgltf, sharp> bun scripts/vivo-caras-normales.mjs [public/vivo]
+// Run it again after scripts/vivo-banda-empaquetar.mjs, which copies the phone file's geometry back over these two.
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { statSync } from 'node:fs'
+import { normalesFiltradas } from './lib/normales-filtradas.mjs'
+
+const req = createRequire(join(process.env.GT ?? '.', 'node_modules', 'x.js'))
+const { NodeIO } = req('@gltf-transform/core')
+const { ALL_EXTENSIONS, KHRDracoMeshCompression } = req('@gltf-transform/extensions')
+const draco3d = req('draco3dgltf')
+const sharp = req('sharp')
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
+  'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule(),
+})
+const dir = process.argv[2] ?? 'public/vivo'
+const ANILLOS = [1, 1, 1, 1, 0.66, 0.33] // weight of the new normal on the skin itself, then ring by ring round it
+
+/** 1 where the colour atlas is skin under the vertex (the test of blender/vivo_banda/texturas.py). */
+async function piel(prim) {
+  const img = prim.getMaterial().getBaseColorTexture().getImage()
+  const { data, info } = await sharp(img).raw().toBuffer({ resolveWithObject: true })
+  const uv = prim.getAttribute('TEXCOORD_0'), n = uv.getCount(), sal = new Float32Array(n), t = []
+  for (let i = 0; i < n; i++) {
+    uv.getElement(i, t)
+    const x = Math.min(info.width - 1, Math.max(0, Math.floor(t[0] * info.width))), y = Math.min(info.height - 1, Math.max(0, Math.floor(t[1] * info.height)))
+    const o = (y * info.width + x) * info.channels, r = data[o] / 255, g = data[o + 1] / 255, b = data[o + 2] / 255
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx > 0 ? (mx - mn) / mx : 0, tono = mx === r ? ((g - b) / Math.max(mx - mn, 1e-6)) * 60 : 999
+    sal[i] = +(mx === r && mx > 0.3 && sat > 0.2 && sat < 0.8 && tono >= 4 && tono < 36)
+  }
+  return sal
+}
+
+/** How much of the new normal each vertex takes: the skin and the rings of vertices round it, across UV seams. */
+function alcance(pos, idx, esPiel) {
+  const mapa = new Map(), de = new Int32Array(esPiel.length)
+  for (let i = 0; i < de.length; i++) {
+    const k = Math.round(pos[i * 3] * 1e5) + ',' + Math.round(pos[i * 3 + 1] * 1e5) + ',' + Math.round(pos[i * 3 + 2] * 1e5)
+    let v = mapa.get(k)
+    if (v === undefined) mapa.set(k, (v = mapa.size))
+    de[i] = v
+  }
+  const w = new Float32Array(mapa.size)
+  for (let i = 0; i < de.length; i++) w[de[i]] = Math.max(w[de[i]], esPiel[i] * ANILLOS[0])
+  for (const peso of ANILLOS.slice(1)) {
+    const antes = w.slice()
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = de[idx[f]], b = de[idx[f + 1]], c = de[idx[f + 2]]
+      if (antes[a] || antes[b] || antes[c]) for (const v of [a, b, c]) if (!w[v]) w[v] = peso
+    }
+  }
+  return Float32Array.from(de, (v) => w[v])
+}
+
+const nuevas = new Map() // material name -> normals, computed on the WebP file and used for both: the two hold the same geometry
+for (const nombre of ['reparto-escritorio.glb', 'reparto-ktx2.glb']) {
+  const archivo = join(dir, nombre), antes = statSync(archivo).size
+  const doc = await io.read(archivo)
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const material = prim.getMaterial().getName()
+      if (!material.startsWith('tripo_material_')) continue
+      const posicion = prim.getAttribute('POSITION'), normal = prim.getAttribute('NORMAL'), n = posicion.getCount()
+      const pos = new Float32Array(n * 3), t = []
+      for (let i = 0; i < n; i++) pos.set(posicion.getElement(i, t), i * 3)
+      const idx = Uint32Array.from(prim.getIndices().getArray())
+      if (!nuevas.has(material)) {
+        const w = alcance(pos, idx, await piel(prim)), filtrada = normalesFiltradas(pos, idx), sal = new Float32Array(n * 3)
+        for (let i = 0; i < n; i++) {
+          normal.getElement(i, t)
+          const v = [0, 1, 2].map((q) => t[q] + (filtrada[i * 3 + q] - t[q]) * w[i]), l = Math.hypot(...v) || 1
+          for (let q = 0; q < 3; q++) sal[i * 3 + q] = v[q] / l
+        }
+        nuevas.set(material, { pos, sal })
+        console.log(material.slice(0, 23), `${n} vertices, new normals on ${w.reduce((a, x) => a + +(x > 0), 0)}`)
+      }
+      const { pos: base, sal } = nuevas.get(material)
+      if (base.length !== pos.length || base.some((x, i) => Math.abs(x - pos[i]) > 1e-6)) throw new Error(`${nombre}: ${material} is not the geometry of reparto-escritorio.glb`)
+      normal.setArray(sal)
+    }
+  }
+  doc.createExtension(KHRDracoMeshCompression).setRequired(true).setEncoderOptions({
+    method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER, quantizationBits: { POSITION: 14, NORMAL: 10, TEX_COORD: 14, COLOR: 8, GENERIC: 12 },
+  })
+  await io.write(archivo, doc)
+  console.log(nombre, antes, '->', statSync(archivo).size, 'bytes')
+}

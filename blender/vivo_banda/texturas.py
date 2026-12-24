@@ -80,6 +80,10 @@ for q in sys.argv[1:]:
         rug[m == idx['ojo']] = 1.0
     rug = ndimage.gaussian_filter(rug, 1.2)
     normal = relleno(leer(f'bake/{q}-n.png'))
+    # none on skin and eyes: the sculpt's normal was baked against the live mesh's rippled normals, so it puts the patches back on
+    # them. They shade from their vertex normals (scripts/vivo-caras-normales.mjs).
+    lisa = ndimage.gaussian_filter(np.isin(m, [idx['piel'], idx['ojo']]).astype(np.float32), 1.5)[..., None]
+    normal = normal * (1 - lisa) + np.array([0.5, 0.5, 1.0], np.float32) * lisa
     ao = relleno(leer(f'bake/{q}-ao.png', 'L'))
     ao = ndimage.gaussian_filter(ao, 1.0)
 
