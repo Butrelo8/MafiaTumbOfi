@@ -285,6 +285,19 @@ export function quitarForro(g: Object3D) {
 }
 
 const BRILLO_MIN = '0.03'
+/** The share of its albedo a near-black texel of a head keeps, with no floor: hair, brows, moustache, beard and a cap's brim. */
+const PELO = '0.75'
+const CABEZA = /(Head|HeadTop_End|Neck)(_\d+)?$/
+
+/** How much of each vertex follows the head's bones (the neck too: the beard hangs on it). */
+function pesoCabeza(m: SkinnedMesh) {
+  const J = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight
+  const out = new Float32Array(m.geometry.attributes.position.count)
+  if (!J || !W) return out
+  const es = m.skeleton.bones.map((b) => CABEZA.test(b.name))
+  for (let i = 0; i < out.length; i++) for (let j = 0; j < 4; j++) if (es[J.getComponent(i, j)]) out[i] += W.getComponent(i, j)
+  return out
+}
 
 /** Phone cast: unlit, the texture times the baked light. Arms and hands carry their bake, the rest of a body one flat factor, each rig under its own
  * payload key (`tag/rig`). Skinned meshes without a payload (the cap's decals) take their rig's flat factor; the opening's `<rig>_cuerpo` bodies carry per-vertex light like the arms, from the `cuerpo/<rig>` payload. */
@@ -310,8 +323,17 @@ export function hornearReparto(g: Object3D, horno: Horno, tag: string) {
       map: mat.map, vertexColors: true, side: mat.side, transparent: mat.transparent, alphaTest: mat.alphaTest, depthWrite: mat.depthWrite,
       polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits, name: mat.name,
     })
-    // the live page's environment gave near-black textures (a cap's crown) a dim sheen that an unlit material loses: lift the albedo's floor
-    sin.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb += ${BRILLO_MIN};`) }
+    m.geometry.setAttribute('cabeza', new BufferAttribute(pesoCabeza(m), 1))
+    // the live page's environment gave near-black textures (a cap's crown) a dim sheen that an unlit material loses: lift the albedo's
+    // floor. Not on a head's hair: under the baked light the floor turned it grey, so there the near-black texels keep PELO of themselves
+    sin.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cabeza;\nvarying float vCabeza;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCabeza = cabeza;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCabeza;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+float pelo = vCabeza * (1.0 - smoothstep(0.03, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))));
+diffuseColor.rgb = diffuseColor.rgb * mix(1.0, ${PELO}, pelo) + ${BRILLO_MIN} * (1.0 - pelo);`)
+    }
     m.material = sin
   })
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh } from 'three'
+import { Bone, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderLib, Skeleton, SkinnedMesh } from 'three'
 import { decodificarHorno, hornearCabina, hornearExterior, hornearReparto, levantarNegros, quitarForro, reservarExterior, subdividir } from './vivoHorno'
 import fixture from './vivoHorno.subdiv.json'
 
@@ -205,6 +205,23 @@ describe('baked cabin light', () => {
     const c = geo.attributes.color
     expect(c.getX(0)).toBeCloseTo(0.25, 5)
     expect(c.getX(1)).toBeCloseTo(2, 5)
+  })
+
+  // the manager's brows, moustache, beard and brim came out grey on phones: the floor added to every albedo, under the baked light
+  test('phone cast: near-black texels of a head take no albedo floor, the body keeps it', () => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(9), 3))
+    geo.setAttribute('skinIndex', new BufferAttribute(new Uint16Array([0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]), 4))
+    geo.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4))
+    const body = new SkinnedMesh(geo, new MeshStandardMaterial())
+    body.name = 'manager_v5'
+    body.bind(new Skeleton(['mixamorigHead', 'mixamorigNeck_1', 'mixamorigSpine'].map((n) => Object.assign(new Bone(), { name: n }))))
+    hornearReparto(body, decodificarHorno(empaquetar(2, [{ k: 'reparto/manager_v5', v: 3, idx: [], g: [], dr: [], db: [], r: [1, 1, 1] }])), 'reparto')
+    expect(Array.from(geo.attributes.cabeza.array)).toEqual([1, 1, 0])
+    const sh = { vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader }
+    ;(body.material as unknown as MeshBasicMaterial).onBeforeCompile(sh as never, null as never)
+    expect(sh.vertexShader).toContain('vCabeza = cabeza;')
+    expect(sh.fragmentShader).toContain('* (1.0 - pelo)')
   })
 
   test('opening body (`<rig>_cuerpo`) takes its own `cuerpo/<rig>` bake, per vertex, and its flat factor elsewhere', () => {
