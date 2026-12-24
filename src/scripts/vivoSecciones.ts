@@ -25,6 +25,7 @@ import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 import { apagarCabinaEnCarga } from '../lib/vivoLuces'
 import { bigoteSinBrillo } from '../lib/vivoBigote'
 import { meterTira } from '../lib/vivoMoldura'
+import { apagarColor, colorSoloDesdeFuera, type Caja } from '../lib/vivoColor'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -181,10 +182,13 @@ export async function arrancar() {
   const reflejos = { uPaso: { value: 1.75 }, uFuerza: { value: 0 } }
   const cristales = crearVidrios(camion) // ticket 44: before the glass merges
   cristales.agregar(raiz)
-  for (const g of rigidos) fusionar(g, (o) => rigidos.has(o))
+  const recuperados = new Set<Material>()
+  for (const g of rigidos) for (const m of fusionar(g, (o) => rigidos.has(o))) recuperados.add(m)
   UNI_CABINA.uOcl.value = OCLUSION
   if (d.oclusion) CAJA_CABINA.setFromPoints([b2t(d.oclusion.min), b2t(d.oclusion.max)]) // in place: the uniforms hold its min / max
   ocluirCabina(raiz)
+  const colorFuera = { value: 0 }
+  colorSoloDesdeFuera(recuperados, colorFuera) // after ocluirCabina, which replaces the patch instead of chaining it
   // the strawberry in stop 1's view belongs to the exterior, which streams later: a copy of its own covers until that attaches
   const fresa = (await Promise.race([descargaFresa, esperar(ESPERA_APARECER)]))?.scene.getObjectByName('camion')
   if (fresa) {
@@ -449,6 +453,7 @@ export async function arrancar() {
     // the dash sweep is a strip of the cabin view (from outside it painted a tan slab over the windshield's black border), and it
     // waits for the still to finish fading out; frozen (?f, how the stills are shot) it is off
     if (barrido) barrido.uFuerza.value = actual === 0 && !FIJO ? fuerzaTablero * MathUtils.clamp((performance.now() - visibleDesde - FUNDIDO) / FUNDIDO, 0, 1) : 0
+    colorFuera.value = actual === 0 ? 0 : 1
     if ((actual === 1) !== enBanda) { enBanda = actual === 1; cristales.poner(enBanda); luzBanda?.(enBanda); ponerLamparas(enBanda) } // stop 2 only: clear glass and a lit band
     const ganA = actual === 0 || actual === 1 ? 1 : 0
     if (lamparasGan !== ganA) {
@@ -584,7 +589,7 @@ export async function arrancar() {
       // the rear plate's hover flash drives this material: keep the tail lights out of the static merge
       parte.traverse((o) => { if (((o as Mesh).material as Material | undefined)?.name === 'web_luz_calavera') o.userData.solo = true })
       if (zona === 'carga') ruedas = montarRuedas(parte, (giro) => fusionar(giro, () => false), materialEstela())
-      fusionar(parte, (o) => o.name.startsWith('giro_')) // the turning wheels stay their own nodes
+      fusionar(parte, (o) => o.name.startsWith('giro_'), ranurasDefensa) // the turning wheels stay their own nodes
       ocluirCabina(parte)
       barrerExterior(parte, zona, reflejos)
       if (zona === 'carga') apagarCabinaEnCarga(parte) // the cab lamps cast no shadow: they would light the load through the roof
@@ -976,8 +981,10 @@ function vidrios(o: Object3D) {
 /** Merges the static meshes under `g` (not past a node where `corta` is true) into as few meshes as it can, in g's local
  * space. Every untextured standard material on one side goes into a single mesh: its colour moves to the vertex colours, its
  * roughness, metalness and emissive to two small per-material lookup textures read through the uv. Textured and transparent
- * meshes merge per material. Skips skinned meshes, meshes without normals and `userData.solo`. */
-function fusionar(g: Object3D, corta: (o: Object3D) => boolean) {
+ * meshes merge per material. Skips skinned meshes, meshes without normals and `userData.solo`. Returns the untextured
+ * materials whose vertex colour it kept; `negro` picks pieces (boxes in g's space) that stay black. */
+function fusionar(g: Object3D, corta: (o: Object3D) => boolean, negro?: (caja: Caja) => boolean) {
+  const recuperados = new Set<Material>()
   g.updateMatrixWorld(true)
   const inv = new Matrix4().copy(g.matrixWorld).invert()
   const grupos = new Map<string, { mat: Material; geos: BufferGeometry[] }>()
@@ -1000,9 +1007,8 @@ function fusionar(g: Object3D, corta: (o: Object3D) => boolean) {
       geo.setAttribute('normal', f32(src.attributes.normal))
       if (!plano) {
         geo.setAttribute('uv', src.attributes.uv ? f32(src.attributes.uv) : new BufferAttribute(new Float32Array(n * 2), 2))
-        // a part with its own vertex shading (the soft bags) keeps it: the material expects the attribute, and without it draws black.
-        // Textured parts and the guitar cases only: other untextured vertex-coloured parts draw as they always have
-        if ((mat.map || /^guitarra_/.test(mat.name)) && mat.vertexColors && src.attributes.color) geo.setAttribute('color', f32(src.attributes.color))
+        // a material that reads vertex colour draws black without the attribute
+        if (mat.vertexColors && src.attributes.color) geo.setAttribute('color', f32(src.attributes.color))
       } else {
         const c = new Float32Array(n * 3)
         for (let i = 0; i < n; i++) c.set([mat.color.r, mat.color.g, mat.color.b], i * 3)
@@ -1013,6 +1019,10 @@ function fusionar(g: Object3D, corta: (o: Object3D) => boolean) {
       if (rel.determinant() < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]] // mirrored: keep the winding
       geo.setIndex(idx)
       geo.applyMatrix4(rel)
+      if (!plano && geo.attributes.color && !mat.map && !/^guitarra_/.test(mat.name)) {
+        recuperados.add(mat)
+        if (negro) apagarColor(geo, negro)
+      }
       if (plano) {
         let p = planos.get(mat.side)
         if (!p) planos.set(mat.side, (p = { mat: new MeshStandardMaterial({ vertexColors: true, side: mat.side, roughness: 1, metalness: 1 }), geos: [] }))
@@ -1034,7 +1044,7 @@ function fusionar(g: Object3D, corta: (o: Object3D) => boolean) {
     const merged = mergeGeometries(geos)
     if (merged) g.add(new Mesh(merged, mat))
   }
-  if (!planos.size) return
+  if (!planos.size) return recuperados
   // lookup rows: G roughness, B metalness (three's roughness/metalness maps); emissive RGB scaled to the brightest
   const N = filas.length
   const em = filas.map((f) => f.emissive.clone().multiplyScalar(f.emissiveIntensity))
@@ -1057,7 +1067,11 @@ function fusionar(g: Object3D, corta: (o: Object3D) => boolean) {
     const merged = mergeGeometries(geos.map(([geo]) => geo))
     if (merged) g.add(new Mesh(merged, mat))
   }
+  return recuperados
 }
+
+/** The rear bumper's two black slots, in the body's space: the owner wants them black (with their colour they turn white). */
+const ranurasDefensa = ({ lo, hi }: Caja) => lo[2] > 1.65 && hi[1] < 0.65
 
 function f32(a: BufferAttribute | InterleavedBufferAttribute) {
   const n = a.count, s = a.itemSize, out = new Float32Array(n * s)
