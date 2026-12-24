@@ -152,6 +152,8 @@ export function hornearCabina(g: Object3D, horno: Horno, telefono: boolean, oclu
     const h = horno.get('cabina/' + m.name)
     const mat = m.material as MeshStandardMaterial
     if (!h || Array.isArray(mat) || !m.geometry.index || m.geometry.attributes.position.count !== h.v) continue
+    // the white paint in the cabin file is the hood and the cowl: the desktop bake, seen only from inside, is black there (max 0.006)
+    if (!telefono && m.name === 'g63_carpaint') continue
     // the bake's vertex ids are those of the mesh refined by `subdividir` (same rules in the bake); a count that differs means another cut
     const src = m.geometry, nv = src.attributes.position.count
     const col0 = src.attributes.color

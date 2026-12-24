@@ -187,6 +187,17 @@ describe('baked cabin light', () => {
     expect(nueva.geometry.attributes.color.getX(0)).toBeCloseTo(0.5, 5) // the albedo stays
   })
 
+  // the hood and cowl paint ship in the cabin file, and the cabin cameras never see it from outside: its desktop bake is black, and
+  // drawn from it the hood showed a dark patch with stair-stepped edges at stop 2
+  test('desktop: the white paint never takes the cabin bake', () => {
+    const { g, m } = malla('g63_carpaint')
+    const material = m.material
+    expect(hornearCabina(g, payload(4, 'g63_carpaint'), false)).toBe(0)
+    expect(g.children).toEqual([m])
+    expect(m.material).toBe(material)
+    expect(m.geometry.index!.count).toBe(6)
+  })
+
   test('a re-cut mesh (different vertex count) keeps its live light', () => {
     const { g, m } = malla()
     expect(hornearCabina(g, payload(5), true)).toBe(0)
