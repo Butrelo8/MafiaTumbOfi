@@ -106,6 +106,8 @@ async function framing() {
             navLeft: navBox.left, navRight: navBox.right,
             compact: ['cabina', 'banda', 'caja'].map((id) => document.querySelector(`#${id} .cuerpo`).getBoundingClientRect().height),
             redes: document.querySelector('#caja .redes').getBoundingClientRect().toJSON(),
+            anchos: [...document.querySelectorAll('main section .cuerpo, main section .encabezado-parada')].map((e) => Math.round(e.getBoundingClientRect().width)),
+            redesArriba: document.querySelector('#caja .encabezado-parada').getBoundingClientRect().top - document.querySelector('#caja').getBoundingClientRect().top,
             redesSkip: document.querySelector('#caja .salto').getBoundingClientRect().toJSON(),
           }
         })
@@ -113,8 +115,9 @@ async function framing() {
         assert.ok(layout.pageWidth <= width, `${width}: page has horizontal overflow`)
         assert.ok(layout.buttons.every((b) => b.left >= layout.navLeft && b.right <= layout.navRight && b.scrollHeight <= b.height + 1 && b.scrollWidth <= b.right - b.left + 1), `${width}: tab label is clipped`)
         assert.ok(layout.compact.every((h) => h <= 132), `${width}: stop copy panel is too tall: ${layout.compact}`)
-        assert.ok(layout.redes.left >= width * 0.55 && layout.redes.right <= width - 12 && layout.redes.height <= 108,
-          `${width}: social panel must sit to the right of the sign: ${JSON.stringify(layout.redes)}`)
+        assert.ok(layout.anchos.every((w) => Math.abs(w - (width - 32)) <= 1), `${width}: the copy panels differ in width: ${layout.anchos}`)
+        assert.ok(layout.redesArriba >= 844 * 0.25 && layout.redes.height <= 56,
+          `${width}: social panel must start under the arch sign and stay one row: ${layout.redesArriba.toFixed(0)} ${JSON.stringify(layout.redes)}`)
         assert.ok(layout.redesSkip.left >= width * 0.55 && layout.redesSkip.right <= width - 12,
           `${width}: skip link must sit to the right of the sign: ${JSON.stringify(layout.redesSkip)}`)
       }

@@ -77,26 +77,37 @@ const paradas = [
     @media (max-width: 600px) {
       nav { width: calc(100vw - 24px); max-width: none; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; overflow: hidden; }
       nav button { min-width: 0; min-height: 52px; padding: 5px 2px; font-size: 12px; line-height: 1.15; white-space: normal; }
+      /* one panel, one width: the heading row and the copy under it (review V5) */
+      .encabezado-parada { margin: 0; background: var(--panel); }
+      section h2 { background: none; }
+      section .salto { transform: none; background: none; }
       #creditos { display: none; }
       h1 { left: 12px; font-size: 13px; }
-      .cuerpo { width: fit-content; max-width: calc(100vw - 32px); padding: .375rem .75rem; }
+      .cuerpo, #gira .cuerpo { max-width: none; padding: .375rem 1rem; }
       #cabina .cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
       #cabina .cuerpo > * + * { margin-top: 0; }
       #cabina .cuerpo :global(.boton) { grid-column: 1 / -1; }
       /* the grid stretches the key: its face must stretch with it, or the lip shows beside a narrow label */
       #cabina .cuerpo :global(.tapa) { flex: 1; justify-content: center; }
       #cabina .cuerpo a:not(.boton) { font-size: 11px; white-space: nowrap; }
-      #banda .cuerpo { max-width: min(20rem, calc(100vw - 32px)); font-size: 14px; line-height: 1.35; }
-      #caja .redes { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 8px; margin-left: auto; font-size: 12px; }
+      #banda .cuerpo { font-size: 14px; line-height: 1.35; }
+      #caja .redes { display: flex; justify-content: space-between; font-size: 14px; }
       #caja .redes li + li { border-top: 0; }
+      /* the camera's view of the arch sign is above this: the panel starts under it */
+      #caja .encabezado-parada { margin-top: calc(27vh - 4rem); }
       .solo-pc { display: none; }
       .still img { aspect-ratio: 1170 / 2532; }
       .solo-tel { display: inline; }
-      /* the cue keeps its box while hidden, so the dates never jump */
-      #gira .cue { display: table; visibility: visible; pointer-events: none; box-sizing: border-box; height: 29px; margin: calc(43vh - 29px) 0 0; padding: 4px 12px; background: var(--panel); color: var(--muted); font-size: 14px; line-height: 21px; transform: translateY(-43px); }
-      #gira .cue[hidden] { visibility: hidden; }
-      #gira .cuerpo { max-width: calc(100vw - 32px); }
-      html[data-parada='3'] #gira .cuerpo { position: fixed; left: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); margin: 0; }
+      /* beside the plate: placaWhatsApp.ts says where its left edge is */
+      #gira .cue { display: block; position: fixed; pointer-events: none; box-sizing: border-box; left: 16px; top: var(--placa-y, 56%); max-width: calc(var(--placa-x, 45vw) - 24px); margin: 0; padding: 6px 10px; background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1.35; text-align: right; transform: translateY(-50%); }
+      #gira .cue[hidden] { display: none; }
+      html[data-parada='3'] #gira .cuerpo { position: fixed; left: 16px; right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); margin: 0; }
+    }
+    /* the copy leaves while the page travels between stops, so it never crosses the riders (review V5). A section holding the keyboard focus stays (a tapped link does not count) */
+    @media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+      main section > :not(picture) { transition: opacity .18s; }
+      html[data-viaje]:not(.sin-webgl) main section:not(:has(:focus-visible)) > :not(picture) { opacity: 0; }
+      html[data-viaje]:not(.sin-webgl) main section:not(:has(:focus-visible)) > :not(picture), html[data-viaje]:not(.sin-webgl) main section:not(:has(:focus-visible)) > :not(picture) * { pointer-events: none; }
     }
     @media (prefers-reduced-motion: reduce) { #lienzo { transition: none; } }
   </style>
@@ -177,6 +188,9 @@ const paradas = [
       let current = 0
       sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= innerHeight / 2) current = i })
       document.documentElement.dataset.parada = String(current)
+      // at rest: the screen is inside the stop's section (a tall one scrolls through itself), give or take an eighth
+      const { top, bottom } = sections[current].getBoundingClientRect()
+      document.documentElement.toggleAttribute('data-viaje', top > innerHeight / 8 || bottom < innerHeight * 7 / 8)
       buttons.forEach((button, i) => button.setAttribute('aria-current', String(i === current)))
     }
     addEventListener('scroll', mark, { passive: true })

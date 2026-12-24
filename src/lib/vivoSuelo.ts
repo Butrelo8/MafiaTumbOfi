@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial,
+  AdditiveBlending, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial,
   Object3D, PlaneGeometry, SRGBColorSpace,
 } from 'three'
 
@@ -9,8 +9,9 @@ export const RUEDAS_TRASERAS = [
   { nombre: 'rueda1', posicion: [0.8690003157, 0.3996940255, 0.8870549798] as const },
 ]
 
-/** Add a canvas contact shadow under the streamed cut, in truck-local glTF coordinates. */
-export function agregarSuelo(camion: Object3D) {
+/** Add a canvas contact shadow under the streamed cut, in truck-local glTF coordinates. `telefono` adds a faint pool of light on the
+ * road behind the rear bumper: at the phone's rear stop the space under the truck read as a black hole (review V7). */
+export function agregarSuelo(camion: Object3D, telefono = false) {
   const suelo = new Group()
   suelo.name = 'suelo_exterior'
 
@@ -22,6 +23,17 @@ export function agregarSuelo(camion: Object3D) {
   sombra.rotation.x = -Math.PI / 2
   sombra.userData.solo = true
   suelo.add(sombra)
+  if (telefono) {
+    const luz = new Mesh(new PlaneGeometry(4.6, 5.2), new MeshBasicMaterial({
+      map: texturaLuz(), transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false,
+    }))
+    luz.name = 'luz_trasera'
+    luz.position.set(1.72, 0.01, 2.6)
+    luz.rotation.x = -Math.PI / 2
+    luz.renderOrder = 1
+    luz.userData.solo = true
+    suelo.add(luz)
+  }
 
   camion.add(suelo)
   return suelo
@@ -41,6 +53,21 @@ function texturaSombra() {
   ctx.fillStyle = gradiente
   ctx.fillRect(0, 0, 256, 256)
   ctx.restore()
+  const textura = new CanvasTexture(canvas)
+  textura.colorSpace = SRGBColorSpace
+  return textura
+}
+
+function texturaLuz() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const ctx = canvas.getContext('2d')!
+  const gradiente = ctx.createRadialGradient(128, 128, 8, 128, 128, 128)
+  gradiente.addColorStop(0, 'rgb(34, 24, 18)')
+  gradiente.addColorStop(0.5, 'rgb(22, 16, 12)')
+  gradiente.addColorStop(1, 'rgb(0, 0, 0)')
+  ctx.fillStyle = gradiente
+  ctx.fillRect(0, 0, 256, 256)
   const textura = new CanvasTexture(canvas)
   textura.colorSpace = SRGBColorSpace
   return textura

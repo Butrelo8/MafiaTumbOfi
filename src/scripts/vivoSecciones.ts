@@ -17,6 +17,7 @@ import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
 import { barridoPoste, atenuarBarrido } from '../lib/vivoBarrido'
 import { agregarSuelo } from '../lib/vivoSuelo'
+import { lejosDe } from '../lib/vivoSenales'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../lib/vivoRuedas'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
 import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
@@ -257,13 +258,15 @@ export async function arrancar() {
   // frame where no label copy is in the view, so a title never changes while you can read it
   const FILA = 170 / 1024
   const cajasRotulo: Box3[] = []
-  let texRotulo: Texture | null = null, letreroVisto = actual, titulos: Mesh | undefined
+  let texRotulo: Texture | null = null, letreroVisto = actual, titulos: Mesh[] = []
+  // one entry per sign along the road: it fades before it reaches the header's buttons (review V8: blank sign backs behind them)
+  const senales: { g: Group; caja: Box3; alfa: number }[] = []
   const frustum = new Frustum(), cajaR = new Box3(), PV = new Matrix4()
 
   let ruedas: Ruedas = { giros: [], estelas: [] } // built with the streamed exterior
 
   // ---- loop
-  const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, cargado: false,
+  const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, cargado: false, senales,
     fases: {} as Record<string, number>, dpr, telefono: TELEFONO, sondeo: '', bloom: false,
     clips: brazos.animations.map((c) => c.name), autos: 0, escena: scene, lamparas, cam, mira, mezclas,
     estado: () => ({ progreso, objetivo, actual, alcance: alcance(), reposo, lens, mira: mira.toArray(), listo: { ...estado }, cam: cam.position.toArray(), z: autos.map((a) => a.z), vias: vias.position.z, distancia: tiempo * d.velocidad, ruedas: ruedas.giros.map((g) => g.rotation.x), letrero: letreroVisto, lamparas: lamparas.map((l) => l.intensity) }) }
@@ -359,6 +362,21 @@ export async function arrancar() {
     return enlazados(renderer, programas)
   }
 
+  const cabecera = () => [document.querySelector('h1'), document.getElementById('acciones')].map((e) => e!.getBoundingClientRect())
+  let tapas = cabecera()
+  addEventListener('resize', () => { tapas = cabecera() })
+  void document.fonts.ready.then(() => { tapas = cabecera() })
+  function apartarSenales() {
+    for (const s of senales) {
+      cajaR.copy(s.caja).translate(vias.position)
+      const alfa = actual > 0 ? Math.min(1, lejosDe(cajaR, cam, tapas, innerWidth, innerHeight) / 60) : 1
+      if (alfa === s.alfa) continue
+      s.alfa = alfa
+      s.g.visible = alfa > 0
+      s.g.traverse((o) => { const m = (o as Mesh).material as Material | undefined; if (m) m.opacity = alfa })
+    }
+  }
+
   function cuadro(ahora: number) {
     if (perdido) return
     const dt = Math.min(0.05, (ahora - antes) / 1000)
@@ -448,7 +466,8 @@ export async function arrancar() {
       }
     }
     placa.revisar()
-    if (titulos) titulos.visible = !(actual === 0 && esAngosto()) // stop 1, narrow: the header covers where it passes, and it read as broken text behind the buttons
+    for (const t of titulos) t.visible = !(actual === 0 && esAngosto()) // stop 1, narrow: the header covers where it passes, and it read as broken text behind the buttons
+    apartarSenales()
     if (texRotulo && letreroVisto !== actual) {
       if (!cajasRotulo.some((b) => frustum.intersectsBox(cajaR.copy(b).translate(vias.position)))) {
         letreroVisto = actual
@@ -555,12 +574,12 @@ export async function arrancar() {
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
     fresa?.removeFromParent() // the exterior brings its own
-    agregarSuelo(camion)
+    agregarSuelo(camion, TELEFONO)
     medida.fases.exterior = performance.now()
   }
 
   async function cargarCamino() {
-    autos.length = flotas.length = cajasFlota.length = cajasRotulo.length = 0 // a retry after a failed attach starts clean
+    autos.length = flotas.length = cajasFlota.length = cajasRotulo.length = senales.length = titulos.length = 0 // a retry after a failed attach starts clean
     const [coches, portico, arco, atlas] = await Promise.all([
       Promise.all(['basic', 'high', 'short', 'taxi'].map((m) => cargar(`/vivo/coche_${m}.glb`))),
       cargar('/vivo/portico_b.glb'), cargar('/vivo/arco_c.glb'), textura('/vivo/letreros.png'),
@@ -576,33 +595,47 @@ export async function arrancar() {
         v.geometry.translate(-c.x, -c.y, -c.z).scale(w / Math.max(t.x, 1e-3), h / Math.max(t.y, 1e-3), 1).translate(c.x, c.y, c.z)
       }
     }
-    // signs once per period, every copy in one mesh per material (the far plane and fog cover k -1..2). The GLBs keep their
-    // export offsets (portico_b at y 100, arco_c at y 200): subtract them, so the gantry sits at y 120 and the arch at y 24.
+    // signs once per period, one mesh per material and copy, so that each can fade on its own (the far plane and fog cover k -1..2).
+    // The GLBs keep their export offsets (portico_b at y 100, arco_c at y 200): subtract them, so the gantry sits at y 120 and the arch at y 24.
     const carteles = new Group()
-    const rotulos: BufferGeometry[] = []
-    for (let k = -1; k < 3; k++) for (const [s, y, y0] of [[portico, 120, 100], [arco, 24, 200]] as const) {
-      const c = s.scene.clone()
-      c.position.z = -(y - y0 + k * d.periodo)
-      carteles.add(c)
-      // title label in front of its green panel: portico_b's at z 7.0, 0.09 m before the sign plane; arco_c's at z 6.2, 0.49 m
-      const [yl, zl, w] = s === portico ? [y + k * d.periodo - 0.09, 7.0, 3.2] : [y + k * d.periodo - 0.49, 6.2, 3.0]
-      const h = w * 170 / 1024 // the atlas row is 1024 x 170 px
-      rotulos.push(quad([[1.72 - w / 2, yl, zl - h / 2], [1.72 + w / 2, yl, zl - h / 2], [1.72 + w / 2, yl, zl + h / 2], [1.72 - w / 2, yl, zl + h / 2]],
-        [[0, 0], [1, 0], [1, FILA], [0, FILA]]))
-    }
-    fusionar(carteles, () => false)
     let blanco: MeshStandardMaterial | undefined // the signs' own white lettering material, so the label lights like the rest
     portico.scene.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m?.name === 'u_blanco_refl') blanco = m })
     const mRotulo = (blanco?.clone() ?? new MeshStandardMaterial({ roughness: 0.4 }))
     Object.assign(mRotulo, { map: atlas, transparent: true, depthWrite: false })
     mRotulo.color.set(0xffffff)
-    for (const g of rotulos) { g.computeBoundingBox(); cajasRotulo.push(g.boundingBox!) }
-    const rotulo = new Mesh(mergeGeometries(rotulos)!, mRotulo)
-    rotulo.renderOrder = 1
+    // some lettering is exported at the models' origin and lies flat on the road, far from its sign: it is no sign and never fades
+    const calle = new Group()
+    for (let k = -1; k < 3; k++) for (const [s, y, y0] of [[portico, 120, 100], [arco, 24, 200]] as const) {
+      const copia = new Group()
+      const c = s.scene.clone()
+      c.position.z = -(y - y0 + k * d.periodo)
+      copia.add(c)
+      copia.updateMatrixWorld(true)
+      const planas: Object3D[] = []
+      c.traverse((o) => { if ((o as Mesh).isMesh && new Box3().setFromObject(o).max.y < 0.1) planas.push(o) })
+      for (const o of planas) calle.attach(o)
+      fusionar(copia, () => false)
+      copia.traverse((o) => {
+        const m = o as Mesh
+        if (m.isMesh) m.material = Object.assign((m.material as Material).clone(), { transparent: true })
+      })
+      // title label in front of its green panel: portico_b's at z 7.0, 0.09 m before the sign plane; arco_c's at z 6.2, 0.49 m
+      const [yl, zl, w] = s === portico ? [y + k * d.periodo - 0.09, 7.0, 3.2] : [y + k * d.periodo - 0.49, 6.2, 3.0]
+      const h = w * 170 / 1024 // the atlas row is 1024 x 170 px
+      const rotulo = new Mesh(quad([[1.72 - w / 2, yl, zl - h / 2], [1.72 + w / 2, yl, zl - h / 2], [1.72 + w / 2, yl, zl + h / 2], [1.72 - w / 2, yl, zl + h / 2]],
+        [[0, 0], [1, 0], [1, FILA], [0, FILA]]), mRotulo.clone())
+      rotulo.renderOrder = 1
+      rotulo.geometry.computeBoundingBox()
+      cajasRotulo.push(rotulo.geometry.boundingBox!)
+      titulos.push(rotulo)
+      copia.add(rotulo)
+      carteles.add(copia)
+      senales.push({ g: copia, caja: new Box3().setFromObject(copia), alfa: 1 })
+    }
+    fusionar(calle, () => false)
+    carteles.add(calle)
     atlas.offset.y = 1 - (filaRotulo[letreroVisto] + 1) * FILA
-    carteles.add(rotulo)
     texRotulo = atlas
-    titulos = rotulo
     // traffic: one InstancedMesh per car model and merged material; the tint goes in the instance colour
     const tinte = [0x8a1c1c, 0x1d3f7a, 0xd8d8d8, 0x202020, 0x6b6b6b, 0xc9a227]
     const plan = [...[0, 1, 2, 3].map((i) => ({ mismo: true, i })), ...[0, 1, 2, 3, 4].map((i) => ({ mismo: false, i: i + 4 }))]

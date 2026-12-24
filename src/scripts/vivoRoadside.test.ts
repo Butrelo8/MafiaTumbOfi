@@ -44,7 +44,7 @@ test('roadside chunks retain every original instance and bound each one', () => 
     expect(rounded(found.get(0xaaa69a)!)).toEqual(posts.sort())
     expect(rounded(found.get(0xe8c487)!)).toEqual(posts.sort())
     expect(rounded(found.get(0x665c4b)!)).toEqual(fences.sort())
-    expect(rounded(found.get(0x4e5138)!)).toEqual(shrubs.sort())
+    expect(rounded(found.get(0x3f3d32)!)).toEqual(shrubs.sort())
     expect(rounded(found.get(0x77766d)!)).toEqual([...boards, ...closeBoard].sort())
     expect(kmBoards).toHaveLength(16)
     expect(kmBoards.reduce((n, mesh) => n + mesh.count, 0)).toBe(31)

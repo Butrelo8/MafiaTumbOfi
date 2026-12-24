@@ -99,7 +99,7 @@ export function roadside(compilar?: (o: Object3D) => Promise<unknown>) {
   make([[-.095, .095, .72, .88]], 0xe8c487, posts, true)
   make([[-.06, .06, 0, 1.25], [-6, 6, .4, .45], [-6, 6, .95, 1]], 0x665c4b, fences)
   instanced(polygons([[[-1.2, 0], [-1, .48], [-.62, .66], [-.22, .52], [.16, .82], [.55, .68], [.9, .44], [1.15, 0]]]),
-    new MeshBasicMaterial({ color: 0x4e5138, side: DoubleSide }), shrubs)
+    new MeshBasicMaterial({ color: 0x3f3d32, side: DoubleSide }), shrubs) // near the fog: flat cut-outs behind the header buttons (review V8)
   for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) {
     const z = k === 0 && i === 0 ? 7 : k * PERIODO + i * 96 + 48
     const board: [number, number] = [k === 0 && i === 0 ? -6 : i % 2 ? 9.5 : -9.5, z]
