@@ -55,7 +55,7 @@ export function agregarSuelo(camion: Object3D, telefono = false) {
     ], 0.3, '9, 7, 5'), transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false,
   }))
 
-  for (const [x, z] of CALAVERAS) luz('luz_calavera', 0.8, 1.1, x, 0.008, z + 0.4, manchas(64, 96, [[32, 40, 32, 56, 1]], 0), [30, 3, 2], 3) // after the shadow: it reaches the bumper
+  for (const [x, z] of CALAVERAS) luz('luz_calavera', 0.8, 1.1, x, 0.008, z - 0.15, manchas(64, 96, [[32, 40, 32, 56, 1]], 0), [30, 3, 2], 3) // after the shadow; starts under the bumper so no dark gap shows on screen
 
   camion.add(suelo)
   let lineal: boolean | undefined
