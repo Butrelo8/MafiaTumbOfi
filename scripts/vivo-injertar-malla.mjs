@@ -3,7 +3,8 @@
 // vertex. None of the spliced parts is baked (they are lit live).
 // GT=<gltf-transform deps dir> bun scripts/vivo-injertar-malla.mjs <dir with injerto.json> public/vivo/parada-carga.glb [more.glb]
 //
-// injerto.json: {partes: [{nodo, material?, datos, mapas?: {base, orm}, sin?: ['normalTexture'], rugosidad?}]}. `nodo` is a node name prefix,
+// injerto.json: {partes: [{nodo, material?, nuevo?, datos, mapas?: {base, orm}, sin?: ['normalTexture'], rugosidad?}]}. `nodo` is a node name prefix,
+// `nuevo` a glTF material: the node's primitive of that name, added when the node does not have it yet;
 // `datos` the prefix of <datos>.{POSITION,NORMAL}.f32, .idx.u32 and, if the mesh has them, .TEXCOORD_0.f32 and .COLOR_0.f32 (node coordinates). A part whose node is not in a GLB is skipped.
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -61,7 +62,12 @@ for (const destino of destinos) {
   for (const parte of partes) {
     const nodo = (json.nodes.find((n) => n.name === parte.nodo && n.mesh !== undefined) ?? json.nodes.find((n) => n.name?.startsWith(parte.nodo) && n.mesh !== undefined))
     if (!nodo) continue
-    const prim = json.meshes[nodo.mesh].primitives.find((q) => !parte.material || json.materials[q.material].name === parte.material)
+    const material_ = parte.material ?? parte.nuevo?.name
+    let prim = json.meshes[nodo.mesh].primitives.find((q) => !material_ || json.materials[q.material].name === material_)
+    if (!prim && parte.nuevo) {
+      json.meshes[nodo.mesh].primitives.push(prim = { material: json.materials.push(parte.nuevo) - 1, mode: 4, attributes: {}, extensions: { [DRACO]: { attributes: {} } } })
+      if (parte.nuevo.extensions) json.extensionsUsed = [...new Set([...json.extensionsUsed, ...Object.keys(parte.nuevo.extensions)])]
+    }
     if (!prim) throw new Error(`${destino}: ${parte.nodo} has no ${parte.material} primitive`)
     if (!hechas.has(parte.datos)) hechas.set(parte.datos, await comprimir(parte.datos))
     const { fresco, p, bytes } = hechas.get(parte.datos)
@@ -97,19 +103,20 @@ for (const destino of destinos) {
 
   // drop the accessors and views nothing names any more
   const prims = json.meshes.flatMap((m) => m.primitives)
-  if (json.skins || json.animations || prims.some((p) => p.targets)) throw new Error(`${destino}: skins, animations or morphs are not handled`)
+  if (json.skins || json.animations) throw new Error(`${destino}: skins or animations are not handled`)
   const compactar = (lista, usados) => {
     const nuevo = new Map(), quedan = []
     lista.forEach((x, i) => { if (usados.has(i)) { nuevo.set(i, quedan.length); quedan.push(x) } })
     return [nuevo, quedan]
   }
-  const [deAcc, accs] = compactar(json.accessors, new Set(prims.flatMap((p) => [p.indices, ...Object.values(p.attributes)])))
+  const [deAcc, accs] = compactar(json.accessors, new Set(prims.flatMap((p) => [p.indices, ...Object.values(p.attributes), ...(p.targets ?? []).flatMap((t) => Object.values(t))])))
   json.accessors = accs
   for (const p of prims) {
     p.indices = deAcc.get(p.indices)
     for (const s of Object.keys(p.attributes)) p.attributes[s] = deAcc.get(p.attributes[s])
+    for (const t of p.targets ?? []) for (const s of Object.keys(t)) t[s] = deAcc.get(t[s])
   }
-  const conVista = [...(json.images ?? []), ...json.accessors.filter((a) => a.bufferView !== undefined), ...prims.map((p) => p.extensions?.[DRACO]).filter(Boolean)]
+  const conVista = [...(json.images ?? []), ...json.accessors.filter((a) => a.bufferView !== undefined), ...json.accessors.flatMap((a) => (a.sparse ? [a.sparse.indices, a.sparse.values] : [])), ...prims.map((p) => p.extensions?.[DRACO]).filter(Boolean)]
   const [deVista, quedan] = compactar(json.bufferViews.map((v, i) => [v, vistas[i]]), new Set(conVista.map((x) => x.bufferView)))
   for (const x of conVista) x.bufferView = deVista.get(x.bufferView)
 

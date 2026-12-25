@@ -30,6 +30,7 @@ GRUPOS = {  # empty -> the old materials it carries, and its offset from the old
     "vest_banderin": (("u_oro",), (0.55, -0.62)),
 }
 SUELTOS = {"vest_emblema": ("pp_oro_marca",), "vest_placa": ("u_placa_alu", "u_placa_vz")}  # placed by ray against the new nose
+# vest_emblema comes out here as the bare letters: the hood ornament is spliced on after (scripts/vivo-adorno.mjs)
 antes = set(O)
 bpy.ops.import_scene.gltf(filepath=VIEJO)
 nuevos = [o for o in O if o not in antes]
