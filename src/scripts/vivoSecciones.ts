@@ -601,9 +601,13 @@ export async function arrancar() {
       reflejarLunas(parte)
       await listo(g.scene)
     }
+    // the ground is compiled detached and joins with the truck: its programs are not shared with anything already built
+    const piso = new Group()
+    suelo = agregarSuelo(piso, TELEFONO)
+    await listo(piso)
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
     fresa?.removeFromParent() // the exterior brings its own
-    suelo = agregarSuelo(camion, TELEFONO)
+    camion.add(suelo.grupo)
     medida.fases.exterior = performance.now()
   }
 
