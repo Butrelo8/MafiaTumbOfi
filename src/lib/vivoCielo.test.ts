@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { MeshBasicMaterial, Scene, ShaderLib } from 'three'
-import { agx, agxInverso, aSrgb, CIELO, crearCielo, NIEBLA } from './vivoCielo'
+import { MeshBasicMaterial, MeshStandardMaterial, Scene, ShaderLib } from 'three'
+import { agx, agxInverso, aSrgb, CIELO, crearCielo, NIEBLA, reflejarEnVidrio } from './vivoCielo'
 
 test('the bloom path shows the same sky colours as the direct path', () => {
   for (const color of Object.values(CIELO)) {
@@ -21,4 +21,18 @@ test('the treeline fog patch finds its hooks in the basic shader', () => {
   expect(sombra.vertexShader).toContain('vCielo = mvPosition.xyz')
   expect(sombra.fragmentShader).toContain('cielo(normalize(vCielo).y)')
   expect(sombra.fragmentShader).not.toContain('#include <fog_fragment>')
+})
+
+test('the pane patch keeps the earlier patch of its material and finds its hooks', () => {
+  const material = new MeshStandardMaterial()
+  material.onBeforeCompile = (s) => { s.fragmentShader = '// antes\n' + s.fragmentShader }
+  material.customProgramCacheKey = () => 'cabina'
+  reflejarEnVidrio(material)
+  const sombra = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }
+  material.onBeforeCompile(sombra as never, null as never)
+  expect(sombra.fragmentShader).toStartWith('// antes')
+  expect(sombra.vertexShader).toContain('vAtrasN = inverseTransformDirection(transformedNormal, viewMatrix);')
+  expect(sombra.fragmentShader).toContain('outgoingLight = mix(outgoingLight, quieto, atras);\n#include <opaque_fragment>')
+  expect(material.customProgramCacheKey()).toBe('atrascabina')
+  expect(sombra.fragmentShader).toContain('if (cameraPosition.z > 1.8 && (parabrisas || lejano)) discard;')
 })

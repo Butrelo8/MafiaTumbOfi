@@ -26,7 +26,7 @@ import { apagarCabinaEnCarga } from '../lib/vivoLuces'
 import { bigoteSinBrillo } from '../lib/vivoBigote'
 import { meterTira } from '../lib/vivoMoldura'
 import { apagarColor, colorSoloDesdeFuera, type Caja } from '../lib/vivoColor'
-import { crearCielo } from '../lib/vivoCielo'
+import { crearCielo, reflejarEnVidrio } from '../lib/vivoCielo'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -188,6 +188,7 @@ export async function arrancar() {
   ocluirCabina(raiz)
   const colorFuera = { value: 0 }
   colorSoloDesdeFuera(recuperados, colorFuera) // after ocluirCabina, which replaces the patch instead of chaining it
+  reflejarLunas(raiz) // the cab keeps its own pieces of the rear window, drawn over the exterior's
   // the strawberry in stop 1's view belongs to the exterior, which streams later: a copy of its own covers until that attaches
   const fresa = (await Promise.race([descargaFresa, esperar(ESPERA_APARECER)]))?.scene.getObjectByName('camion')
   if (fresa) {
@@ -597,6 +598,7 @@ export async function arrancar() {
       if (zona === 'carga') apagarCabinaEnCarga(parte) // the cab lamps cast no shadow: they would light the load through the roof
       hornearExterior(parte, radiancia, oclusion, TELEFONO) // last: the bake wraps the patches above
       meterTira(parte) // after the bake, which matches vertices by the shipped positions
+      reflejarLunas(parte)
       await listo(g.scene)
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
@@ -963,6 +965,13 @@ function ocluirCabina(g: Object3D) {
     m.customProgramCacheKey = () => 'cabina'
     m.userData.cabina = u
   })
+}
+
+/** The sky in the rear window, on every pane material under `o`; call once every other patch is on them. */
+function reflejarLunas(o: Object3D) {
+  const lunas = new Set<Material>()
+  o.traverse((m) => { const mat = (m as Mesh).material as Material | undefined; if (mat?.name === 'web_vidrio') lunas.add(mat) })
+  lunas.forEach(reflejarEnVidrio)
 }
 
 /** Cycles thin glass -> see-through dark sheets (lab/vivo did the same). */

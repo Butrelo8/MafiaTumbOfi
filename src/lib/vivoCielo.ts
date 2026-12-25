@@ -100,3 +100,34 @@ void main() {
 
   return { cupula, poner, fundir }
 }
+
+// The rear window, as the screen should show the sky in it: the warm haze low on the pane, the slate above.
+const REFLEJO: [RGB, RGB] = [[46, 38, 36], [27, 30, 45]]
+
+/** Quiets the glass panes that face backward: the night map's amber lamps mostly greyed and dimmed, and one broad reflection
+ * of the sky across the pane. In the truck's frame, which is the world's. Both paths tone map it, so one radiance serves. */
+export function reflejarEnVidrio(material: Material) {
+  const [abajo, arriba] = REFLEJO.map((c) => `vec3(${agxInverso(c).map((v) => v.toFixed(5)).join(', ')})`)
+  const antes = material.onBeforeCompile, clave = material.customProgramCacheKey()
+  material.onBeforeCompile = (s, r) => {
+    antes.call(material, s, r)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAtrasP, vAtrasN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+vAtrasP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vAtrasN = inverseTransformDirection(transformedNormal, viewMatrix);`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAtrasP, vAtrasN;')
+      .replace('#include <opaque_fragment>', `// all panes are one mesh with no depth sort, so from behind the windshield and the far side windows, seen through the cab,
+// would cover the rear one: leave them out
+vec3 n = normalize(vAtrasN);
+bool parabrisas = abs(n.z) > 0.4 && vAtrasP.z < 0.0, lejano = abs(n.x) > 0.5 && (vAtrasP.x - 1.72) * (cameraPosition.x - 1.72) < 0.0;
+if (cameraPosition.z > 1.8 && (parabrisas || lejano)) discard;
+float atras = smoothstep(0.5, 0.8, abs(normalize(vAtrasN).z)) * step(1.0, vAtrasP.z)
+  * step(vAtrasP.z, cameraPosition.z); // both faces of the pane, only when looked at from behind
+vec3 quieto = mix(vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722))), outgoingLight, 0.4) * 0.3;
+float banda = smoothstep(0.45, 0.0, abs(vAtrasP.x * 0.5 + vAtrasP.y - 2.45));
+quieto += mix(${abajo}, ${arriba}, smoothstep(1.2, 1.75, vAtrasP.y)) * (1.0 + 0.5 * banda);
+outgoingLight = mix(outgoingLight, quieto, atras);
+#include <opaque_fragment>`)
+  }
+  material.customProgramCacheKey = () => 'atras' + clave
+}
