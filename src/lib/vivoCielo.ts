@@ -6,11 +6,11 @@ export type RGB = [number, number, number]
 
 /** sRGB 0-255, as they are meant to look on screen: the haze at the horizon (also the fog's colour), a slate a few degrees up
  * and the night overhead. */
-export const CIELO: Record<'horizonte' | 'medio' | 'alto', RGB> = { horizonte: [62, 52, 49], medio: [37, 40, 55], alto: [15, 21, 38] }
+export const CIELO: Record<'horizonte' | 'medio' | 'alto', RGB> = { horizonte: [86, 70, 61], medio: [49, 50, 66], alto: [15, 21, 38] }
 /** Metres of view depth. Nothing is fogged this near; everything is gone this far, short of the far plane (320). */
 export const NIEBLA = { cerca: 12, lejos: 230 }
 /** The haze the treelines carry even up close, so they read as a layer of hills between the dark roadside and the sky. */
-const CALINA = 0.25
+const CALINA = 0.14
 
 // three r181's AgX (tonemapping_pars_fragment), column-major, to find what the bloom path has to draw
 const por = (m: number[], v: RGB): RGB => [0, 1, 2].map((i) => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2]) as RGB
@@ -44,8 +44,8 @@ export function agxInverso(srgb: RGB): RGB {
 const FUNCION = /* glsl */ `
 uniform vec3 uHorizonte, uMedio, uAlto;
 vec3 cielo(float h) {
-  vec3 c = mix(uHorizonte, uMedio, smoothstep(0.0, 0.06, h));
-  return mix(c, uAlto, smoothstep(0.08, 0.42, h));
+  vec3 c = mix(uHorizonte, uMedio, smoothstep(0.0, 0.1, h));
+  return mix(c, uAlto, smoothstep(0.11, 0.45, h));
 }`
 
 export function crearCielo(scene: Scene) {
