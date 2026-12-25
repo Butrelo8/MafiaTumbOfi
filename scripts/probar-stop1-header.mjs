@@ -181,8 +181,8 @@ async function leerRedes([width, height]) {
 
 try {
   const telefonos = [[390, 664], [390, 844], [375, 667], [430, 932]]
-  // the last two read with reduced motion: nothing holds or fades there, the copy just scrolls
-  const tamanos = await Promise.all([...telefonos, [1440, 900], [390, 664, 'reduce'], [1440, 900, 'reduce']].map(leerTamano))
+  // the last three read with reduced motion: nothing holds or fades there, the copy just scrolls
+  const tamanos = await Promise.all([...telefonos, [1440, 900], [390, 664, 'reduce'], [390, 844, 'reduce'], [1440, 900, 'reduce']].map(leerTamano))
   const choques = {}
   for (const t of tamanos) {
     console.log(`${t.nombre}: ${t.medidas} positions, over the header: ${JSON.stringify(t.choques)}`)
