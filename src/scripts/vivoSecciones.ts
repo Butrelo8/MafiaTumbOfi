@@ -1,7 +1,7 @@
 // The live scene at /escena: the truck sways in place while the road wraps under it.
 // The console cut opens the rail. The cast and the next sightline stream after the first frame.
 import {
-  MathUtils, WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Object3D, Vector3, Color, FogExp2, AgXToneMapping, SRGBColorSpace,
+  MathUtils, WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Object3D, Vector3, Color, AgXToneMapping, SRGBColorSpace,
   AnimationMixer, LoopPingPong, MeshStandardMaterial, MeshBasicMaterial, SpotLight, PointLight, HemisphereLight,
   PMREMGenerator, Box3, Matrix4, BufferGeometry, BufferAttribute, InstancedMesh, DataTexture, type Material, type Texture, type SkinnedMesh,
   TextureLoader, RepeatWrapping, SphereGeometry, BackSide, EquirectangularReflectionMapping, ClampToEdgeWrapping, DoubleSide, AdditiveBlending, Frustum,
@@ -26,6 +26,7 @@ import { apagarCabinaEnCarga } from '../lib/vivoLuces'
 import { bigoteSinBrillo } from '../lib/vivoBigote'
 import { meterTira } from '../lib/vivoMoldura'
 import { apagarColor, colorSoloDesdeFuera, type Caja } from '../lib/vivoColor'
+import { crearCielo } from '../lib/vivoCielo'
 
 interface Datos {
   periodo: number; velocidad: number; carriles: { mismo: number[]; contrario: number[] }
@@ -81,12 +82,10 @@ export async function arrancar() {
   renderer.outputColorSpace = SRGBColorSpace
   const provisional = entornoProvisional(renderer) // while the files travel
   const scene = new Scene()
-  // sky and fog: a warm grey for the lit haze of Cycles' fog volume (scripts/comparar-luz.py, variant B of three: stops 2, 4, 5
-  // L* -10.6, -2.7, -4.5 against Cycles, from -13.4, -6.8, -11.0 with the old near-black)
-  scene.background = new Color(0x3a352e)
-  scene.fog = new FogExp2(0x3a352e, 0.016)
+  const cielo = crearCielo(scene) // sky and fog (vivoCielo.ts)
+  scene.add(cielo.cupula)
   scene.environmentIntensity = 0.4 // night map: a plain sky until the HDR arrives (cargarNoche); the studio RoomEnvironment needed 0.12
-  const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog leaves e^-9 at 250 m
+  const cam = new PerspectiveCamera(40, 1, 0.03, 320) // the fog is whole at NIEBLA.lejos
 
   // one of them failing or hanging left every stop on the first still: the stills of their own stops are better
   const llegadas = await Promise.race([descargas, esperar(ESPERA_ARCHIVOS)]).catch((e) => { console.error('[vivo] core files', e); return null })
@@ -145,7 +144,7 @@ export async function arrancar() {
   const vias = new Group()
   scene.add(vias)
   let verge: ReturnType<typeof roadside> | undefined
-  vias.add(mundoHorneado(horno))
+  vias.add(mundoHorneado(horno, cielo.fundir))
   scene.add(charcoFaros(horno[2]))
   // pole sweep on the truck: a real light only at the two poles nearest the cab, following the world
   // vivo.json's postes is [[0, 0, 0]] (luz_poste lives in the instanced w_farola collection; its matrix is never evaluated), which
@@ -496,6 +495,7 @@ export async function arrancar() {
         texRotulo.offset.y = 1 - (filaRotulo[actual] + 1) * FILA
       }
     }
+    cielo.poner(!!bloom)
     const r0 = performance.now()
     if (bloom) bloom.render(); else renderer.render(scene, cam)
     medida.renderMs.push(performance.now() - r0)
@@ -642,13 +642,13 @@ export async function arrancar() {
       fusionar(copia, () => false)
       copia.traverse((o) => {
         const m = o as Mesh
-        if (m.isMesh) m.material = Object.assign((m.material as Material).clone(), { transparent: true })
+        if (m.isMesh) m.material = cielo.fundir(Object.assign((m.material as Material).clone(), { transparent: true }), 0)
       })
       // title label in front of its green panel: portico_b's at z 7.0, 0.09 m before the sign plane; arco_c's at z 6.2, 0.49 m
       const [yl, zl, w] = s === portico ? [y + k * d.periodo - 0.09, 7.0, 3.2] : [y + k * d.periodo - 0.49, 6.2, 3.0]
       const h = w * 170 / 1024 // the atlas row is 1024 x 170 px
       const rotulo = new Mesh(quad([[1.72 - w / 2, yl, zl - h / 2], [1.72 + w / 2, yl, zl - h / 2], [1.72 + w / 2, yl, zl + h / 2], [1.72 - w / 2, yl, zl + h / 2]],
-        [[0, 0], [1, 0], [1, FILA], [0, FILA]]), mRotulo.clone())
+        [[0, 0], [1, 0], [1, FILA], [0, FILA]]), cielo.fundir(mRotulo.clone(), 0))
       rotulo.renderOrder = 1
       rotulo.geometry.computeBoundingBox()
       cajasRotulo.push(rotulo.geometry.boundingBox!)
@@ -730,7 +730,7 @@ function quad(c: V3[], uv: number[][]) {
 
 /** Road tile (repeats along y; v = y / 192, the tile's top row is y 192), the terrain beyond it (its edge columns stretch out
  * to 300 m) and the two treeline cards (u = -y / 192, the card's first column is y 192). */
-function mundoHorneado([suelo, ancho, , der, izq]: Texture[]) {
+function mundoHorneado([suelo, ancho, , der, izq]: Texture[], fundir: (m: Material) => Material) {
   const { periodo: P, ya, yb } = HORNO
   for (const t of [suelo, ancho, der, izq]) t.wrapS = t.wrapT = RepeatWrapping
   ancho.wrapS = ClampToEdgeWrapping
@@ -745,7 +745,7 @@ function mundoHorneado([suelo, ancho, , der, izq]: Texture[]) {
   const [z0, z1] = HORNO.cards
   for (const [x, t] of [[40, der], [-46, izq]] as const) {
     g.add(new Mesh(quad([[x, ya, z0], [x, yb, z0], [x, yb, z1], [x, ya, z1]], [[-ya / P, 0], [-yb / P, 0], [-yb / P, 1], [-ya / P, 1]]),
-      basico(t, { alphaTest: 0.5, side: DoubleSide })))
+      fundir(basico(t, { alphaTest: 0.5, side: DoubleSide }))))
   }
   g.traverse((o) => (o.userData.solo = true)) // own materials, nothing to merge
   return g

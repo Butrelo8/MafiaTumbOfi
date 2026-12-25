@@ -97,9 +97,9 @@ export function roadside(compilar?: (o: Object3D) => Promise<unknown>) {
   }
   make([[-.09, .09, 0, 1.05]], 0xaaa69a, posts)
   make([[-.095, .095, .72, .88]], 0xe8c487, posts, true)
-  make([[-.06, .06, 0, 1.25], [-6, 6, .4, .45], [-6, 6, .95, 1]], 0x665c4b, fences)
+  make([[-.06, .06, 0, 1.25], [-6, 6, .4, .45], [-6, 6, .95, 1]], 0x47443e, fences)
   instanced(polygons([[[-1.2, 0], [-1, .48], [-.62, .66], [-.22, .52], [.16, .82], [.55, .68], [.9, .44], [1.15, 0]]]),
-    new MeshBasicMaterial({ color: 0x3f3d32, side: DoubleSide }), shrubs) // near the fog: flat cut-outs behind the header buttons (review V8)
+    new MeshBasicMaterial({ color: 0x242722, side: DoubleSide }), shrubs) // dark: lighter, they read as flat cut-outs (review V8)
   for (let k = -1; k <= 2; k++) for (let i = 0; i < 8; i++) {
     const z = k === 0 && i === 0 ? 7 : k * PERIODO + i * 96 + 48
     const board: [number, number] = [k === 0 && i === 0 ? -6 : i % 2 ? 9.5 : -9.5, z]
@@ -126,7 +126,7 @@ export function roadside(compilar?: (o: Object3D) => Promise<unknown>) {
     [[-.5, 1.4], [.5, 1.4], [.5, 2.7], [-.5, 2.7]],
     [[1.7, 5.2], [2.7, 5.2], [2.7, 6.6], [1.7, 6.6]],
   ])
-  const stone = new MeshBasicMaterial({ color: 0x6a5e50, side: DoubleSide })
+  const stone = new MeshBasicMaterial({ color: 0x47434a, side: DoubleSide })
   const glow = new MeshBasicMaterial({ color: 0xf0b66b, side: DoubleSide, toneMapped: false })
   for (const [x, z] of [[35, 38], [-30, -38]]) {
     const stop = new Group()
@@ -143,7 +143,7 @@ export function roadside(compilar?: (o: Object3D) => Promise<unknown>) {
   new TextureLoader().load('/vivo/llantera.webp', (map) => {
     const tiendas = new Group()
     map.colorSpace = SRGBColorSpace
-    const material = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
+    const material = new MeshBasicMaterial({ map, color: 0xb8b8b8, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
     const positions: number[] = [], uvs: number[] = [], indices: number[] = []
     const addShop = (x0: number, z0: number, x1: number, z1: number, h: number, reverse: boolean) => {
       const n = positions.length / 3
