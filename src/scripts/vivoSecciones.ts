@@ -280,6 +280,7 @@ export async function arrancar() {
   const frustum = new Frustum(), cajaR = new Box3(), PV = new Matrix4()
 
   let ruedas: Ruedas = { giros: [], estelas: [] } // built with the streamed exterior
+  let suelo: ReturnType<typeof agregarSuelo> | undefined
 
   // ---- loop
   const medida = { frameMs: [] as number[], renderMs: [] as number[], ttff: 0, calls: 0, tris: 0, ir, cargado: false, senales,
@@ -496,6 +497,7 @@ export async function arrancar() {
       }
     }
     cielo.poner(!!bloom)
+    suelo?.poner(!!bloom)
     const r0 = performance.now()
     if (bloom) bloom.render(); else renderer.render(scene, cam)
     medida.renderMs.push(performance.now() - r0)
@@ -599,7 +601,7 @@ export async function arrancar() {
     }
     for (const g of exterior) camion.add(g.scene.getObjectByName('camion')!)
     fresa?.removeFromParent() // the exterior brings its own
-    agregarSuelo(camion, TELEFONO)
+    suelo = agregarSuelo(camion, TELEFONO)
     medida.fases.exterior = performance.now()
   }
 

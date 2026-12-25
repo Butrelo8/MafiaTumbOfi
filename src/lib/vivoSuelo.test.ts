@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { RADIO_NEUMATICO, RUEDAS_TRASERAS } from './vivoSuelo'
+import { NEUMATICOS, RADIO_NEUMATICO, RUEDAS_TRASERAS } from './vivoSuelo'
 
 const extras = new URL('../../public/vivo/camion_extras.glb', import.meta.url)
 const glb = readFileSync(extras)
@@ -25,5 +25,11 @@ describe('vivoSuelo', () => {
       expect(Math.abs(rueda.posicion[1] - RADIO_NEUMATICO)).toBeLessThan(0.002)
     }
     expect(RUEDAS_TRASERAS.map((r) => r.nombre)).toEqual(['rueda0', 'rueda1'])
+  })
+  test('the contact shadow has a patch where each of the four tyres meets the road', () => {
+    for (const nombre of ['rueda0', 'rueda1', 'rueda2', 'rueda3']) {
+      const [x, , z] = datos.nodes.find((n) => n.name === nombre)!.translation!
+      expect(NEUMATICOS.some(([nx, nz]) => Math.hypot(nx - x, nz - z) < 0.15)).toBe(true)
+    }
   })
 })
