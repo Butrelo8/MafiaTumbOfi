@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { Group, Mesh, MeshBasicMaterial } from 'three'
+import { Group, Mesh, MeshBasicMaterial, Vector3, type BufferAttribute } from 'three'
 import { agregarSuelo, NEUMATICOS, RADIO_NEUMATICO, RUEDAS_TRASERAS } from './vivoSuelo'
 
 const extras = new URL('../../public/vivo/camion_extras.glb', import.meta.url)
@@ -38,7 +38,43 @@ function conLienzoFalso<T>(hacer: () => T) {
   try { return hacer() } finally { globalThis.document = antes }
 }
 
+/** The ground as the page hangs it: where the scene script adds it and how it sways the truck, both read from that script. */
+function alturaMinima(telefono: boolean) {
+  const guion = readFileSync(new URL('../scripts/vivoSecciones.ts', import.meta.url), 'utf8')
+  const padres = [...guion.matchAll(/(\w+)\.add\(suelo\.grupo\)/g)].map((m) => m[1])
+  const vaiven = [...guion.matchAll(/camion\.(rotation\.z|rotation\.x|position\.y) = (k \* .+)$/gm)]
+    .map((m) => ({ eje: m[1], valor: new Function('k', 'tiempo', `return ${m[2]}`) as (k: number, tiempo: number) => number }))
+  expect(padres).toHaveLength(1)
+  expect(vaiven.map((v) => v.eje).sort()).toEqual(['position.y', 'rotation.x', 'rotation.z'])
+
+  const scene = new Group(), camion = new Group()
+  scene.add(camion)
+  const { grupo } = conLienzoFalso(() => agregarSuelo(new Group(), telefono))
+  const colgar = { scene, camion }[padres[0] as 'scene' | 'camion']
+  expect(colgar).toBeDefined()
+  colgar.add(grupo)
+
+  const mallas = grupo.children as Mesh[], p = new Vector3()
+  let minima = Infinity
+  // the sway's frequencies are whole tenths of rad/s: it repeats every 2π / 0.1 s
+  for (let tiempo = 0; tiempo < 20 * Math.PI; tiempo += 1 / 60) {
+    for (const { eje, valor } of vaiven) {
+      const [de, cual] = eje.split('.') as ['rotation' | 'position', 'x' | 'y' | 'z']
+      camion[de][cual] = valor(1, tiempo)
+    }
+    scene.updateMatrixWorld(true)
+    for (const m of mallas) {
+      const esquinas = m.geometry.attributes.position as BufferAttribute
+      for (let i = 0; i < esquinas.count; i++) minima = Math.min(minima, p.fromBufferAttribute(esquinas, i).applyMatrix4(m.matrixWorld).y)
+    }
+  }
+  return minima
+}
+
 describe('vivoSuelo', () => {
+  test('the ground quads stay above the road through the whole sway of the truck', () => {
+    for (const telefono of [true, false]) expect(alturaMinima(telefono)).toBeGreaterThan(0)
+  })
   test('the light canvases are one flat colour under the alpha, on a phone and on a desktop', () => {
     for (const telefono of [true, false]) {
       const { grupo } = conLienzoFalso(() => agregarSuelo(new Group(), telefono))

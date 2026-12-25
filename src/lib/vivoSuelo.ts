@@ -17,7 +17,10 @@ export const CALAVERAS: [number, number][] = [[1.07, 1.62], [2.37, 1.62]]
  * (desktop only, where the road there is pure black), the contact shadow, darkest at the tyres, and a short red falloff under
  * each tail lamp. A phone also keeps its faint pool behind the rear bumper: at its rear stop the space under the truck read as a
  * black hole (review V7). The glows are additive and given as the colour they add on screen; `poner(true)` while the frame goes
- * through the bloom's linear target. */
+ * through the bloom's linear target.
+ *
+ * The page hangs the group from the scene, not from the truck: the truck's root sits at the origin, so the coordinates hold, and
+ * its sway would push the quads under the asphalt, which cuts them along a straight line. */
 export function agregarSuelo(camion: Object3D, telefono = false) {
   const suelo = new Group()
   suelo.name = 'suelo_exterior'
