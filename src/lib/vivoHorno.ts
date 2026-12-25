@@ -290,6 +290,14 @@ const BRILLO_MIN = '0.03'
 /** The share of its albedo a near-black texel of a head keeps, with no floor: hair, brows, moustache, beard and a cap's brim. */
 const PELO = '0.75'
 const CABEZA = /(Head|HeadTop_End|Neck)(_\d+)?$/
+// A phone's light on a head is one smooth function (scripts/vivo-caras-suavizar.mjs), which evens the bake's noise but also takes
+// every shadow under a brow, a lid or a nose; a desktop keeps them from its lamps, normal and occlusion maps. Put them back from the
+// surface normal against where those lamps are (above and ahead, in the truck's frame): no light object, only this factor.
+const LAMPARAS_DIR = 'vec3(0.0, 0.9, -0.44)'
+/** The head's factor facing away from the lamps (warm, so the sockets and cheeks keep colour) and facing them. */
+const SOMBRA = 'vec3(0.48, 0.34, 0.27)', LUZ = 'vec3(1.2, 1.12, 1.04)'
+/** How much of its light a head's bright, colourless texel keeps: the eye whites, which the lids shade on a desktop. */
+const BLANCO = '0.62'
 
 /** How much of each vertex follows the head's bones (the neck too: the beard hangs on it). */
 function pesoCabeza(m: SkinnedMesh) {
@@ -329,12 +337,22 @@ export function hornearReparto(g: Object3D, horno: Horno, tag: string) {
     // the live page's environment gave near-black textures (a cap's crown) a dim sheen that an unlit material loses: lift the albedo's
     // floor. Not on a head's hair: under the baked light the floor turned it grey, so there the near-black texels keep PELO of themselves
     sin.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cabeza;\nvarying float vCabeza;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cabeza;\nvarying float vCabeza;\nvarying float vForma;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCabeza = cabeza;')
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCabeza;')
+        // the skinned normal exists by here (meshbasic builds it for a skinned mesh)
+        .replace('#include <project_vertex>', `#include <project_vertex>
+vForma = 1.0;
+#ifdef USE_SKINNING
+vForma = smoothstep(-0.35, 0.95, dot(normalize(inverseTransformDirection(transformedNormal, viewMatrix)), ${LAMPARAS_DIR}));
+#endif`)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCabeza;\nvarying float vForma;')
         .replace('#include <map_fragment>', `#include <map_fragment>
 float pelo = vCabeza * (1.0 - smoothstep(0.03, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))));
-diffuseColor.rgb = diffuseColor.rgb * mix(1.0, ${PELO}, pelo) + ${BRILLO_MIN} * (1.0 - pelo);`)
+diffuseColor.rgb = diffuseColor.rgb * mix(1.0, ${PELO}, pelo) + ${BRILLO_MIN} * (1.0 - pelo);
+float alto = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), bajo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+float blanco = vCabeza * smoothstep(0.3, 0.5, alto) * (1.0 - smoothstep(0.15, 0.3, (alto - bajo) / max(alto, 1e-4)));`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb *= mix(vec3(1.0), mix(${SOMBRA}, ${LUZ}, vForma), vCabeza) * mix(1.0, ${BLANCO}, blanco);`)
     }
     m.material = sin
   })

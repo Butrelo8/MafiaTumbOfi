@@ -233,6 +233,9 @@ describe('baked cabin light', () => {
     ;(body.material as unknown as MeshBasicMaterial).onBeforeCompile(sh as never, null as never)
     expect(sh.vertexShader).toContain('vCabeza = cabeza;')
     expect(sh.fragmentShader).toContain('* (1.0 - pelo)')
+    // the head's form and the eye whites: from the skinned normal, on the head only
+    expect(sh.vertexShader).toContain('dot(normalize(inverseTransformDirection(transformedNormal, viewMatrix))')
+    expect(sh.fragmentShader).toContain('vForma), vCabeza) * mix(1.0,')
   })
 
   test('opening body (`<rig>_cuerpo`) takes its own `cuerpo/<rig>` bake, per vertex, and its flat factor elsewhere', () => {
