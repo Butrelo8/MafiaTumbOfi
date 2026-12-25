@@ -91,6 +91,13 @@ function manchas(ancho: number, alto: number, lista: Mancha[], plano: number, rg
     ctx.fillRect(-1, -1, 2, 2)
     ctx.restore()
   }
+  // WebKit reads the faint texels of a white gradient back as colours (speckles on the road): alpha alone carries the shape.
+  // The shadow is not additive, and a premultiplied canvas could not hold its near black exactly
+  if (rgb === '255, 255, 255') {
+    const pixeles = ctx.getImageData(0, 0, ancho, alto)
+    for (let i = 0; i < pixeles.data.length; i += 4) pixeles.data.fill(255, i, i + 3)
+    ctx.putImageData(pixeles, 0, 0)
+  }
   const textura = new CanvasTexture(canvas)
   textura.colorSpace = SRGBColorSpace
   return textura
