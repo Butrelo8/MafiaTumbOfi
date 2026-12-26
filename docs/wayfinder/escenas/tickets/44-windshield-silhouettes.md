@@ -1,12 +1,12 @@
 ---
 title: Show the band as silhouettes through the windshield
 type: build
-status: built, owner checks live
+status: closed
 assignee:
 gate:
 blocked_by: []
-closed_as:
-gist:
+closed_as: dropped
+gist: Superseded: the owner found the tint too dark (2026-12-22); the windshield is clear and the riders are lit
 ---
 
 ## Question
@@ -50,3 +50,5 @@ reflection, the side windows somewhat darker, and the riders are lit (`src/scrip
 `iluminarReparto`; the other stops keep the cab's own glass and bake). The name strip is fitted to the glass outline at load
 (`src/lib/vivoFranja.ts`, test against the shipped GLB), and the old truck's dash pennant, which floated outside the windshield,
 is removed. `scripts/medir-parabrisas.mjs` still measures how much of the glass crop the band changes.
+
+Superseded: the owner found the tint too dark (2026-12-22); the windshield is clear and the riders are lit
