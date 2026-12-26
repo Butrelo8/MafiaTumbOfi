@@ -56,7 +56,7 @@ const paradas = [
     section a { min-height: 44px; box-sizing: border-box; }
     section a:focus-visible { outline: 3px solid var(--focus-ring); }
     .cuerpo { pointer-events: auto; display: block; box-sizing: border-box; max-width: 30rem; margin: 0 0 .5rem; padding: .5rem 1rem; background: var(--panel); list-style: none; }
-    #gira .cuerpo { max-width: min(24rem, 25vw); }
+    #gira .cuerpo { max-width: clamp(14rem, 25vw, 24rem); } /* 14rem: the WhatsApp key keeps its label on two lines */
     .cuerpo p, .cuerpo ul { margin: 0; padding: 0; list-style: none; }
     div.cuerpo > * + * { margin-top: .5rem; }
     .cuerpo a:not(.boton) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
