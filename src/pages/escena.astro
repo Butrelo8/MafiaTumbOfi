@@ -73,6 +73,8 @@ const paradas = [
     @media (prefers-reduced-motion: reduce) {
       #lienzo, #respaldo { display: none; }
       section { background: var(--bg); }
+      /* opaque sections at the title's z-index, and later in the page, paint over it; the canvas main had to beat is gone here */
+      main { z-index: 1; }
       .still { display: block; }
     }
     @media (max-width: 600px) {
