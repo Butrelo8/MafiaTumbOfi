@@ -163,20 +163,20 @@ export function adornos(i: number): Adorno[] {
     // the cut's face: three strata of broken ledges, each outcrop a few overlapping rocks with fragments at its foot,
     // bare earth between them
     for (const [base, sube] of [[5, 0.022], [6.5, -0.016], [8.1, 0.012]]) {
-      for (let z = entre(12, 17); z < 92; z += entre(4.5, 7.5)) {
+      for (let z = entre(12, 17); z < 92; z += entre(7.5, 11)) {
         const e = base + sube * (z - 50), n = 5 + Math.floor(entre(0, 4))
         for (let k = 0; k < n; k++) {
           const r = entre(0.4, 0.95), zz = z + entre(-2.2, 2.2)
           if (enCorte(1, d0 + zz) > 0.4) poner('roca', 1, e + entre(-0.3, 0.3), zz, r * 1.5, r, r * 1.9)
         }
-        for (let k = 0; k < 6; k++) {
-          const zz = z + entre(-2.6, 2.6)
+        for (let k = 0; k < 4; k++) {
+          const zz = z + entre(-2.4, 2.4)
           if (enCorte(1, d0 + zz) > 0.4) poner('roca', 1, e - entre(0.55, 1.15), zz, 0.45, entre(0.1, 0.26))
         }
       }
     }
     // loose stones at the foot of the cut
-    for (let k = 0; k < 90; k++) {
+    for (let k = 0; k < 50; k++) {
       const z = entre(14, 90)
       if (enCorte(1, d0 + z) > 0.3) poner('roca', 1, entre(2.1, 4.6), z, 0.5, entre(0.08, 0.32))
     }

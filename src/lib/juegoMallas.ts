@@ -33,7 +33,7 @@ function suelo(lado: number, zona: number, d: number, e: number) {
   // dry country: olive ground and straw patches, a soft bank behind the gravel
   const c = new Color(zona < 2 ? 0x38321f : zona < 2.6 ? 0x33321f : zona < 4.1 ? 0x25271c : 0x3a4027)
   const mancha = (a: number, b: number) => Math.min(1, Math.max(0, a * b - (b - 1) / 2))
-  if (zona >= 7) c.setHex(0x40462a).lerp(new Color(0x565333), mancha(manchas(e, d, lado), 2.4))
+  if (zona >= 7) c.setHex(0x40462a).lerp(new Color(0x565333), mancha(manchas(e, d, lado), 2.4)).multiplyScalar(0.72)
   // bare earth in long streaks on the bank
   if (zona > 3.8 && zona < 11) c.lerp(new Color(0x574033), Math.min(1, Math.max(0, manchas(e * 8 + 40, d, lado) * 5 - 2.6)))
   const corte = Math.min(1, enCorte(lado, d) * 2)
@@ -181,20 +181,20 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       case 'mata': {
         for (let k = 0; k < 6; k++) {
           const t = k * 1.05 + r(k) * 2
-          hoja([x, y - 0.05, z], [x + Math.cos(t) * medio * 0.9, y + alto * (0.55 + 0.45 * r(k + 3)), z + Math.sin(t) * medio * 0.9], medio * 0.13, paja, 0.6, 1.7)
+          hoja([x, y - 0.05, z], [x + Math.cos(t) * medio * 0.9, y + alto * (0.55 + 0.45 * r(k + 3)), z + Math.sin(t) * medio * 0.9], medio * 0.13, paja, 0.5, 1.2)
         }
         break
       }
-      // thorn scrub: low, irregular clumps on short crooked stems
+      // thorn scrub: a low mound of irregular lumps sitting on the ground, leaves and twigs poking out; no bare stem
       case 'arbusto': {
+        const gordo = Math.min(medio * 0.52, alto * 0.48)
         for (let k = 0; k < 5; k++) {
-          const t = k * 1.26 + r(k) * 1.4, a = medio * (k ? 0.25 + 0.3 * r(k + 5) : 0), h = alto * (0.3 + 0.45 * r(k + 9))
-          const c: V = [x + Math.cos(t) * a, y + h, z + Math.sin(t) * a]
-          rama([x, y - 0.05, z], c, 0.035, 0.012, 0x3a3026)
-          forma(PIEDRAS[(s + k) % 3], matriz(c, [medio * 0.4, alto * 0.26, medio * 0.4], [0, t, 0]), verde, [y - alto * 0.3, alto])
+          const t = k * 1.55 + r(k) * 1.2, a = medio * (k ? 0.32 + 0.22 * r(k + 5) : 0), g = gordo * (k < 2 ? 1 : 0.6 + 0.25 * r(k + 3))
+          const c: V = [x + Math.cos(t) * a, y + g * 0.3 + (k < 2 ? 0 : alto * 0.3 * r(k + 9)), z + Math.sin(t) * a]
+          forma(PIEDRAS[(s + k) % 3], matriz(c, [g, g * (k ? 1 : 1.2), g], [0, t, 0]), verde, [y, alto * 0.8])
           for (let j = 0; j < 3; j++) {
             const v = t + (j - 1) * 1.3
-            hoja(c, [c[0] + Math.cos(v) * medio * 0.62, c[1] + alto * (0.34 * r(k * 3 + j) - 0.08), c[2] + Math.sin(v) * medio * 0.62], 0.07, verde, 0.9, 1.6)
+            hoja(c, [c[0] + Math.cos(v) * g * 1.5, c[1] + g * (1.6 * r(k * 3 + j) - 0.3), c[2] + Math.sin(v) * g * 1.5], 0.07, verde, 0.9, 1.4)
           }
         }
         break
@@ -203,6 +203,7 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       case 'arbol': {
         const pelon = s % 3 === 0, corteza = pelon ? 0x6a5d4e : 0x40342a
         const tallos = 2 + (s % 2)
+        if (!pelon) forma(PIEDRAS[s % 3], matriz([x, y + alto * 0.08, z], [alto * 0.2, alto * 0.2, alto * 0.2], [0, s, 0]), verde, [y, alto * 0.4])
         for (let k = 0; k < tallos; k++) {
           const t = k * ((2 * Math.PI) / tallos) + r(k) * 1.5, abre = medio * (0.2 + 0.25 * r(k + 4))
           const pie: V = [x + Math.cos(t) * 0.12, y - 0.1, z + Math.sin(t) * 0.12]
@@ -240,7 +241,7 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       case 'roca': {
         const m = (altura(lado, e + 0.5, d) - altura(lado, e - 0.5, d)), l = Math.hypot(m, 1), hunde = alto * 0.12
         const donde: V = [x + (lado * m * hunde) / l, y - hunde / l + alto * 0.08, z]
-        forma(PIEDRAS[s % 3], matriz(donde, [alto * (0.95 + 0.2 * r(1)), alto * (0.62 + 0.25 * r(2)), alto * (1.15 + 0.5 * r(3))], [0, r(4) - 0.5, (r(5) - 0.5) * 0.3]), [0x786655, 0x6c5c4c, 0x826f5a][s % 3], [y - alto * 0.55, alto * 1.1])
+        forma(PIEDRAS[s % 3], matriz(donde, [alto * (0.95 + 0.2 * r(1)), alto * (0.5 + 0.2 * r(2)), alto * (1.2 + 0.5 * r(3))], [0, r(4) - 0.5, (r(5) - 0.5) * 0.3]), [0x605244, 0x55483b, 0x685849][s % 3], [y - alto * 0.55, alto * 1.1])
         break
       }
       case 'monte': {

@@ -22,27 +22,27 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 
 ## State
 Commits: `ff3203c`, `354afa1`, `383a1f9` (land, sky, ridges), `524e7e4` + `c6802b9` (r2: the owner's notes), `536cb29`
-(r3: Astra's three notes, `~/cc-out/director/mto-game-world/turn-2.json`; the chevrons stay, smolship's override).
-Stills: `~/cc-out/mto-juego/mundo/r3/`. Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
++ the commit holding this text (r3: Astra's three notes, `~/cc-out/director/mto-game-world/turn-2.json`; the chevrons stay, smolship's override).
+Stills: `~/cc-out/mto-juego/mundo/r3b/` (r3/ is before the scrub fix). Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
 
 Astra's review was to be the last round before the owner looks.
 
 Still boxes: the tyre shop (`llantera`) and its roadside board (`aviso`). The toll plaza is not there at all: tramo 3
 (`PERIODO` 288-384 m) is field plus the overpass at z 48; a caseta has to move the overpass or sit clear of it.
 
-Open question for the director or the owner: Astra's field colour (#40462A, lit about 70-76 of 255) is brighter than unlit
-asphalt (34-43), against the brief's "sides darker than lanes". Built to Astra's values.
+Open question for the director or the owner: the field is built to Astra's #40462A and is still brighter than unlit asphalt
+(measured in the report), against the brief's "sides darker than lanes".
 
-Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r3`
+Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r3b`
 (`/juego-gris/` is the flat grey view). 4585 stays on the version the owner played; leave it. My 4586 server dies with my
-session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r3 4586` (background). It caches in
+session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r3b 4586` (background). It caches in
 memory: copy a new build to a new folder and restart.
 
 ## Numbers
-First load 2,862,703 B (old: 2,973,535). Draw calls 90-96 (old: 101-107), triangles 630k-680k (old: 540k), no page errors.
+First load 2,862,853 B (old: 2,973,535). Stills: 90-94 draw calls (old build: 101-107), 626k-645k triangles, no page errors.
 **The `probar.mjs` crash is not from the new world.** It reported "run N crashed while steering clear" near 110 m, the third row
 of a 6 s run. A/B with its own steering, 20 short runs a build in alternating blocks, 2026-12-27 04:11: old build (4585) 2
-crashes (107, 117 m), new build 1 (111 m). Frame interval the same on both, p50 6.1, p95 6.2, p99 6.2 ms (RTX desktop
+crashes (107, 117 m), new build 1 (111 m); run on `536cb29`, before the scrub and rock change (geometry only). Frame interval the same on both, p50 6.1, p95 6.2, p99 6.2 ms (RTX desktop
 emulating 390, PC loaded). **A phone and a throttled CPU were not measured**; smolship will have that run alone.
 
 ## Commands
