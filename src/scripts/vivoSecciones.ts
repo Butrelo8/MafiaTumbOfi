@@ -23,7 +23,7 @@ import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPant
 import { crearMarcha } from '../lib/vivoMarcha'
 import { derramarTablero } from '../lib/vivoTablero'
 import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
-import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
+import { asentarFranja, crearVidrios, iluminarReparto, LUZ_BANDA, prepararRelleno } from './vivoParabrisas'
 import { apagarCabinaEnCarga } from '../lib/vivoLuces'
 import { bigoteSinBrillo } from '../lib/vivoBigote'
 import { meterTira } from '../lib/vivoMoldura'
@@ -136,7 +136,7 @@ export async function arrancar() {
   const ponerLamparas = (enBanda: boolean) => {
     for (const l of lamparas) {
       const banda = enBanda ? l.userData.banda : null
-      l.intensity = (banda ? banda.base : l.userData.base) * lamparasGan
+      l.intensity = (banda ? banda.base : l.userData.base) * (enBanda ? LUZ_BANDA.lampara : 1) * lamparasGan
       l.position.copy(banda ? banda.donde : l.userData.cabina)
     }
   }
@@ -203,7 +203,7 @@ export async function arrancar() {
 
   // The rail holds four cameras, cuts the first two legs and moves on the rear leg. DOM navigation owns aria-current.
   const sections = [...document.querySelectorAll<HTMLElement>('main section')]
-  let actual = 0, progreso = 0, reposo = true, enBanda = false, luzBanda: ((activa: boolean) => void) | null = null
+  let actual = 0, progreso = 0, reposo = true, enBanda = false, paradaReparto = 0, luzReparto: ((parada: number) => void) | null = null
   const mira = new Vector3()
   let lens = parada(0, esAngosto()).lens
   const ir = (i: number) => { location.hash = sections[i].id }
@@ -473,7 +473,8 @@ export async function arrancar() {
     // waits for the still to finish fading out; frozen (?f, how the stills are shot) it is off
     if (barrido) barrido.uFuerza.value = actual === 0 && !FIJO ? fuerzaTablero * MathUtils.clamp((performance.now() - visibleDesde - FUNDIDO) / FUNDIDO, 0, 1) : 0
     colorFuera.value = actual === 0 ? 0 : 1
-    if ((actual === 1) !== enBanda) { enBanda = actual === 1; cristales.poner(enBanda); luzBanda?.(enBanda); ponerLamparas(enBanda) } // stop 2 only: clear glass and a lit band
+    if ((actual === 1) !== enBanda) { enBanda = actual === 1; cristales.poner(enBanda); ponerLamparas(enBanda) } // stop 2 only: clear glass and a lit band
+    if (actual !== paradaReparto) { paradaReparto = actual; luzReparto?.(actual) }
     const ganA = actual === 0 || actual === 1 ? 1 : 0
     if (lamparasGan !== ganA) {
       lamparasGan = FIJO || reducido ? ganA : ganA > lamparasGan ? Math.min(ganA, lamparasGan + dt / 0.6) : Math.max(ganA, lamparasGan - dt / 0.6)
@@ -586,10 +587,13 @@ export async function arrancar() {
     if (SIN_LUCES && !luzRep) throw new Error('missing cast bake cabina-horno-reparto-p.bin')
     const reparto = await caras.cargarCaras(renderer, draco, TELEFONO, q.get('caras') === 'webp')
     const { grupo, animaciones } = montarReparto(reparto, luzRep, 'reparto')
-    if (!SIN_LUCES) bigoteSinBrillo(grupo, 'manager_v5') // the driver
+    if (!SIN_LUCES) {
+      bigoteSinBrillo(grupo, 'manager_v5') // the driver
+      prepararRelleno(grupo)
+    }
     await listo(reparto.scene)
-    luzBanda = iluminarReparto(camion, grupo, SIN_LUCES)
-    luzBanda(enBanda) // a cold jump can reach stop 2 before this streamed cast is attached
+    luzReparto = iluminarReparto(camion, grupo, SIN_LUCES)
+    luzReparto(actual) // a cold jump can reach stop 2 or 4 before this streamed cast is attached
     mallasReparto = []
     grupo.traverse((o) => { if ((o as Mesh).isMesh && o.visible) mallasReparto.push(o as Mesh) })
     mallasRepartoTecho = mallasReparto.filter((m) => ['manager_v5', 'diego_v5', 'hector_v5_decal_estrellas'].includes(m.name))

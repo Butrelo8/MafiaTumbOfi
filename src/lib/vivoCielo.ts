@@ -106,6 +106,9 @@ const REFLEJO: [RGB, RGB] = [[46, 38, 36], [27, 30, 45]]
 
 /** Quiets the glass panes that face backward: the night map's amber lamps mostly greyed and dimmed, and one broad reflection
  * of the sky across the pane. In the truck's frame, which is the world's. Both paths tone map it, so one radiance serves. */
+/** The rear pane's opacity seen from behind: low enough for the riders' heads and shoulders to read through it. */
+const LUNETA = 0.4
+
 export function reflejarEnVidrio(material: Material) {
   const [abajo, arriba] = REFLEJO.map((c) => `vec3(${agxInverso(c).map((v) => v.toFixed(5)).join(', ')})`)
   const antes = material.onBeforeCompile, clave = material.customProgramCacheKey()
@@ -127,6 +130,8 @@ vec3 quieto = mix(vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722))), outgoi
 float banda = smoothstep(0.45, 0.0, abs(vAtrasP.x * 0.5 + vAtrasP.y - 2.45));
 quieto += mix(${abajo}, ${arriba}, smoothstep(1.2, 1.75, vAtrasP.y)) * (1.0 + 0.5 * banda);
 outgoingLight = mix(outgoingLight, quieto, atras);
+// the rear pane lets the riders show (owner 2026-12-27). It shares its material with other panes: only the upper back of the truck
+diffuseColor.a = mix(diffuseColor.a, ${LUNETA.toFixed(2)}, atras * step(1.5, vAtrasP.z) * step(0.9, vAtrasP.y));
 #include <opaque_fragment>`)
   }
   material.customProgramCacheKey = () => 'atras' + clave
