@@ -47,7 +47,7 @@ Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the l
 (`carga.glb` rebuilt from main's roof load), then the engine wind-up and desktop button fix and the dark rear pane. Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
 
 The owner picked in Studio (smolship, 04:43): all four places, all six objects, game sound A. Waiting for their models:
-tyre shop (`llantera`, still a box) and its roadside board (`aviso`), a taco trailer, the toll plaza (do not build it;
+tyre shop (`llantera`, since put in) and its roadside board (`aviso`), a taco trailer (since put in), the toll plaza (since built;
 the owner says "This will be tricky to put in the game"). The engine loops and `sounds.json` in `public/juego/sonido/` are now the G63 set (`~/cc-out/mto-juego/sonido/a-g63/`, the
 owner's pick B of round 70, 05:51); the other sounds are A's. The shop and taco trailer GLBs are in
 `~/cc-out/mto-juego/modelos/`, the toll booth and truck are being made: wait for smolship's brief before wiring any.
@@ -81,8 +81,8 @@ Views: sign 311, chevrons 355, cut 388, overpass far 197 (lane 1), near 262, und
 per run or give no lane: a fixed lane can put several marks on one later lap (identical pictures).
 
 ## Not done
-- Astra's second request (three frames passing the shop): the shop is a box. At 390 it cannot be seen alongside: at
-  12-18 m beyond the white line it leaves the frame about 50 m ahead. Tell Astra before moving it.
+- Astra's second request (three frames passing the shop): not shot. The shop is in, 10 m beyond the white line; at 390 it
+  still cannot be seen alongside (it leaves the frame's right side as it comes near). Tell Astra before moving it.
 - Mural still (waits for models). Comparative stills of the original brief were dropped by Astra's direction.
 - Night road photos: 6 of the 8 asked.
 
