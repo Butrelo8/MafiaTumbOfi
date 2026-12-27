@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { Group, Mesh, MeshBasicMaterial, Vector3, type BufferAttribute } from 'three'
+import { DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type BufferAttribute } from 'three'
 import { agregarSuelo, NEUMATICOS, RADIO_NEUMATICO, RUEDAS_TRASERAS } from './vivoSuelo'
 
 const extras = new URL('../../public/vivo/camion_extras.glb', import.meta.url)
@@ -113,5 +113,11 @@ describe('vivoSuelo', () => {
       const [x, , z] = datos.nodes.find((n) => n.name === nombre)!.translation!
       expect(NEUMATICOS.some(([nx, nz]) => Math.hypot(nx - x, nz - z) < 0.15)).toBe(true)
     }
+  })
+  test('the flat contact shadow keeps its transparent double-sided material in one pass', () => {
+    const { grupo } = conLienzoFalso(() => agregarSuelo(new Group(), false))
+    const material = (grupo.getObjectByName('sombra_contacto') as Mesh).material as MeshBasicMaterial
+    expect({ side: material.side, transparent: material.transparent, depthWrite: material.depthWrite, forceSinglePass: material.forceSinglePass })
+      .toEqual({ side: DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true })
   })
 })
