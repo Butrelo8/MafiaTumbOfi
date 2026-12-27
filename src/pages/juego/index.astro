@@ -1,0 +1,79 @@
+---
+// The truck game. Not linked from anywhere; its script is bundled apart (./juego.js.ts).
+// the font files, not their stylesheets: importing those would regroup the CSS the home page loads
+import normal from '@fontsource/archivo/files/archivo-latin-400-normal.woff2?url'
+import negrita from '@fontsource/archivo/files/archivo-latin-600-normal.woff2?url'
+import { bandSocialUrls } from '../../data/socials'
+import { loadCatalog } from '../../lib/catalog'
+const lider = (await loadCatalog()).releases[0]
+const fuentes = [[400, normal], [600, negrita]].map(([peso, url]) => `@font-face{font-family:Archivo;font-weight:${peso};font-display:swap;src:url(${url}) format('woff2')}`).join('')
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0b0906" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <title>La troca · Mafia Tumbada</title>
+  <style is:inline set:html={fuentes}></style>
+  <style is:global>
+    :root { --texto: #f6f1e7; --tenue: #c9c3b8; --oro: oklch(78% 0.15 85); --panel: oklch(7% 0 0 / 0.78); }
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: oklch(7% 0 0); color: var(--texto); font: 400 16px/1.5 'Archivo', system-ui, sans-serif; }
+    [hidden] { display: none !important; }
+    #lienzo { position: fixed; inset: 0; width: 100vw; height: 100dvh; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .marca { position: fixed; z-index: 1; top: calc(env(safe-area-inset-top) + 12px); padding: 6px 14px; border-radius: 14px; background: var(--panel); line-height: 1.05; font-variant-numeric: tabular-nums; pointer-events: none; }
+    .marca span { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+    .marca b { font-size: 24px; font-weight: 600; }
+    #marca-puntos { left: calc(env(safe-area-inset-left) + 14px); }
+    #marca-record { right: calc(env(safe-area-inset-right) + 14px); text-align: right; }
+    #marca-record b { color: oklch(80% .15 85); }
+    .pantalla { position: fixed; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; box-sizing: border-box; overflow-y: auto; text-align: center;
+      padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px); }
+    #inicio { justify-content: flex-end; background: linear-gradient(transparent 55%, oklch(6% 0 0 / .85) 85%); pointer-events: none; }
+    #inicio > * { pointer-events: auto; }
+    #pausa, #fin { background: oklch(6% 0 0 / .8); }
+    h1, h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--tenue); }
+    #inicio h1 { font-size: 26px; color: var(--texto); text-shadow: 0 1px 8px #000; }
+    p { margin: 0; font-size: 15px; color: var(--tenue); }
+    #total { font-size: 76px; font-weight: 600; line-height: 1; color: oklch(82% .15 85); font-variant-numeric: tabular-nums; }
+    #detalle { margin-bottom: 14px; }
+    .boton { display: flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: min(100%, 320px); min-height: 52px; padding: 0 14px; border: 1px solid var(--oro); border-radius: 999px;
+      background: var(--panel); color: var(--texto); font: 600 16px/1.2 'Archivo', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    .boton.lleno { background: var(--oro); color: oklch(12% 0 0); }
+    .boton:disabled { opacity: .7; cursor: default; }
+    .boton:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+    .dos { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 320px); }
+    .dos .boton { width: 100%; }
+    .solo-teclas { display: none; }
+    @media (hover: hover) and (pointer: fine) { .solo-teclas { display: inline; } .solo-dedo { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="lienzo" role="img" aria-label="La troca de Mafia Tumbada en la carretera de noche, con monedas y coches en tres carriles"></canvas>
+  <div id="marca-puntos" class="marca"><span>Puntos</span><b id="puntos">0</b></div>
+  <div id="marca-record" class="marca"><span>Récord</span><b id="record">0</b></div>
+  <section id="inicio" class="pantalla" aria-labelledby="inicio-titulo">
+    <h1 id="inicio-titulo">Mafia Tumbada</h1>
+    <p id="aviso"><span class="solo-dedo">Desliza o toca un lado para cambiar de carril.</span><span class="solo-teclas">Cambia de carril con las flechas o con A y D.</span> Junta monedas y no choques.</p>
+    <button id="jugar" type="button" class="boton lleno" disabled>Cargando…</button>
+  </section>
+  <section id="pausa" class="pantalla" aria-labelledby="pausa-titulo" hidden>
+    <h2 id="pausa-titulo">En pausa</h2>
+    <button id="seguir" type="button" class="boton lleno">Seguir</button>
+  </section>
+  <section id="fin" class="pantalla" aria-labelledby="fin-titulo" hidden>
+    <h2 id="fin-titulo">Se acabó el camino</h2>
+    <div id="total">0</div>
+    <p id="detalle"></p>
+    <button id="otra" type="button" class="boton lleno">Jugar otra vez</button>
+    <a class="boton" href={lider.label === 'Spotify' ? lider.href : bandSocialUrls.spotify} target="_blank" rel="noopener noreferrer">Escuchar en Spotify</a>
+    <div class="dos">
+      <button id="compartir" type="button" class="boton">Compartir</button>
+      <a class="boton" href={bandSocialUrls.whatsapp} target="_blank" rel="noopener noreferrer">Contratar</a>
+    </div>
+  </section>
+  <script is:inline type="module" src="/juego/juego.js"></script>
+</body>
+</html>
