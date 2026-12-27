@@ -92,14 +92,16 @@ if (paso === 'intactos') {
 }
 
 /** One primitive alone, Draco-compressed. */
-async function comprimir(m) {
+// the opening's file as vivo-cortar.mjs encodes it (it has a size budget: tests/vivo-caras.test.mjs); the full cast finer
+const CUANTIZAR = (archivo) => (archivo === 'parada-brazos.glb' ? { quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12 } : { quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14 })
+async function comprimir(m, ajustes) {
   const doc = new Document(), buffer = doc.createBuffer()
   const acc = (tipo, array) => doc.createAccessor().setBuffer(buffer).setType(tipo).setArray(array)
   const prim = doc.createPrimitive().setIndices(acc('SCALAR', m.pos.length / 3 < 65536 ? Uint16Array.from(m.idx) : m.idx))
     .setAttribute('POSITION', acc('VEC3', m.pos)).setAttribute('NORMAL', acc('VEC3', m.nor)).setAttribute('TEXCOORD_0', acc('VEC2', m.uv))
     .setAttribute('JOINTS_0', acc('VEC4', m.joints)).setAttribute('WEIGHTS_0', acc('VEC4', m.weights))
   doc.createScene().addChild(doc.createNode('parte').setMesh(doc.createMesh('parte').addPrimitive(prim)))
-  await doc.transform(draco({ method: 'edgebreaker', quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14 }))
+  await doc.transform(draco({ method: 'edgebreaker', ...ajustes }))
   const b = Buffer.from(await io.writeBinary(doc)), largo = b.readUInt32LE(12)
   const json = JSON.parse(b.subarray(20, 20 + largo).toString()), p = json.meshes[0].primitives[0]
   const v = json.bufferViews[p.extensions[DRACO].bufferView]
@@ -141,7 +143,7 @@ for (const [archivo, nombres] of Object.entries(MALLAS)) {
       m = Object.fromEntries(Object.entries(TIPOS).map(([k, T]) => [k, crudo(`${base(archivo, nombre)}.nuevo-${k}.bin`, T)]))
     } catch (e) { if (e.code === 'ENOENT') continue; throw e }
     const prim = json.meshes[json.nodes.find((n) => n.name === nombre && n.mesh !== undefined).mesh].primitives[0]
-    const { json: fresco, p, bytes } = await comprimir(m)
+    const { json: fresco, p, bytes } = await comprimir(m, CUANTIZAR(archivo))
     for (const [s, i] of Object.entries(prim.attributes)) json.accessors[i] = fresco.accessors[p.attributes[s]]
     json.accessors[prim.indices] = fresco.accessors[p.indices]
     vistas[prim.extensions[DRACO].bufferView] = bytes

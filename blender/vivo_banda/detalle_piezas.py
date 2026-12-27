@@ -376,6 +376,13 @@ def ojos(mallas, pintura):
                 q[:, 2] = rueda + (piel - rueda) * arriba_
                 return p
             tapa = meter(esfera(X, Y, Rl))
+            # none of the old face shows through it: under the lid the old skin goes back, easing off at the lid's border
+            q = M.pos[:len(antes)]
+            rho_ = np.hypot(*(q[:, :2] - c).T)
+            k = np.flatnonzero((rho_ < Rm) & (q[:, 1] > linea(q[:, 0])) & (q[:, 2] < o[2] - 0.004) & (cv.max(1) > 0.35)
+                               & (np.linalg.norm(antes - on, axis=1) > Rn + 0.004))
+            w = suave(Rm - 0.001, Rm - 0.0028, rho_[k]) * suave(0, 0.002, q[k, 1] - linea(q[k, 0]))
+            q[k, 2] += w * np.maximum(meter(esfera(q[k, 0], q[k, 1], Rl))[:, 2] + 0.0015 - q[k, 2], 0)
             poner(tapa, f'piel{n}', lambda p: st_de(e, p), False, cerrada=False)
             # its edge: a short bevel in skin, then the lid line turning in to the ball
             canto = []
@@ -449,7 +456,8 @@ def hector(mallas, pintura):
     de_quien = {0: np.arange(len(botones)), 1: np.flatnonzero(dist[0] <= dist[1]), 2: np.flatnonzero(dist[1] < dist[0])}
 
     for k, M in enumerate(mallas):
-        fino = 10 if k == 0 else 7
+        # sides of a stud. The opening's file has a size budget: there a stud is one ring and a tip (more sides, fewer vertices)
+        SEG = (10, 9, 6)[k]  # full cast, opening's arms (big at stop 1), opening's bodies
         arbol = cKDTree(M.pos)
         # the old bumps go flat under their domes, or their stretched triangles bite into them
         for b in botones:
@@ -474,13 +482,17 @@ def hector(mallas, pintura):
                 m = (u >= 0) & (w >= 0) & (u + w <= 1) & (np.abs(t) < 0.012)
                 if m.any(): c = c + eje * t[m][np.argmin(np.abs(t[m]))]
             x = unit(np.cross([0, 1, 0] if abs(eje[1]) < 0.9 else [1, 0, 0], eje)); y = np.cross(eje, x)
-            SEG = fino
             a = np.arange(SEG) / SEG * 2 * np.pi
             rad = np.cos(a)[:, None] * x + np.sin(a)[:, None] * y
-            p = np.concatenate([c + rad * radio - eje * 0.0012, c + rad * radio * 0.74 + eje * alto * 0.7, [c + eje * alto]])
-            nor = np.concatenate([unit(rad + eje * 0.25), unit(rad * (0.72 / radio * alto) + eje * 0.7), [eje]])
             j = np.arange(SEG); s = (j + 1) % SEG
-            tris = np.concatenate([np.c_[j, s, SEG + j], np.c_[s, SEG + s, SEG + j], np.c_[SEG + j, SEG + s, np.full(SEG, 2 * SEG)]])
+            if k == 0:
+                p = np.concatenate([c + rad * radio - eje * 0.0012, c + rad * radio * 0.74 + eje * alto * 0.7, [c + eje * alto]])
+                nor = np.concatenate([unit(rad + eje * 0.25), unit(rad * (0.72 / radio * alto) + eje * 0.7), [eje]])
+                tris = np.concatenate([np.c_[j, s, SEG + j], np.c_[s, SEG + s, SEG + j], np.c_[SEG + j, SEG + s, np.full(SEG, 2 * SEG)]])
+            else:
+                p = np.concatenate([c + rad * radio - eje * 0.0006, [c + eje * alto]])
+                nor = np.concatenate([unit(rad * 0.75 + eje * 0.66), [eje]])
+                tris = np.c_[j, s, np.full(SEG, SEG)]
             cara = np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]])
             if (cara * nor[tris[:, 0]]).sum() < 0: tris = tris[:, ::-1]
             v0 = int(arbol.query(c)[1])
