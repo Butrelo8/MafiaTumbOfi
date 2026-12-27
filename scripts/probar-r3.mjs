@@ -6,6 +6,8 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const require = createRequire(import.meta.url)
 const { chromium } = require(`${execSync('npm root -g').toString().trim()}/playwright`)
+const lanzamiento = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url), 'utf8')).releases[0]
+const rutaPortada = `**${lanzamiento.cover}`
 const [url, out = 'tmp/vivo/19-r3/fixes'] = process.argv.slice(2)
 if (!url) throw new Error('usage: node scripts/probar-r3.mjs <url> [output directory]')
 mkdirSync(out, { recursive: true })
@@ -207,7 +209,7 @@ async function portada() {
   let releaseCover, requestedCover
   const coverHold = new Promise((r) => { releaseCover = r })
   const coverRequested = new Promise((r) => { requestedCover = r })
-  const delayedCover = await pageAt(390, async (pg) => { await sinLimiteDeEspera(pg.context()); await pg.route('**/music/putifresa.webp', async (r) => { requestedCover(); await coverHold; await r.continue() }) })
+  const delayedCover = await pageAt(390, async (pg) => { await sinLimiteDeEspera(pg.context()); await pg.route(rutaPortada, async (r) => { requestedCover(); await coverHold; await r.continue() }) })
   await coverRequested
   // at stop 1 the canvas waits for the cover: the still stays up, not a scene framed differently
   assert.equal(await delayedCover.page.evaluate(() => document.getElementById('lienzo').classList.contains('listo')), false)
@@ -410,7 +412,7 @@ async function entrada() {
       const page = await context.newPage()
       page.setDefaultTimeout(240000)
       page.on('pageerror', (error) => errors.push(error.message))
-      if (portada) await page.route('**/music/putifresa.webp', portada)
+      if (portada) await page.route(rutaPortada, portada)
       if (hdr) await page.route('**/vivo/*.hdr', hdr)
       if (exterior) await page.route('**/vivo/parada-carroceria.glb', exterior)
       await page.goto(`${url}${query}`, { waitUntil: 'domcontentloaded' })
@@ -553,7 +555,7 @@ async function revision() {
   const enFundido = await vivo.page.evaluate(() => window.__barrido.filter(([t]) => t < window.__visibleDesde + 500).map(([, v]) => v))
   assert.ok(enFundido.length && enFundido.every((v) => !v), `the dash sweep crosses while the still fades: ${Math.max(...enFundido)}`)
   await vivo.page.waitForFunction(() => window.__tablero > 0.3, null, { timeout: 60000, polling: 100 })
-  const textos = await vivo.page.evaluate(() => window.__textos.filter((t) => t.texto === 'PUTIFRESA'))
+  const textos = await vivo.page.evaluate((titulo) => window.__textos.filter((t) => t.texto === titulo), lanzamiento.title)
   assert.ok(textos.length && textos.every((t) => t.letra.includes('Archivo') && t.cargada), `the screen card is not drawn with the page's font: ${JSON.stringify(textos)}`)
   // outside the cabin view
   await vivo.page.locator('#p-banda').click()

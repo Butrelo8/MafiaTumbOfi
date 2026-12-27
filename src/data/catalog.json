@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "title": "UNA NOCHE MÁS",
+      "subtitle": "Single",
+      "label": "Spotify",
+      "href": "https://open.spotify.com/track/4PvbjrmTxUJcudNsrxOAHB",
+      "cover": "/music/una-noche-mas.webp"
+    },
+    {
+      "title": "POR EL BLOC",
+      "subtitle": "Single",
+      "label": "Spotify",
+      "href": "https://open.spotify.com/track/0FIrIixrR4Btb7t2WOwOLg",
+      "cover": "/music/por-el-bloc.webp"
+    },
+    {
       "title": "PUTIFRESA",
       "subtitle": "Single",
       "label": "Spotify",
