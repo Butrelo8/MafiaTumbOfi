@@ -32,7 +32,9 @@ test('the pane patch keeps the earlier patch of its material and finds its hooks
   material.onBeforeCompile(sombra as never, null as never)
   expect(sombra.fragmentShader).toStartWith('// antes')
   expect(sombra.vertexShader).toContain('vAtrasN = inverseTransformDirection(transformedNormal, viewMatrix);')
-  expect(sombra.fragmentShader).toContain('outgoingLight = mix(outgoingLight, quieto, atras);\n#include <opaque_fragment>')
+  expect(sombra.fragmentShader).toContain('outgoingLight = mix(outgoingLight, quieto, atras);\n')
+  // only the upper back of the truck opens up: the same material draws the side panes, and slivers down by the plate
+  expect(sombra.fragmentShader).toContain('diffuseColor.a = mix(diffuseColor.a, 0.40, atras * step(1.5, vAtrasP.z) * step(0.9, vAtrasP.y));\n#include <opaque_fragment>')
   expect(material.customProgramCacheKey()).toBe('atrascabina')
   expect(sombra.fragmentShader).toContain('if (cameraPosition.z > 1.8 && (parabrisas || lejano)) discard;')
 })

@@ -1,12 +1,30 @@
 // Stop 2 looks into the cab from outside (ticket 44, owner 2026-12-22): clear glass with a soft reflection, the band lit
-// behind it, and the name strip fitted to the windshield. The glass and the light swap by one flag from the frame loop, so
-// every other stop keeps the cab's own glass and bake.
-import { BufferAttribute, BufferGeometry, Color, FrontSide, Matrix4, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3, type Material, type Object3D } from 'three'
+// behind it, and the name strip fitted to the windshield. The glass swaps by one flag from the frame loop, so every other
+// stop keeps the cab's own glass; the riders' light follows the stop.
+import { BufferAttribute, BufferGeometry, Color, FrontSide, Matrix4, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3, type Material, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three'
 import { asentarLetras, caraParabrisas, franjaEnParabrisas, type Punto, type Tri } from '../lib/vivoFranja'
 
 /** How much brighter the riders are at stop 2: a phone draws them unlit from the bake, a desktop with the cab's lamps. */
 // [front row, rear row]: the rear row already has the stronger cab lamps (in the bake too)
 const LUZ_REPARTO = { telefono: [1.3, 1], escritorio: [1.8, 1.2] }
+/** Stop 2 on a desktop (owner 2026-12-27): the cab lamps at `lampara` of their strength, and a flat fill in the riders' own
+ * texture makes up the light, so their skin keeps its colour. A phone has no live lamps: its bake already does. */
+export const LUZ_BANDA = { lampara: 0.6, relleno: 0.16 }
+
+/** Stop 4 sees the riders from behind through the rear window: the least light that shows their heads there (the cab lamps
+ * sit in front of the faces and stay off). A colour gain on a phone, the fill on a desktop. */
+const LUZ_COLA = { telefono: 2, relleno: 0.3 }
+
+/** Readies the fill, off. Call before the riders' first compile: after it only the emissive colour changes. */
+export function prepararRelleno(grupo: Object3D) {
+  grupo.traverse((o) => {
+    const m = o as SkinnedMesh, mat = m.material as MeshStandardMaterial
+    if (!m.isSkinnedMesh || !/_v5/.test(m.name) || !mat.map) return
+    mat.emissive.setScalar(0)
+    mat.emissiveMap = mat.map
+    mat.userData.relleno = true
+  })
+}
 
 /** A thin pane: a faint tint, more sky toward grazing angles, and two slanted bands of reflection that read as glass. */
 function cristal(tinte: string, base: number, borde: number, brillo: number) {
@@ -127,7 +145,8 @@ export function crearVidrios(camion: Object3D) {
   return { agregar, poner }
 }
 
-/** The riders brighter while `activa`: every material of the cast under `grupo` scales its colour, and gets it back after. */
+/** The riders' light per stop (`parada` 0..3): brighter from outside at stop 2 and through the rear window at stop 4; every
+ * material of the cast under `grupo` scales its colour, and gets it back after. */
 export function iluminarReparto(camion: Object3D, grupo: Object3D, telefono: boolean) {
   camion.updateMatrixWorld(true)
   const [delante, atras] = telefono ? LUZ_REPARTO.telefono : LUZ_REPARTO.escritorio
@@ -140,5 +159,11 @@ export function iluminarReparto(camion: Object3D, grupo: Object3D, telefono: boo
     const mat = m.material as MeshBasicMaterial
     materiales.set(mat, { color: mat.color.clone(), k: z < -0.3 ? delante : atras })
   })
-  return (activa: boolean) => { for (const [m, { color, k }] of materiales) m.color.copy(color).multiplyScalar(activa ? k : 1) }
+  return (parada: number) => {
+    const banda = parada === 1, cola = parada === 3
+    for (const [m, { color, k }] of materiales) {
+      m.color.copy(color).multiplyScalar(banda ? k : cola && telefono ? LUZ_COLA.telefono : 1)
+      if (m.userData.relleno) (m as unknown as MeshStandardMaterial).emissive.setScalar(banda ? LUZ_BANDA.relleno : cola ? LUZ_COLA.relleno : 0)
+    }
+  }
 }
