@@ -45,6 +45,8 @@ export function crearSonido(boton: HTMLButtonElement) {
         return { fuente, gana }
       })
       ficha = f
+      // a run already going winds up from now, not from when the files were still on their way
+      if (arranque !== null) arranque = ctx.currentTime
     } catch (e) {
       console.warn('[juego] sin sonido', e) // the game goes on without it
     }

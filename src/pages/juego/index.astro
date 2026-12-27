@@ -49,6 +49,8 @@ const fuentes = [[400, normal], [600, negrita]].map(([peso, url]) => `@font-face
     .solo-teclas { display: none; }
     #sonido { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top) + 12px); left: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
       border: 0; border-radius: 50%; background: var(--panel); color: var(--texto); cursor: pointer; }
+    /* a wide screen has traffic under its top middle: the button goes below the record */
+    @media (orientation: landscape) { #sonido { top: calc(env(safe-area-inset-top) + 72px); left: auto; right: calc(env(safe-area-inset-right) + 14px); } }
     #sonido:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
     #sonido svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #sonido[aria-pressed='false'] .callado, #sonido[aria-pressed='true'] .sonando { display: none; }

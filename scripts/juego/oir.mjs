@@ -49,6 +49,14 @@ const medidor = () => {
     const paso = e.carril + Math.sign(objetivo - e.carril)
     if (paso !== e.carril && !ocupado(paso, 12)) dispatchEvent(new KeyboardEvent('keydown', { key: paso < e.carril ? 'ArrowLeft' : 'ArrowRight' }))
   }, 120)
+  // the engine's loops, so that their pitch can be read
+  window.__lazos = []
+  window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
+    constructor(c, o) {
+      super(c, o)
+      if (o?.loop) window.__lazos.push(this)
+    }
+  }
   window.__oculta = (si) => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => si })
     document.dispatchEvent(new Event('visibilitychange'))
@@ -72,6 +80,16 @@ const abrir = async () => {
   await page.waitForFunction(() => window.__juego, null, { timeout: 90000, polling: 200 })
   await page.waitForTimeout(1500)
 }
+
+// files that come late, after the run has started: the engine must still wind up from 0.7 of its pitch
+await page.route('**/juego/sonido/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); await r.continue() })
+await abrir()
+await page.tap('#jugar')
+await page.waitForFunction(() => window.__lazos.length === 3, null, { timeout: 15000, polling: 20 })
+await page.waitForTimeout(70)
+const ritmo = await page.evaluate(() => +window.__lazos[0].playbackRate.value.toFixed(2))
+paso('late files: the engine still winds up', ritmo < 0.88, { ritmo })
+await page.unroute('**/juego/sonido/**')
 
 await abrir()
 paso('nothing fetched before the first tap', !pedidos.length, pedidos)
