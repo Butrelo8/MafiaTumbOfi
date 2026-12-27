@@ -27,6 +27,24 @@ describe('baked cabin light', () => {
     expect(keys).toEqual(expect.arrayContaining(['cuerpo/alejandro_v5', 'cuerpo/diego_v5', 'cuerpo/hector_v5', 'cuerpo/manager_v5']))
   })
 
+  // the phone's light is keyed by vertex, and the loader skips a bake whose count does not match the mesh without saying so
+  test('every rider\'s bake counts the vertices of the mesh it lights', () => {
+    const vertices = (archivo: string) => {
+      const b = readFileSync(new URL(`../../public/vivo/${archivo}`, import.meta.url))
+      const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString())
+      return new Map<string, number>(g.nodes.filter((n: any) => n.mesh !== undefined).map((n: any) => [n.name, g.accessors[g.meshes[n.mesh].primitives[0].attributes.POSITION].count]))
+    }
+    const horno = (archivo: string) => decodificarHorno(new Uint8Array(gunzipSync(readFileSync(new URL(`../../public/vivo/${archivo}`, import.meta.url)))))
+    const entero = vertices('reparto.glb'), apertura = vertices('parada-brazos.glb'), deEntero = horno('cabina-horno-reparto-p.bin'), deApertura = horno('cabina-horno-p.bin')
+    for (const q of ['alejandro', 'diego', 'hector', 'manager']) {
+      expect(deEntero.get(`reparto/${q}_v5`)!.v).toBe(entero.get(`${q}_v5`)!)
+      expect(deApertura.get(`cuerpo/${q}`) ?? deApertura.get(`cuerpo/${q}_v5`)).toBeDefined()
+      expect((deApertura.get(`cuerpo/${q}_v5`) ?? deApertura.get(`cuerpo/${q}`))!.v).toBe(apertura.get(`${q}_v5_cuerpo`)!)
+      const brazos = deApertura.get(`brazos/${q}_v5`)
+      if (brazos) expect(brazos.v).toBe(apertura.get(`${q}_v5`)!)
+    }
+  })
+
   // the page draws a triangle with an unbaked vertex under its live lights: on the roof straps that was a bright patch with hard edges at stop 2
   test('the roof straps are baked whole: no triangle is left to the live light', () => {
     for (const t of ['p', 'd']) {

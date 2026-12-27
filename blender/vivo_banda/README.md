@@ -26,3 +26,34 @@ GT=<gltf-transform deps> bun scripts/vivo-cuerpo-horno.mjs
 ```
 
 If another branch changed `cabina-horno-p.bin`, take its version in the second line, then run both scripts.
+Those unfitted bakes predate the detail repair below, which reorders Héctor's and the manager's vertices: run them through its
+`meter` step again, or `src/lib/vivoHorno.test.ts` fails on the vertex counts.
+
+## Detail repair: Héctor's jacket and lip ring, the manager's eyes (2026-12-27, shipped)
+
+Work folder (now `E:\tmp\mto-detalle-2\run4`): a copy of these scripts' `sculpt/ atlas0/ bake/` (with `D` in `comun.py` pointing at
+the sculpts), an empty `atlas/`, `sal/` with all four riders' maps, and `hoy/` with the **unrepaired** `reparto*.glb`,
+`parada-brazos.glb` and both `cabina-horno*.bin` (`git show fa80236^:public/vivo/<file>`). `R` is the repo. In order:
+
+```bash
+GPU=0 blender-run blender.exe -b montaje.blend --python detalle_malla.py    # vertices onto the sculpt (once per work folder)
+GT=<deps> bun R/scripts/vivo-detalle-hornear.mjs volcar hoy .               # mallas/: the shipped meshes as raw arrays (once)
+uv run ... detalle_pintar.py                                                # atlas0/ -> atlas/, stud list, eye fits
+uv run ... texturas.py hector manager
+uv run ... detalle_rugosidad.py
+uv run ... detalle_piezas.py                                                # eyes, studs, ring as geometry; paints into sal/
+mkdir -p out && cp hoy/* out/
+GT=<deps> bun R/scripts/vivo-detalle-hornear.mjs meter hoy . out            # into the GLBs; phone light moved to the new order
+GT=<deps> bun R/scripts/vivo-banda-empaquetar.mjs <basisu> sal out
+GT=<deps> bun R/scripts/vivo-detalle-hornear.mjs intactos hoy . out         # Alejandro and Diego keep their shipped pictures
+GT=<deps> bun R/scripts/vivo-caras-normales.mjs out
+GT=<deps> bun R/scripts/vivo-cuerpo-horno.mjs out
+cp out/{reparto*.glb,parada-brazos.glb,cabina-horno-p.bin,cabina-horno-reparto-p.bin} R/public/vivo/
+node R/scripts/vivo-detalle-tomas.mjs <url> <config.json> <out>              # stills, variant files swapped in by URL
+```
+
+`detalle_piezas.py` paints over `sal/`, so a second run needs a fresh `sal/` (or `texturas.py` again). It writes
+`scripts/lib/atlas-detalle.json`, which tells `vivo-caras-normales.mjs` which vertices keep their own normals.
+`sculpt/` and `bake/` are used already processed: if `detalle_malla.py` runs again, rerun `raster.py` and `hornear.py -- hector manager`.
+`parada-brazos.glb` has a size budget (`tests/vivo-caras.test.mjs`): its studs are a single ring, and it is encoded as
+`vivo-cortar.mjs` cuts it. The fabric weave was dropped: it read as a grid.
