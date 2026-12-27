@@ -58,7 +58,7 @@ build: 58-81). The next brief is `mothership/docs/queue/2026-12-27-mto-game-vari
 ## Second set of models, phone visibility (done, 16:40)
 Briefs `mothership/docs/queue/2026-12-27-mto-game-variety.md` and smolship's 15:50 message (the phone is the main screen:
 our side's buildings right behind the verge). It replaces the village layout above; rules in `docs/juego-mundo.md`. Preview on
-4586 `~/cc-out/mto-juego-preview-mundo-r10d`, stills `~/cc-out/mto-juego/mundo/r10/`. The direction board moved to road 84
+4586 `~/cc-out/mto-juego-preview-mundo-r10e`, stills `~/cc-out/mto-juego/mundo/r10/`. The direction board moved to road 84
 (the old sign view at 311 no longer shows it).
 The billboard now shows the single "Una noche más" (owner's change, via smolship): its game copy is
 `public/juego/portada.webp`, from `~/cc-out/mto-portada/una-noche-mas-512.webp`.
