@@ -20,30 +20,40 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 - Terrain section, ditch, sky and ridges stay as Astra described.
 - Models come from Tripo after the concepts; generation is another drone's job. Spend no credits.
 
+## Round 4 (smolship, 2026-12-27 04:19), word for word
+> Darken it. My call: the owner's own note ("more desertic, green but less green") and the brief ("sides darker than lanes") both win over Astra's hex.
+> Small round 4, colour and crowns only:
+> (1) Field: display value about 30-40 of 255, clearly less saturated; roughly half straw, a third dusty olive, the rest bare earth in uneven patches. It must not read as a lawn on desktop.
+> (2) Thorn scrub: the flat-topped crowns still look like small acacias. Make them round and ragged, wider at the bottom, some half bare.
+> (3) Bushes and agave slightly lighter than the field so they still read on a phone.
+> Leave the bridge, sign, guardrail, chevrons, rocks and sky alone. Same limits.
+> Before/after of 296, 311, 388 and desktop 355 in ~/cc-out/mto-juego/mundo/r4/, look at them, commit, serve from a new folder on 4586, short report. You are past 30% context: if the handover starts, put this message in the handoff word for word.
+
 ## State
-Commits: `ff3203c`, `354afa1`, `383a1f9` (land, sky, ridges), `524e7e4` + `c6802b9` (r2: the owner's notes), `536cb29`
-+ the commit holding this text (r3: Astra's three notes, `~/cc-out/director/mto-game-world/turn-2.json`; the chevrons stay, smolship's override).
-Stills: `~/cc-out/mto-juego/mundo/r3b/` (r3/ is before the scrub fix). Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
+Commits: `ff3203c`, `354afa1`, `383a1f9` (land, sky, ridges), `524e7e4` + `c6802b9` (r2: the owner's notes), `536cb29` +
+`2141f4d` (r3: Astra's three notes, `~/cc-out/director/mto-game-world/turn-2.json`; the chevrons stay), then the commit
+holding this text (r4, done: darker dry field, round scrub). Untracked and not mine: `scripts/juego/pagina.ts`,
+`scripts/vivo-juego-tomas.mjs`.
 
-Astra's review was to be the last round before the owner looks.
+Next is the owner's look. Still boxes: the tyre shop (`llantera`) and its roadside board (`aviso`). The toll plaza is not
+there at all: tramo 3 (`PERIODO` 288-384 m) is field plus the overpass at z 48; a caseta has to move the overpass or sit
+clear of it.
 
-Still boxes: the tyre shop (`llantera`) and its roadside board (`aviso`). The toll plaza is not there at all: tramo 3
-(`PERIODO` 288-384 m) is field plus the overpass at z 48; a caseta has to move the overpass or sit clear of it.
+Stills: `~/cc-out/mto-juego/mundo/r4/` (`antes-*` = r3b, `par-*` = side by side); the full set of views is in `r3b/`.
 
-Open question for the director or the owner: the field is built to Astra's #40462A and is still brighter than unlit asphalt
-(measured in the report), against the brief's "sides darker than lanes".
-
-Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r3b`
+Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r4b`
 (`/juego-gris/` is the flat grey view). 4585 stays on the version the owner played; leave it. My 4586 server dies with my
-session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r3b 4586` (background). It caches in
+session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r4b 4586` (background). It caches in
 memory: copy a new build to a new folder and restart.
 
 ## Numbers
-First load 2,862,853 B (old: 2,973,535). Stills: 90-94 draw calls (old build: 101-107), 626k-645k triangles, no page errors.
-**The `probar.mjs` crash is not from the new world.** It reported "run N crashed while steering clear" near 110 m, the third row
-of a 6 s run. A/B with its own steering, 20 short runs a build in alternating blocks, 2026-12-27 04:11: old build (4585) 2
-crashes (107, 117 m), new build 1 (111 m); run on `536cb29`, before the scrub and rock change (geometry only). Frame interval the same on both, p50 6.1, p95 6.2, p99 6.2 ms (RTX desktop
-emulating 390, PC loaded). **A phone and a throttled CPU were not measured**; smolship will have that run alone.
+First load 2,862,991 B (old: 2,973,535). Stills: 94-98 draw calls (old build: 101-107; the limit is 100, so little room),
+about 637k triangles, no page errors. Field median 34-37 of 255, unlit asphalt 33.
+**The `probar.mjs` crash is not from the new world.** It reported "run N crashed while steering clear" near 110 m, the third
+row of a 6 s run. A/B with its own steering, 20 short runs a build in alternating blocks, 2026-12-27 04:11: old build (4585)
+2 crashes (107, 117 m), new build 1 (111 m), run on `536cb29` (later changes are geometry and colour only). Frame interval
+the same on both, p50 6.1, p95 6.2, p99 6.2 ms (RTX desktop emulating 390, PC loaded). **A phone and a throttled CPU were
+not measured**; smolship will have that run alone.
 
 ## Commands
     export PW='E:\tmp\pw-vivo\node_modules\playwright-core' CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe' WSLENV=PW:CHROME

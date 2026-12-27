@@ -2,7 +2,7 @@
 // night's light is painted into them) and one of painted surfaces. All made here; nothing downloaded. The tyre shop is a
 // plain grey box of its size until its model exists.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Euler, IcosahedronGeometry, Matrix4, Quaternion, Vector3 } from 'three'
-import { altura, BORDE, CALZADA, enCorte, enPatio, equis, ESPEJO, fuera, GALIBO, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
+import { altura, BORDE, CALZADA, enCorte, enPatio, equis, ESPEJO, fuera, GALIBO, paso, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
 const ICO = new IcosahedronGeometry(1, 1), CAJA = new BoxGeometry(1, 1, 1).toNonIndexed()
@@ -10,6 +10,16 @@ const ICO = new IcosahedronGeometry(1, 1), CAJA = new BoxGeometry(1, 1, 1).toNon
 const HUECO = 0x4c4c52
 
 type V = [number, number, number]
+/** Three round, ragged lumps of foliage. */
+const FOLLAJE = [0, 1, 2].map((v) => {
+  const g = new IcosahedronGeometry(1, 0), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const q = new Vector3().fromBufferAttribute(p, i)
+    q.multiplyScalar(0.65 + 0.75 * ruido(Math.round(q.x * 10), Math.round(q.y * 10), Math.round(q.z * 10) + 51 + v * 13))
+    p.setXYZ(i, q.x, q.y, q.z)
+  }
+  return g
+})
 /** Three angular rocks: flat bottoms, chipped tops. */
 const PIEDRAS = [0, 1, 2].map((v) => {
   const g = new IcosahedronGeometry(1, 0), p = g.attributes.position
@@ -30,16 +40,20 @@ function manchas(e: number, d: number, lado: number) {
 }
 /** The ground's colour in the strip around `zona` metres out, at the corner `e` out and `d` along. */
 function suelo(lado: number, zona: number, d: number, e: number) {
-  // dry country: olive ground and straw patches, a soft bank behind the gravel
-  const c = new Color(zona < 2 ? 0x38321f : zona < 2.6 ? 0x33321f : zona < 4.1 ? 0x25271c : 0x3a4027)
+  // dry country, darker than the lanes' markings and close to the asphalt: straw, dusty olive and bare earth
+  const c = new Color(zona < 2 ? 0x38321f : zona < 2.6 ? 0x33321f : zona < 4.1 ? 0x202218 : 0x222219)
   const mancha = (a: number, b: number) => Math.min(1, Math.max(0, a * b - (b - 1) / 2))
-  if (zona >= 7) c.setHex(0x40462a).lerp(new Color(0x565333), mancha(manchas(e, d, lado), 2.4)).multiplyScalar(0.72)
+  // uneven patches, about half straw, a third dusty olive, the rest bare earth (the noise's sixth and half are these cuts)
+  if (zona >= 7) {
+    const n = manchas(e * 1.6 + 11, d * 2, lado)
+    c.setHex(0x231c14).lerp(new Color(0x1b2015), paso(0.26, 0.32, n)).lerp(new Color(0x2a2415), paso(0.475, 0.535, n))
+  }
   // bare earth in long streaks on the bank
-  if (zona > 3.8 && zona < 11) c.lerp(new Color(0x574033), Math.min(1, Math.max(0, manchas(e * 8 + 40, d, lado) * 5 - 2.6)))
+  if (zona > 3.8 && zona < 11) c.lerp(new Color(0x33281d), Math.min(1, Math.max(0, manchas(e * 8 + 40, d, lado) * 5 - 2.6)))
   const corte = Math.min(1, enCorte(lado, d) * 2)
   // the cut's earth and its scrubby lip
   if (zona > 3.8 && zona < 9) c.lerp(new Color(0x654235).multiplyScalar(0.8 + 0.35 * ruido(Math.round(d / 2), e)), corte)
-  if (zona >= 9 && zona < 11) c.lerp(new Color(0x474a2a), corte)
+  if (zona >= 9 && zona < 11) c.lerp(new Color(0x312e1f), corte)
   // the shop's dirt apron
   if (zona < 24) c.lerp(new Color(0x2e261b), enPatio(lado, d) * (zona < 2 ? 0.4 : 1))
   return c
@@ -170,7 +184,8 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
     tri([vec([base[0] - (lx / l) * ancho, base[1], base[2] - (lz / l) * ancho]), vec([base[0] + (lx / l) * ancho, base[1], base[2] + (lz / l) * ancho]), vec(punta)], hex, [k0, k0, k1])
   }
   /** Olive and straw. */
-  const SECOS = [0x40462a, 0x565333, 0x4b5030, 0x34391f], HOJAS = [0x293b29, 0x33402a, 0x2f3a24, 0x3b4028]
+  // grass close to the ground's value; bushes a step lighter, so they still read on a phone
+  const SECOS = [0x2e2b1b, 0x36311e, 0x25281d, 0x332d1c], HOJAS = [0x34442f, 0x3d4933, 0x38412c, 0x444830]
 
   for (const o of lista) {
     const { x, medio, alto } = o, z = -o.z, s = o.n, d = d0 + o.z, lado = x > 0 ? 1 : -1, e = fuera(x)
@@ -185,47 +200,54 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
         }
         break
       }
-      // thorn scrub: a low mound of irregular lumps sitting on the ground, leaves and twigs poking out; no bare stem
+      // thorn scrub: a low ragged mound sitting on the ground, widest at the bottom; one in four is half bare
       case 'arbusto': {
-        const gordo = Math.min(medio * 0.52, alto * 0.48)
-        for (let k = 0; k < 5; k++) {
-          const t = k * 1.55 + r(k) * 1.2, a = medio * (k ? 0.32 + 0.22 * r(k + 5) : 0), g = gordo * (k < 2 ? 1 : 0.6 + 0.25 * r(k + 3))
-          const c: V = [x + Math.cos(t) * a, y + g * 0.3 + (k < 2 ? 0 : alto * 0.3 * r(k + 9)), z + Math.sin(t) * a]
-          forma(PIEDRAS[(s + k) % 3], matriz(c, [g, g * (k ? 1 : 1.2), g], [0, t, 0]), verde, [y, alto * 0.8])
+        const gordo = Math.min(medio * 0.52, alto * 0.48), seco = s % 4 === 0
+        for (let k = 0; k < (seco ? 3 : 5); k++) {
+          const t = k * 1.55 + r(k) * 1.2, a = medio * (k ? 0.32 + 0.22 * r(k + 5) : 0), g = gordo * (k < 2 ? 1 : 0.55 + 0.25 * r(k + 3))
+          const c: V = [x + Math.cos(t) * a, y + g * 0.4 + (k < 2 ? 0 : alto * 0.3 * r(k + 9)), z + Math.sin(t) * a]
+          forma(FOLLAJE[(s + k) % 3], matriz(c, [g, g * (k ? 0.9 : 1.15), g], [0, t, 0]), verde, [y, alto * 0.8])
           for (let j = 0; j < 3; j++) {
             const v = t + (j - 1) * 1.3
             hoja(c, [c[0] + Math.cos(v) * g * 1.5, c[1] + g * (1.6 * r(k * 3 + j) - 0.3), c[2] + Math.sin(v) * g * 1.5], 0.07, verde, 0.9, 1.4)
           }
         }
+        if (seco) for (let k = 0; k < 5; k++) {
+          const t = k * 1.26 + r(k + 12), a = medio * (0.5 + 0.4 * r(k + 14))
+          rama([x, y + 0.1, z], [x + Math.cos(t) * a, y + alto * (0.5 + 0.55 * r(k + 16)), z + Math.sin(t) * a], 0.035, 0.008, 0x5c5143)
+        }
         break
       }
-      // scrub: two or three crooked stems from near the ground; airy leaves, or bare twigs
+      // a thorn tree: short crooked trunks under a ragged dome widest at the bottom; one in three bare, one in three half bare
       case 'arbol': {
-        const pelon = s % 3 === 0, corteza = pelon ? 0x6a5d4e : 0x40342a
+        const estado = s % 3, corteza = estado ? 0x40342a : 0x6a5d4e
+        const conHoja = (a: number) => estado === 2 || (estado === 1 && Math.cos(a - s) > -0.15)
         const tallos = 2 + (s % 2)
-        if (!pelon) forma(PIEDRAS[s % 3], matriz([x, y + alto * 0.08, z], [alto * 0.2, alto * 0.2, alto * 0.2], [0, s, 0]), verde, [y, alto * 0.4])
         for (let k = 0; k < tallos; k++) {
           const t = k * ((2 * Math.PI) / tallos) + r(k) * 1.5, abre = medio * (0.2 + 0.25 * r(k + 4))
           const pie: V = [x + Math.cos(t) * 0.12, y - 0.1, z + Math.sin(t) * 0.12]
-          const codo: V = [x + Math.cos(t + r(k + 1) - 0.5) * abre * 0.6, y + alto * (0.24 + 0.14 * r(k + 2)), z + Math.sin(t + r(k + 1) - 0.5) * abre * 0.6]
-          const punta: V = [x + Math.cos(t) * abre * 1.5, y + alto * (0.68 + 0.22 * r(k + 3)), z + Math.sin(t) * abre * 1.5]
-          rama(pie, codo, alto * 0.035, alto * 0.024, corteza)
-          rama(codo, punta, alto * 0.024, alto * 0.01, corteza)
-          for (let j = 0; j < (pelon ? 5 : 3); j++) {
+          const codo: V = [x + Math.cos(t + r(k + 1) - 0.5) * abre, y + alto * (0.2 + 0.12 * r(k + 2)), z + Math.sin(t + r(k + 1) - 0.5) * abre]
+          const punta: V = [x + Math.cos(t) * abre * 1.4, y + alto * (0.55 + 0.3 * r(k + 3)), z + Math.sin(t) * abre * 1.4]
+          rama(pie, codo, alto * 0.04, alto * 0.026, corteza)
+          rama(codo, punta, alto * 0.026, alto * 0.01, corteza)
+          for (let j = 0; j < (estado === 2 ? 2 : 5); j++) {
             const de = j % 2 ? codo : punta, v = t + (r(k * 7 + j) - 0.5) * 4
-            const fin: V = [de[0] + Math.cos(v) * medio * 0.34, de[1] + alto * (0.04 + 0.2 * r(k * 5 + j + 8)), de[2] + Math.sin(v) * medio * 0.34]
-            rama(de, fin, alto * 0.011, alto * 0.004, corteza)
-            if (pelon) continue
-            bola(fin, [medio * 0.17, alto * 0.11, medio * 0.17], verde, s + k * 5 + j, [fin[1] - alto * 0.12, alto * 0.22])
-            for (let h = 0; h < 7; h++) {
-              const a = h * 2.4 + j, c: V = [fin[0] + Math.cos(a) * medio * 0.17, fin[1] + (r(h + j * 11) - 0.5) * alto * 0.2, fin[2] + Math.sin(a) * medio * 0.17]
-              hoja(c, [c[0] + Math.cos(a) * 0.3, c[1] + (r(h * 3 + j + k) - 0.45) * 0.55, c[2] + Math.sin(a) * 0.3], 0.14, verde, 1, 1.5)
-            }
+            rama(de, [de[0] + Math.cos(v) * medio * 0.4, de[1] + alto * (0.04 + 0.24 * r(k * 5 + j + 8)), de[2] + Math.sin(v) * medio * 0.4], alto * 0.011, alto * 0.004, corteza)
           }
-          if (!pelon) {
-            // foliage from low down, so it reads as scrub and never as a crown on a pole
-            bola(punta, [medio * 0.22, alto * 0.14, medio * 0.22], verde, s + k, [punta[1] - alto * 0.16, alto * 0.3])
-            bola(codo, [medio * 0.26, alto * 0.15, medio * 0.26], verde, s + k + 11, [y, alto * 0.45])
+        }
+        // rings of lumps: a wide low one, a narrower one, a small top
+        let n = 0
+        for (const [sube, abre, gordo, cuantos] of [[0.2, 0.66, 0.24, 6], [0.43, 0.42, 0.21, 5], [0.63, 0.15, 0.16, 2]]) {
+          for (let k = 0; k < cuantos; k++, n++) {
+            const a = (k * 2 * Math.PI) / cuantos + r(n + 20) * 0.9
+            if (!conHoja(a)) continue
+            const g = alto * gordo * (0.7 + 0.6 * r(n + 40))
+            const c: V = [x + Math.cos(a) * medio * abre, y + alto * (sube + (r(n + 60) - 0.5) * 0.14), z + Math.sin(a) * medio * abre]
+            forma(FOLLAJE[(s + n) % 3], matriz(c, [g, g * 0.9, g], [0, a, 0]), verde, [y, alto * 0.55])
+            for (let j = 0; j < 2; j++) {
+              const v = a + (j - 0.5) * 1.4
+              hoja(c, [c[0] + Math.cos(v) * g * 1.6, c[1] + g * (1.5 * r(n * 2 + j) - 0.5), c[2] + Math.sin(v) * g * 1.6], 0.09, verde, 0.9, 1.4)
+            }
           }
         }
         break
