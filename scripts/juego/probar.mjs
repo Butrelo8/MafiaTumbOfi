@@ -27,7 +27,7 @@ if (process.platform !== 'win32') {
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PW)
 /** The models that only come once a game starts. */
-const MODELOS = /(tacos|caseta|llantera|trailer|casa-[abc]|aviso)\.glb/
+const MODELOS = /(tacos|caseta|llantera|trailer|casa-[a-e]|aviso|tiendita|capilla|barda|tinaco-torre|poste|espectacular|milpa|vacas|troje)\.glb|portada\.webp/
 const TAMANOS = { 390: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, 1440: { viewport: { width: 1440, height: 900 } } }
 const quiero = new Set(que.split(','))
 const informe = {}

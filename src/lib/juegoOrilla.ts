@@ -32,90 +32,153 @@ export const PUESTO = { e: 4.1, d: 72, giro: -0.3, izq: 1.75, der: 2.45, largo: 
 /** The tyre shop, on its dirt apron: its middle `e` metres out and `d` road metres into the slice, its front turned toward
  * the drivers coming up, and the room it takes each way from the middle, so turned (llantera.glb). */
 export const TALLER = { e: 10, d: 240, giro: -0.6, radio: 6.7 }
-/** The village beyond the fence: loose groups of two or three buildings with open land between them, filled from a seed
- * for `VUELTAS` slices before it comes round again, so that one pass is not the next. `d` counts road metres in that
- * pattern, `e` metres past the white line, `giro` turns a house from facing the road and the drivers coming up, `tono`
- * is its paint's cast. `aviso` is the shop's board. */
-export interface Casa { modelo: string; lado: 1 | -1; d: number; e: number; giro: number; tono: number }
-/** The buildings there are (public/juego/<nombre>.glb, one vertex-colour material, front +z, lit windows in the alpha),
- * how far each reaches from its middle, and where its lamp or bright window is, in its metres, if it throws light. A new one
- * is a line here; it must fit a plot (`ALCANCE_CASA`). */
-export const EDIFICIOS: { nombre: string; alcance: number; luz?: [number, number, number] }[] = [
-  { nombre: 'casa-a', alcance: 3, luz: [0.98, 1.53, 2.32] }, { nombre: 'casa-b', alcance: 3.6, luz: [0.22, 2.51, 2.23] },
-  { nombre: 'casa-c', alcance: 3.5 },
+/** The village by the road: small places (a shop beside a house, a chapel, a long house with its old pickup, a field with
+ * cows) on a few slots, filled from a table of passes and a seed, so that one pass is not the next. On our side they stand
+ * right behind the verge, where a phone sees them; the far side's stand behind its fence. `d` counts road metres in the
+ * pattern, `e` metres past the white line, `vuelta` is the model's turn about its upright, `tono` its paint's cast, `lugar`
+ * the place it belongs to. */
+export interface Casa { modelo: string; lado: 1 | -1; d: number; e: number; vuelta: number; tono: number; lugar: string; escala?: number }
+/** The models there are (public/juego/<nombre>.glb, one vertex-colour material, front +z, lit windows in the alpha): half
+ * their width and depth, where their lamp or bright window is if they throw light, and up to what height their paint may
+ * change (above it are roofs and rebar). A new one is a line here and a part of some place in `LUGARES`. */
+export const EDIFICIOS: { nombre: string; medio: [number, number]; luz?: [number, number, number]; pinta?: number }[] = [
+  { nombre: 'casa-a', medio: [2.8, 2.75], luz: [0.98, 1.53, 2.32], pinta: 99 },
+  { nombre: 'casa-b', medio: [3.5, 2.55], luz: [0.22, 2.51, 2.23], pinta: 99 },
+  { nombre: 'casa-c', medio: [2.35, 3.5], luz: [0, 2.5, 3.3], pinta: 99 },
+  { nombre: 'casa-d', medio: [2.9, 2.5], luz: [-0.93, 4.2, 2.3], pinta: 3.1 },
+  { nombre: 'casa-e', medio: [3.9, 2.75], luz: [0, 2.3, 2.6] },
+  { nombre: 'tiendita', medio: [2.7, 2.7], luz: [0.41, 1.6, 2.2] },
+  // a lamp over its door
+  { nombre: 'capilla', medio: [2.1, 2.75], luz: [0, 2.9, 2.8] },
+  { nombre: 'barda', medio: [4, 0.15] },
+  { nombre: 'tinaco-torre', medio: [0.9, 0.96] },
+  { nombre: 'poste', medio: [1.15, 0.45] },
+  { nombre: 'milpa', medio: [3.1, 2.1] },
+  { nombre: 'vacas', medio: [1.5, 1.3] },
+  { nombre: 'troje', medio: [1.07, 2.46] },
+  { nombre: 'aviso', medio: [0.8, 0.47] },
 ]
-/** How far a house may reach from its middle, every way. */
-export const ALCANCE_CASA = 4
+/** Half what a model covers, out from the road and along it, turned `vuelta`. */
+export function huella(c: Pick<Casa, 'modelo' | 'vuelta' | 'escala'>) {
+  const [x, z] = EDIFICIOS.find((m) => m.nombre === c.modelo)!.medio
+  const cos = Math.abs(Math.cos(c.vuelta)), sen = Math.abs(Math.sin(c.vuelta))
+  const k = c.escala ?? 1
+  return { e: k * (cos * x + sen * z), d: k * (sen * x + cos * z) }
+}
 export const VUELTAS = 5
 export const ALDEA = VUELTAS * PERIODO
-/** The level plots, by group, `d` metres along the slice and `e` out: the ground repeats every slice, so a plot can hold a
- * house one time round and be open the next. The two sides are laid out each their own way. */
-export const GRUPOS_CASA: { lado: 1 | -1; lugares: [d: number, e: number][] }[] = [
-  { lado: -1, lugares: [[14, 13.5], [32, 19]] },
-  { lado: 1, lugares: [[40, 13.5], [54, 21]] },
-  { lado: -1, lugares: [[130, 13], [143, 21], [156, 13]] },
-  // beside the tyre shop: never empty
-  { lado: 1, lugares: [[266, 14], [280, 22]] },
-  { lado: -1, lugares: [[326, 13], [341, 21]] },
+/** Metres out of the near row on each side, and of what stands behind it. Ours is a fifth larger than life: a phone is
+ * small. */
+const CERCA = { '1': 7.4, '-1': 11.2 }, FONDO = 19, GRANDE = 1.2
+/** Where places stand: two marks along the slice each. Ours are clear of the trailer, the cutting, the shop and the plaza. */
+export const SITIOS: { lado: 1 | -1; marcas: [number, number] }[] = [
+  { lado: 1, marcas: [14, 44] }, { lado: 1, marcas: [262, 292] },
+  { lado: -1, marcas: [14, 40] }, { lado: -1, marcas: [130, 156] }, { lado: -1, marcas: [318, 338] },
 ]
-const JUNTO_AL_TALLER = 3
-const SOLAR = GRUPOS_CASA.flatMap((g) => g.lugares.map(([d, e]) => ({ lado: g.lado, d, e })))
+/** A part of a place: at which mark, `dd` metres further along and `de` further out, behind or not. `mira` turns it from
+ * facing the drivers (0) toward the road (a quarter turn). */
+interface Pieza { modelo: string; marca: 0 | 1; fondo?: boolean; dd?: number; de?: number; mira?: number }
+export const LUGARES: Record<string, Pieza[]> = {
+  // a low thing stands before the tall one of its mark (a negative `dd`): behind it, the driver would never see it
+  tienda: [
+    // the painted wall faces the drivers, across the yard before the shop and the house beside it
+    { modelo: 'barda', marca: 0, dd: -6.5, de: 0.6, mira: 0 }, { modelo: 'tiendita', marca: 0 }, { modelo: 'casa', marca: 0, dd: 11.5 },
+    { modelo: 'casa', marca: 1, dd: 6 }, { modelo: 'tinaco-torre', marca: 1, fondo: true },
+  ],
+  capilla: [
+    { modelo: 'casa', marca: 0 }, { modelo: 'capilla', marca: 1 },
+    { modelo: 'casa', marca: 1, fondo: true, dd: -9 }, { modelo: 'casa', marca: 1, fondo: true, dd: 9 },
+  ],
+  larga: [
+    { modelo: 'troje', marca: 0, dd: -9, de: -0.6 }, { modelo: 'casa-e', marca: 0 }, { modelo: 'casa', marca: 1 },
+    { modelo: 'tinaco-torre', marca: 0, fondo: true },
+  ],
+  casas: [
+    { modelo: 'casa', marca: 0 }, { modelo: 'casa', marca: 1 }, { modelo: 'casa', marca: 1, fondo: true, dd: 7 },
+    { modelo: 'tinaco-torre', marca: 0, fondo: true },
+  ],
+  campo: [
+    { modelo: 'vacas', marca: 0, dd: -8.5, de: -1 }, { modelo: 'milpa', marca: 0, de: 1 }, { modelo: 'casa', marca: 1 },
+    { modelo: 'milpa', marca: 1, fondo: true, dd: 7 },
+  ],
+}
+/** Each pass's places, slot by slot, ours and then the far side's (one of its three open): none is on a side two passes
+ * running, the last and the first too. */
+export const PASADAS: { der: string[]; izq: (string | null)[] }[] = [
+  { der: ['tienda', 'capilla'], izq: [null, 'larga', 'casas'] },
+  { der: ['larga', 'casas'], izq: ['campo', null, 'tienda'] },
+  { der: ['campo', 'tienda'], izq: ['capilla', 'larga', null] },
+  { der: ['capilla', 'larga'], izq: [null, 'casas', 'campo'] },
+  { der: ['casas', 'campo'], izq: ['tienda', null, 'capilla'] },
+]
+/** The billboard, once a slice on our side, larger than life and close in so that a phone reads it, and what it shows: the
+ * one place to swap its art. The cover carries its own title; `recorte` is the square of it shown [left, top, side], in
+ * parts of the whole. */
+export const ESPECTACULAR = { d: 362, e: 5.6, vuelta: -0.2, escala: 1.25 }
+export const ARTE = { portada: '/juego/portada.webp', recorte: [0.19, 0.03, 0.62], banda: ['MAFIA', 'TUMBADA'], aviso: 'YA DISPONIBLE' }
+/** The line of power poles, on the far side's verge: metres out and apart. */
+export const POSTES = { lado: -1 as const, e: 5, cada: 32, desde: 16 }
+const DE_CASAS = ['casa-a', 'casa-b', 'casa-c', 'casa-d']
 
-/** Every building and board of the pattern. The same every time it is asked: the chance is the seed's. */
+/** Every model of the pattern. The same every time it is asked: the chance is the seed's. */
 export function poblado(): Casa[] {
   const r = azar(90001), entre = (a: number, b: number) => a + r() * (b - a)
   const casas: Casa[] = []
-  // which groups stand on each pass: at least three, never the same as the pass before (the last meets the first)
-  const llenos: string[] = []
-  while (llenos.length < VUELTAS) {
-    const cuales = GRUPOS_CASA.map((_, k) => (k === JUNTO_AL_TALLER || r() < 0.7 ? '1' : '0')).join('')
-    if (cuales.split('1').length > 3 && cuales !== llenos.at(-1) && (llenos.length < VUELTAS - 1 || cuales !== llenos[0])) llenos.push(cuales)
-  }
   let antes = ''
   for (let v = 0; v < VUELTAS; v++) {
-    GRUPOS_CASA.forEach((g, k) => {
-      if (llenos[v][k] === '0') return
-      // a group of three may stand short of one
-      const salta = g.lugares.length > 2 && r() < 0.5 ? Math.floor(r() * 3) : -1
-      g.lugares.forEach(([d, e], n) => {
-        if (n === salta) return
-        // never the same building as the one next to it
-        const otros = EDIFICIOS.filter((x) => x.nombre !== antes && x.alcance <= ALCANCE_CASA)
-        antes = otros[Math.floor(r() * otros.length)].nombre
-        casas.push({ modelo: antes, lado: g.lado, d: v * PERIODO + d + entre(-2, 2), e: e + entre(0, 1.5), giro: entre(-0.5, 0.5), tono: Math.floor(r() * 5) })
-      })
-    })
+    const nuestros = [...PASADAS[v].der], suyos = [...PASADAS[v].izq]
+    for (const sitio of SITIOS) {
+      const lugar = sitio.lado > 0 ? nuestros.shift() : suyos.shift()
+      if (!lugar) continue
+      for (const p of LUGARES[lugar]) {
+        // never the same house as the one before
+        const modelo = p.modelo === 'casa' ? (antes = DE_CASAS.filter((m) => m !== antes)[Math.floor(r() * (DE_CASAS.length - 1))]) : p.modelo
+        const recto = modelo === 'barda'
+        const mira = p.mira ?? (recto ? Math.PI / 2 : modelo === 'capilla' ? 0.55 : modelo === 'casa-e' ? 1.25 : modelo === 'milpa' ? Math.PI / 2
+          : modelo === 'troje' || modelo === 'vacas' ? entre(0.3, 2.4) : p.fondo ? Math.PI / 2 - 0.45 : sitio.lado > 0 ? 0.6 : 0.8)
+        casas.push({
+          modelo, lado: sitio.lado, lugar,
+          d: v * PERIODO + sitio.marcas[p.marca] + (p.dd ?? 0) + (recto ? 0 : entre(-0.8, 0.8)),
+          e: (p.fondo ? FONDO : CERCA[sitio.lado]) + (p.de ?? 0) + (recto ? 0 : entre(0, 0.6)),
+          vuelta: -sitio.lado * mira + (recto ? 0 : entre(-0.18, 0.18)),
+          tono: Math.floor(r() * 5), escala: sitio.lado > 0 && !p.fondo && !recto ? GRANDE : 1,
+        })
+      }
+    }
+    for (let d = POSTES.desde; d < PERIODO; d += POSTES.cada) {
+      casas.push({ modelo: 'poste', lado: POSTES.lado, d: v * PERIODO + d, e: POSTES.e, vuelta: 0, tono: 0, lugar: 'poste' })
+    }
     // the board by the road, just before the tyre shop
-    casas.push({ modelo: 'aviso', lado: 1, d: v * PERIODO + 228, e: 3.4, giro: -0.2, tono: 0 })
+    casas.push({ modelo: 'aviso', lado: 1, d: v * PERIODO + 228, e: 3.4, vuelta: -0.2, tono: 0, lugar: 'aviso' })
   }
   return casas
 }
 
-/** What grows round the village, changing with each pass: a mesquite or a bare tree and some low plants by each group,
+/** What grows round the village, changing with each pass: a mesquite or a bare tree and some low plants by each slot,
  * and a lone one here and there in the open. As `adornos`' pieces, `z` metres into the pattern. */
 export function plantasAldea(): Adorno[] {
   const r = azar(424243), entre = (a: number, b: number) => a + r() * (b - a)
-  const casas = poblado(), lista: Adorno[] = []
+  const casas = poblado().map((c) => ({ ...c, h: huella(c) })), lista: Adorno[] = []
   const poner = (clase: Clase, lado: number, e: number, d: number, medio: number, alto: number) => {
-    const x = equis(lado, e), sitio = modulo(d, ALDEA)
-    // not through a house, not before the shop's front, and off the cutting's bank
-    if (casas.some((c) => c.lado === lado && Math.abs(equis(lado, c.e) - x) < ALCANCE_CASA + 1 && Math.abs(c.d - sitio) < ALCANCE_CASA + 1)) return
-    if (lado > 0 && (tramoDe(modulo(sitio, PERIODO), 190, 200, 252, 262) > 0 || enCorte(1, sitio) > 0.05)) return
+    const x = equis(lado, e), sitio = modulo(d, ALDEA), aqui = modulo(sitio, PERIODO)
+    // not through a house nor in front of one, not on a yard, not before the shop's front, and off the cutting's bank
+    if (casas.some((c) => c.lado === lado && c.lugar !== 'poste' && Math.abs(c.d - sitio) < c.h.d + 1.5 && e < c.e + c.h.e + 1.5)) return
+    if (lado > 0 && (enSolar(1, sitio) > 0.2 && e < 15 || tramoDe(aqui, 190, 200, 252, 262) > 0 && e < 15 || enCorte(1, sitio) > 0.05)) return
     lista.push({ clase, x, z: sitio, medio, largo: medio, alto, n: Math.floor(r() * 1e6) })
   }
   for (let v = 0; v < VUELTAS; v++) {
-    for (const g of GRUPOS_CASA) {
-      const d = v * PERIODO + g.lugares[0][0]
+    for (const s of SITIOS) {
+      const d = v * PERIODO + s.marcas[0]
       const alto = entre(4.2, 6.2)
-      poner('arbol', g.lado, entre(14, 27), d + entre(-9, 24), alto * 0.55, alto)
-      for (let k = 0; k < 5; k++) {
-        const agave = r() < (g.lado < 0 ? 0.6 : 0.3)
-        poner(agave ? 'agave' : 'arbusto', g.lado, entre(10, 24), d + entre(-10, 36), entre(0.6, 1.2), entre(0.8, 1.5))
+      poner('arbol', s.lado, entre(24, 31), d + entre(-10, 36), alto * 0.55, alto)
+      for (let k = 0; k < 7; k++) {
+        const agave = r() < (s.lado < 0 ? 0.6 : 0.3)
+        poner(agave ? 'agave' : 'arbusto', s.lado, entre(9, 27), d + entre(-12, 42), entre(0.6, 1.2), entre(0.8, 1.5))
       }
     }
     for (let k = 0; k < 5; k++) {
       const alto = entre(3.6, 5.4)
-      poner('arbol', r() < 0.5 ? -1 : 1, entre(19, 36), v * PERIODO + entre(0, PERIODO), alto * 0.55, alto)
+      poner('arbol', r() < 0.5 ? -1 : 1, entre(24, 36), v * PERIODO + entre(0, PERIODO), alto * 0.55, alto)
     }
   }
   return lista
@@ -146,7 +209,11 @@ export const enPatio = (lado: number, d: number) => (lado > 0 ? tramoDe(modulo(d
 
 /** 1 in the dry wash that crosses the far side's plain, 0 away from it. */
 export const enArroyo = (lado: number, d: number) => (lado < 0 ? tramoDe(modulo(d, PERIODO), 190, 199, 204, 213) : 0)
-/** The field's height before the plots are levelled. */
+/** 1 on the level dirt yards of our near row and the billboard, 0 away from them. */
+const PATIOS = [...SITIOS.filter((s) => s.lado > 0).flatMap((s) => s.marcas), ESPECTACULAR.d]
+export const enSolar = (lado: number, d: number) =>
+  lado > 0 ? Math.max(...PATIOS.map((p) => tramoDe(modulo(d, PERIODO), p - 18, p - 14, p + 19, p + 23))) : 0
+/** The field's height before the slots are levelled. */
 function campo(lado: number, e: number, d: number) {
   if (e <= BORDE) return 0
   let y = PERFIL[PERFIL.length - 1][1]
@@ -169,28 +236,21 @@ function campo(lado: number, e: number, d: number) {
   return y * (1 - enPatio(lado, d) * (1 - paso(24, 34, e))) * (1 - enPuesto(lado, d) * (1 - paso(6, 7, e)))
 }
 
-// the plots of one group (same side, close along the road) share one height, so that no step runs between them
-const PLANOS = GRUPOS_CASA.flatMap((g) => {
-  const y = g.lugares.reduce((n, [d, e]) => n + campo(g.lado, e, d), 0) / g.lugares.length
-  return g.lugares.map(([d, e]) => ({ lado: g.lado, d, e, y }))
-})
-/** Ground height `e` metres out from the white line, `d` metres along the slice: the field, level on each house's plot. */
+// each slot's land is flat, at one height, from just before its first mark to past its second
+const SOLARES = SITIOS.map(({ lado, marcas: [a, b] }) => ({
+  lado, medio: (a + b) / 2, largo: (b - a) / 2 + 13, e0: lado > 0 ? 15 : 6.8, y: (campo(lado, FONDO, a) + campo(lado, FONDO, b)) / 2,
+}))
+/** Ground height `e` metres out from the white line, `d` metres along the slice: the field, flat where places stand. */
 export function altura(lado: number, e: number, d: number) {
-  const y = campo(lado, e, d)
-  let mas = 0, suma = 0, alto = 0
-  for (const p of PLANOS) {
+  let y = campo(lado, e, d)
+  if (e <= BORDE) return y
+  for (const p of SOLARES) {
     if (p.lado !== lado) continue
-    const lejos = Math.abs(modulo(d - p.d + PERIODO / 2, PERIODO) - PERIODO / 2)
-    // never as far in as the bank by the road
-    const f = (1 - paso(7, 13, lejos)) * (1 - paso(5.5, 11, Math.abs(e - p.e))) * paso(7, 8.4, e)
-    if (!f) continue
-    // a plot's own flat outweighs the skirts of its neighbours
-    const w = f / (1.001 - f)
-    mas = Math.max(mas, f)
-    suma += w
-    alto += w * p.y
+    const fuera = Math.abs(modulo(d - p.medio + PERIODO / 2, PERIODO) - PERIODO / 2) - p.largo
+    const f = (1 - paso(0, 7, fuera)) * paso(p.e0 - 1.2, p.e0, e) * (1 - paso(24, 31, e))
+    y += (p.y - y) * f
   }
-  return mas ? y + (alto / suma - y) * mas : y
+  return y * (1 - enSolar(lado, d) * (1 - paso(13.2, 15.5, e)))
 }
 
 export type Clase = 'mata' | 'arbusto' | 'agave' | 'roca' | 'poste' | 'riel' | 'tope' | 'chevron' | 'senal' | 'km' | 'cerca' | 'arbol' | 'monte' | 'puente'
@@ -215,21 +275,31 @@ function azar(semilla: number) {
  * Each stand is one low thorn tree with patches of scrub around it; between stands on a side lies open field. */
 export const GRUPOS: [number, number, number, number, number][][] = [
   // pasture: low on the right but for a stand by its houses, two stands on the left
-  [[-1, 14, 24, 5.6, 5], [-1, 15, 80, 4.8, 3], [1, 22, 43, 5.2, 3]],
+  [[-1, 27, 24, 6, 5], [-1, 15, 80, 4.8, 3], [1, 22, 43, 5.2, 3]],
   // cutting: stands on top of the bank, cut against the sky; one by the houses across the road
-  [[1, 14, 22, 5, 4], [1, 15, 78, 4.8, 3], [-1, 11, 47, 5.4, 3]],
+  [[1, 14, 22, 5, 4], [1, 15, 78, 4.8, 3], [-1, 27, 47, 6, 3]],
   // the shop: a stand across the road from it
   [[-1, 15, 34, 5.2, 4]],
   // the last stretch: a stand by the houses past the shop and one tree alone on the right, stands on the left
-  [[1, 17, 4, 5.4, 3], [1, 19, 66, 5, 1], [-1, 25, 16, 4.8, 3], [-1, 12, 68, 5.4, 3]],
+  [[1, 27, 4, 6, 3], [1, 19, 66, 5, 1], [-1, 25, 16, 4.8, 3], [-1, 12, 68, 5.4, 3]],
 ]
 const BAJOS: Clase[] = ['mata', 'arbusto', 'agave', 'roca']
 const enSitio = (o: Adorno) => BAJOS.includes(o.clase) && o.x + o.medio > equis(1, PUESTO.e) - PUESTO.izq - 0.5
   && o.x - o.medio < equis(1, PUESTO.e) + PUESTO.der + 0.5 && Math.abs(o.z - PUESTO.d) < PUESTO.largo + o.largo + 0.5
-// a house stands up to 1.5 m further out than its plot's mark and 2 m up or down the road
-const bajoCasa = (o: Adorno, d0: number) => (BAJOS.includes(o.clase) || o.clase === 'arbol') && PLANOS.some((p) =>
-  Math.abs(o.x - equis(p.lado, p.e + 0.75)) < ALCANCE_CASA + 0.75 + (o.clase === 'arbol' ? 0 : Math.min(o.medio, 1))
-  && Math.abs(modulo(d0 + o.z - p.d + PERIODO / 2, PERIODO) - PERIODO / 2) < ALCANCE_CASA + 2 + (o.clase === 'arbol' ? 0 : Math.min(o.largo, 1)))
+let ocupado: { lado: number; x: number; d: number; e: number; largo: number }[] | undefined
+/** Whether a plant or a stone would be on a yard or through a model of some pass. */
+function bajoCasa(o: Adorno, d0: number) {
+  if (!BAJOS.includes(o.clase) && o.clase !== 'arbol') return false
+  const d = modulo(d0 + o.z, PERIODO), lado = o.x > MEDIANA.der ? 1 : -1
+  // the yards keep their tufts and stones, so as not to read as bare flat ground; a bush would hide a front
+  if (o.clase !== 'mata' && o.clase !== 'roca' && enSolar(lado, d) > 0.5 && fuera(o.x) < 13) return true
+  ocupado ??= [...poblado(), { ...ESPECTACULAR, modelo: '', lado: 1, lugar: 'espectacular' }].filter((c) => c.lugar !== 'poste').map((c) => {
+    const h = c.modelo ? huella(c) : { e: 4.1, d: 2.3 }
+    return { lado: c.lado, x: equis(c.lado, c.e), d: c.d % PERIODO, e: h.e, largo: h.d }
+  })
+  const margen = o.clase === 'arbol' ? 1 : Math.min(o.medio, 1)
+  return ocupado.some((c) => c.lado === lado && Math.abs(o.x - c.x) < c.e + margen && Math.abs(modulo(d - c.d + PERIODO / 2, PERIODO) - PERIODO / 2) < c.largo + margen)
+}
 /** The pieces of one tramo. */
 export function adornos(i: number): Adorno[] {
   const r = azar(1 + i * 7919), entre = (a: number, b: number) => a + r() * (b - a)
@@ -243,7 +313,7 @@ export function adornos(i: number): Adorno[] {
     // the fence: on top of the bank in the cutting, none across the shop's apron
     for (let z = 0; z < TRAMO; z += 3) {
       const d = d0 + z + 1.5
-      if (enPatio(lado, d) > 0.3) continue
+      if (enPatio(lado, d) > 0.3 || enSolar(lado, d) > 0.3) continue
       const e = 7 + 3.2 * paso(0.15, 0.6, enCorte(lado, d))
       poner('cerca', lado, e, z + 1.5, 0.1, 1.15, 1.5)
     }
@@ -299,7 +369,8 @@ export function adornos(i: number): Adorno[] {
   }
   if (i === PRADERA) {
     poner('km', 1, 2.3, 56, 0.35, 2.3, 0.1)
-    poner('senal', 1, 4.1, 30, 0.25, 6.6, 0.25)
+    // past the trailer, between two chevrons' places: in front of no building and not of the billboard
+    poner('senal', 1, 4.1, 84, 0.25, 6.6, 0.25)
   }
   // the guardrail, 4 m a piece
   for (let z = 2; z < TRAMO; z += 4) if (conRiel(d0 + z)) poner('riel', 1, 1.75, z, 0.1, 0.8, 2)

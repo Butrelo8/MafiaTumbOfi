@@ -8,10 +8,10 @@ import {
   type Scene, type Texture, type WebGLRenderer,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { crearAldea, MODELOS } from './aldea'
+import { crearAldea, fundir, MODELOS, venido } from './aldea'
 import { marcarEje, rodar } from './ruedas'
 import { alzada } from '../../lib/juegoPatrones'
-import { altura, ATRAS, equis, ISLAS, PERIODO, PLAZA, PUESTO, TALLER } from '../../lib/juegoOrilla'
+import { altura, ATRAS, equis, ISLAS, PERIODO, PLAZA, PUESTO, TALLER, ARTE, ESPECTACULAR } from '../../lib/juegoOrilla'
 import { BRAZO, partesCaseta, plazaGeo, POSTE_Z, CASETA_Z, TECHO } from '../../lib/juegoPlaza'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
@@ -117,14 +117,15 @@ export function crearProps(
     const [r, g, b] = rgb.split(',').map((v) => (Number(v) * fuerza) / 255)
     return { en, giro, sx, sy, color: new Color().setRGB(r, g, b, SRGBColorSpace) }
   }
-  /** A prop that comes by once a slice, `d` road metres into it, `largo` metres long. */
-  interface Sitio { grupo: Group; d: number; largo: number; visto: boolean; focos: Foco[] }
+  /** A prop that comes by once a slice, `d` road metres into it, `largo` metres long. With `fundido` it fills in as it
+   * arrives (`llegada`, a road position); without, it waits until it has been out of view. */
+  interface Sitio { grupo: Group; d: number; largo: number; visto: boolean; focos: Foco[]; llegada: number; fundido?: { value: number } }
   const sitios: Sitio[] = []
   const luces = redondo(halo('255,255,255', 1), 64)
   for (let i = 0; i < 64; i++) luces.setColorAt(i, new Color())
   luces.count = 0
   let brazos: InstancedMesh | null = null, camion: InstancedMesh | null = null, alto = -1, pedido = false, llegados = 0
-  let aldea: Awaited<ReturnType<typeof crearAldea>> | null = null, recorrido = 0
+  let aldea: Awaited<ReturnType<typeof crearAldea>> | null = null, recorrido = 0, salto = 0
   const tinte = new Color()
   // a house's window and the pool in front of it
   const VENTANA_CASA = foco([0, 0, 0], frente, 1.5, 1.3, '255,176,84', 0.55), PATIO = foco([0, 0, 0], plano, 4.6, 4, '255,160,70', 0.42)
@@ -140,11 +141,13 @@ export function crearProps(
     await renderer.compileAsync(algo, cam, scene)
     algo.traverse((o) => { const map = ((o as Mesh).material as MeshBasicMaterial | undefined)?.map; if (map) renderer.initTexture(map) })
   }
-  async function plantar(grupo: Group, d: number, largo: number, focos: Foco[]) {
+  async function plantar(grupo: Group, d: number, largo: number, focos: Foco[], funde = true) {
+    const fundido = funde ? { value: 0 } : undefined
+    if (fundido) grupo.traverse((o) => { const m = (o as Mesh).material as MeshBasicMaterial | undefined; if (m) fundir(m, fundido) })
     await preparar(grupo)
     grupo.visible = false
     mundo.add(grupo)
-    sitios.push({ grupo, d, largo, visto: false, focos })
+    sitios.push({ grupo, d, largo, visto: funde, focos, llegada: recorrido, fundido })
   }
 
   function remolque(g: { scene: Object3D }) {
@@ -203,7 +206,8 @@ export function crearProps(
     const grupo = new Group()
     grupo.add(fijo, casetas, brazos)
     levantar(0)
-    return plantar(grupo, PLAZA.desde, PLAZA.hasta - PLAZA.desde, focos)
+    // its islands must not turn up round the truck
+    return plantar(grupo, PLAZA.desde, PLAZA.hasta - PLAZA.desde, focos, false)
   }
 
   async function taller(g: { scene: Object3D }) {
@@ -235,6 +239,61 @@ export function crearProps(
       foco(en(f.x, 0.05, 5.6), plano, 6, 7, '255,180,95', 0.58),
     ])
     return plantar(grupo, TALLER.d, TALLER.radio, focos)
+  }
+
+  /** The billboard: its frame and its picture in one mesh, the picture drawn here from `ARTE` with the cover's file (the
+   * band's name alone if that fails). Its own lamps light it. */
+  async function cartel(g: { scene: Object3D }) {
+    const portada = new Image()
+    portada.src = ARTE.portada
+    const hay = await portada.decode().then(() => true, () => false)
+    await document.fonts.load('600 56px Archivo').catch(() => [])
+    // the picture's rows 0 to 256, and a white strip under it for the frame
+    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 272 })
+    const x = c.getContext('2d')!
+    x.fillStyle = '#0c1122'; x.fillRect(0, 0, 512, 256)
+    x.fillStyle = '#fff'; x.fillRect(0, 256, 512, 16)
+    const [rx, ry, lado] = ARTE.recorte.map((v) => v * portada.width)
+    if (hay) x.drawImage(portada, rx, ry, lado, lado, 0, 0, 256, 256)
+    const medio = hay ? 384 : 256
+    x.textAlign = 'center'
+    x.textBaseline = 'middle'
+    x.fillStyle = '#f5ead2'; x.font = '600 56px Archivo, system-ui, sans-serif'
+    ARTE.banda.forEach((palabra, i) => x.fillText(palabra, medio, 62 + i * 62, 236))
+    x.fillStyle = '#ff453a'; x.font = '600 29px Archivo, system-ui, sans-serif'
+    x.fillText(ARTE.aviso, medio, 206, 236)
+    const mapa = Object.assign(new CanvasTexture(c), { colorSpace: SRGBColorSpace, anisotropy: 8 })
+
+    const m = malla(g), marco = deNoche(m.geometry, (p, n) => 0.14 + 0.18 * Math.max(0, n.y) + (p.y > 7 ? 0.1 : 0))
+    const de = marco.index ? marco.toNonIndexed() : marco
+    const p = de.attributes.position, col = de.attributes.color, n = p.count
+    const pos = new Float32Array((n + 6) * 3), uvs = new Float32Array((n + 6) * 2), colores = new Float32Array((n + 6) * 3)
+    for (let i = 0; i < n; i++) {
+      pos.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3)
+      uvs.set([0.5, 8 / 272], i * 2)
+      colores.set([col.getX(i), col.getY(i), col.getZ(i)], i * 3)
+    }
+    // the picture on the panel, brighter under the lamps along its top
+    const esquinas = [[-3, 4.2, 0, 0, 0.55], [3, 4.2, 1, 0, 0.55], [3, 7.2, 1, 1, 0.95], [-3, 7.2, 0, 1, 0.95]]
+    for (const [j, i] of [0, 1, 2, 0, 2, 3].entries()) {
+      const [ex, ey, u, v, luz] = esquinas[i]
+      pos.set([ex, ey, 0.42], (n + j) * 3)
+      uvs.set([u, (16 + v * 256) / 272], (n + j) * 2)
+      colores.set([luz, luz, luz], (n + j) * 3)
+    }
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(pos, 3))
+    geo.setAttribute('uv', new BufferAttribute(uvs, 2))
+    geo.setAttribute('color', new BufferAttribute(colores, 3))
+    const obra = new Mesh(geo, new MeshBasicMaterial({ map: mapa, vertexColors: true, side: DoubleSide, toneMapped: false }))
+    obra.rotation.y = ESPECTACULAR.vuelta
+    obra.scale.setScalar(ESPECTACULAR.escala)
+    obra.position.set(equis(1, ESPECTACULAR.e), altura(1, ESPECTACULAR.e, ESPECTACULAR.d) - 0.08, 0)
+    obra.updateMatrixWorld()
+    const en = (ex: number, ey: number, ez: number) => new Vector3(ex, ey, ez).applyMatrix4(obra.matrix).toArray()
+    const grupo = new Group()
+    grupo.add(obra)
+    return plantar(grupo, ESPECTACULAR.d, 3, [-2, 0, 2].map((ex) => foco(en(ex, 7.45, 0.95), frente, 1.3, 1, '255,226,170', 0.6)))
   }
 
   /** The trailer truck: one mesh, its wheels turned in the shader as the cars' are, its lamps' mask giving its own light. */
@@ -282,7 +341,7 @@ export function crearProps(
     const modelos = Object.fromEntries(todos.flatMap((r, i) => (r.status === 'fulfilled' ? [[MODELOS[i], r.value.scene]] : [])))
     if (!Object.keys(modelos).length) throw new Error('no village')
     const a = await crearAldea(modelos)
-    a.mover(recorrido)
+    a.mover(recorrido, salto)
     await preparar(a.malla)
     a.llega(recorrido)
     mundo.add(a.malla)
@@ -292,13 +351,18 @@ export function crearProps(
 
   /** Once a game has started. A model that fails only leaves the road without it. */
   async function pedir() {
-    // a new game, the road back at its start: what has arrived is on it from the first metre
-    if (pedido) return aldea?.siempre()
+    // a new game, the road back at its start: what has arrived is on it from the first metre, and the village goes on to
+    // its next pass
+    if (pedido) {
+      salto += PERIODO
+      for (const s of sitios) { s.visto = true; s.llegada = -1e9 }
+      return aldea?.siempre()
+    }
     pedido = true
     preparar(luces).then(() => mundo.add(luces))
     const traer = (nombre: string, armar: (g: { scene: Object3D }) => Promise<unknown>) =>
       cargar(`/juego/${nombre}.glb`).then(armar).then(() => { llegados++ }).catch((e) => console.warn('[juego] roadside models', nombre, e))
-    await Promise.all([traer('tacos', remolque), traer('caseta', plaza), traer('llantera', taller), traer('trailer', trailero),
+    await Promise.all([traer('tacos', remolque), traer('caseta', plaza), traer('llantera', taller), traer('trailer', trailero), traer('espectacular', cartel),
       poblar().then(() => { llegados++ }).catch((e) => console.warn('[juego] roadside models', 'aldea', e))])
   }
 
@@ -320,13 +384,14 @@ export function crearProps(
       s.grupo.visible = s.visto && d < 240 && d > -30 - s.largo
       if (s.d === PLAZA.desde) levantar(quieto ? 1 : alzada(d))
       if (!s.grupo.visible) continue
-      for (const f of s.focos) alumbrar(f.en[0], f.en[1], f.en[2] - d, f)
+      const ya = s.fundido ? (s.fundido.value = venido(camino, s.llegada)) : 1
+      for (const f of s.focos) alumbrar(f.en[0], f.en[1], f.en[2] - d, f, ya)
     }
     if (aldea) {
-      aldea.mover(camino)
-      aldea.cadaLuz(camino, (l, d) => {
+      aldea.mover(camino, salto)
+      aldea.cadaLuz(camino, salto, (l, d, ya) => {
         // the windows come up out of the haze, not all at once
-        const f = Math.min(1, (250 - d) / 70)
+        const f = ya * Math.min(1, (250 - d) / 70)
         alumbrar(l.en[0], l.en[1], l.en[2] - d, VENTANA_CASA, f)
         alumbrar(l.suelo[0], l.suelo[1], l.suelo[2] - d, PATIO, f)
       })
@@ -339,5 +404,5 @@ export function crearProps(
   /** Whether the plaza stands on the road this time round: false until its models arrive and it has been out of view. */
   const hayPlaza = () => sitios.some((s) => s.d === PLAZA.desde && s.visto)
 
-  return { pedir, mover, hayPlaza, camion: () => camion, listos: () => llegados === 5 }
+  return { pedir, mover, hayPlaza, camion: () => camion, listos: () => llegados === 6 }
 }

@@ -1,22 +1,36 @@
 // The village beyond the fence (lib/juegoOrilla's poblado and plantasAldea): every house, board and plant of the whole
 // pattern merged into one mesh, in order along the road, of which only the stretch ahead is drawn: one draw call. The models
 // carry daylight colour; the night is painted here.
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SRGBColorSpace, Vector3, type Object3D } from 'three'
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SRGBColorSpace, Vector3, type Material, type Object3D } from 'three'
 import { mallasTramo } from '../../lib/juegoMallas'
 import { altura, ALDEA, EDIFICIOS, equis, plantasAldea, poblado, type Casa } from '../../lib/juegoOrilla'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
-export const MODELOS = [...EDIFICIOS.map((e) => e.nombre), 'aviso']
+export const MODELOS = EDIFICIOS.map((e) => e.nombre)
 /** A house's paint: how far round the colour wheel its walls and doors are turned. */
 const TONOS = [0, 0.07, -0.09, 0.31, 0.53]
-/** A house nearer than this when the village arrives waits until it has gone round, so that none appears on screen. */
-const DESDE = 240
+/** The village comes up over this many metres of road once it arrives, so that none of it pops into view. */
+const APARECE = 40
 /** Past this it is only haze against the hills, and this far behind the truck it has left the screen: not drawn. */
 const LEJOS = 250, DETRAS = 45
 /** The pattern is built in stretches this long, and after its end its first ones again, for the road ahead of the last. */
 const TROZO = 48
 const COLA = Math.ceil((LEJOS + 2 * TROZO) / TROZO) * TROZO
 const modulo = (a: number, n: number) => ((a % n) + n) % n
+
+/** How much of what arrives at road position `llegada` shows at `camino`, 0 to 1. */
+export const venido = (camino: number, llegada: number) => Math.min(1, Math.max(0, (camino - llegada) / APARECE))
+/** `mat` fills in dot by dot as `aparece` goes from 0 to 1: no sorting, and nothing jumps into view. */
+export function fundir(mat: Material, aparece: { value: number }) {
+  const antes = mat.onBeforeCompile, clave = mat.customProgramCacheKey.call(mat)
+  mat.onBeforeCompile = (shader, r) => {
+    antes.call(mat, shader, r)
+    Object.assign(shader.uniforms, { aparece })
+    shader.fragmentShader = 'uniform float aparece;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= aparece) discard;`)
+  }
+  mat.customProgramCacheKey = () => clave + '-fundido'
+}
 
 /** A lit window or lamp of the village: its place (`d` road metres into the pattern) and where its pool falls. */
 export interface Luz { d: number; en: [number, number, number]; suelo: [number, number, number] }
@@ -39,17 +53,18 @@ export async function crearAldea(modelos: Partial<Record<string, Object3D>>) {
   function poner(casa: Casa, d: number) {
     const geo = sueltas.get(casa.modelo)
     if (!geo) return
-    // its front (+z) to the road and to the drivers coming up; the board faces the drivers
-    const vuelta = casa.modelo === 'aviso' ? casa.giro : -casa.lado * (Math.PI / 2 - 0.45) + casa.giro
     const x = equis(casa.lado, casa.e), y = altura(casa.lado, casa.e, casa.d) - 0.08
-    M.compose(a.set(x, y, -d), giro.setFromAxisAngle(ARRIBA, vuelta), uno)
-    const p = geo.attributes.position, color = geo.attributes.color, local = EDIFICIOS.find((e) => e.nombre === casa.modelo)?.luz
+    M.compose(a.set(x, y, -d), giro.setFromAxisAngle(ARRIBA, casa.vuelta), uno.setScalar(casa.escala ?? 1))
+    const p = geo.attributes.position, color = geo.attributes.color, { luz: local, pinta = 0 } = EDIFICIOS.find((e) => e.nombre === casa.modelo)!
     const foco = local && new Vector3(...local)
     const tres = [new Vector3(), new Vector3(), new Vector3()], lugar = [new Vector3(), new Vector3(), new Vector3()]
     for (let i = 0; i < p.count; i += 3) {
       for (let k = 0; k < 3; k++) tres[k].copy(lugar[k].fromBufferAttribute(p, i + k)).applyMatrix4(M)
       n.subVectors(tres[2], tres[1]).cross(b.subVectors(tres[0], tres[1])).normalize()
       const luna = 0.13 + 0.26 * Math.max(0, n.dot(SOL))
+      // a little warmth on whatever fronts the road, so that it reads on a small screen
+      const cara = b.subVectors(lugar[2], lugar[1]).cross(a.subVectors(lugar[0], lugar[1])).normalize()
+      const frente = (cara.z > 0.5 ? 1 : 0.4) * ((casa.escala ?? 1) > 1 ? 0.22 : 0.08)
       for (let k = 0; k < 3; k++) {
         pos.push(tres[k].x, tres[k].y, tres[k].z)
         sitio.push(d)
@@ -57,11 +72,11 @@ export async function crearAldea(modelos: Partial<Record<string, Object3D>>) {
         if (color.itemSize === 4 && color.getW(i + k) > 0.5) { col.push(1, 0.6, 0.22); continue }
         pintura.setRGB(color.getX(i + k), color.getY(i + k), color.getZ(i + k)).getHSL(hsl, SRGBColorSpace)
         // only the painted parts change: whites, greys and wood keep theirs
-        if (casa.tono && hsl.s * (1 - Math.abs(2 * hsl.l - 1)) > 0.2) pintura.setHSL(modulo(hsl.h + TONOS[casa.tono], 1), hsl.s, hsl.l, SRGBColorSpace)
+        if (casa.tono && lugar[k].y < pinta && hsl.s * (1 - Math.abs(2 * hsl.l - 1)) > 0.2) pintura.setHSL(modulo(hsl.h + TONOS[casa.tono], 1), hsl.s, hsl.l, SRGBColorSpace)
         const cerca = foco ? 0.95 * Math.exp(-((lugar[k].distanceTo(foco) / 1.7) ** 2)) : 0
         // the walls' feet sit in the dark of the ground
         const pie = 0.6 + 0.4 * Math.min(1, lugar[k].y / 1.6)
-        col.push(pintura.r * (luna * 0.85 * pie + cerca), pintura.g * (luna * 0.9 * pie + cerca * 0.66), pintura.b * (luna * pie + cerca * 0.36))
+        col.push(pintura.r * (luna * 0.85 * pie + cerca + frente), pintura.g * (luna * 0.9 * pie + cerca * 0.66 + frente * 0.8), pintura.b * (luna * pie + cerca * 0.36 + frente * 0.55))
       }
     }
     if (foco && d === casa.d) {
@@ -93,33 +108,37 @@ export async function crearAldea(modelos: Partial<Record<string, Object3D>>) {
   geo.setAttribute('color', new BufferAttribute(new Float32Array(col), 3))
   geo.setAttribute('sitio', new BufferAttribute(new Float32Array(sitio), 1))
 
-  // `base`: the whole patterns already driven; `desde`: the road position before which nothing shows
-  const fase = { value: 0 }, base = { value: 0 }, desde = { value: Infinity }
+  const fase = { value: 0 }, aparece = { value: 0 }
   const mat = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false })
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { fase, base, desde })
-    shader.vertexShader = 'attribute float sitio;\nuniform float fase, base, desde;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      if (sitio + base < desde || sitio - fase > ${LEJOS.toFixed(1)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`)
+    Object.assign(shader.uniforms, { fase })
+    shader.vertexShader = 'attribute float sitio;\nuniform float fase;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (sitio - fase > ${LEJOS.toFixed(1)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`)
   }
   mat.customProgramCacheKey = () => 'aldea'
+  fundir(mat, aparece)
   const malla = new Mesh(geo, mat)
   malla.frustumCulled = false
 
+  /** The road position where it arrived. */
+  let llegada = Infinity
   /** Places the pattern for `camino` metres gone by, and leaves only the stretches in view to be drawn. */
-  function mover(camino: number) {
-    const f = modulo(camino - DETRAS, ALDEA) + DETRAS
+  function mover(camino: number, salto = 0) {
+    aparece.value = venido(camino, llegada)
+    // `salto`: each new game starts that much further into the pattern
+    const f = modulo(camino + salto - DETRAS, ALDEA) + DETRAS
     malla.position.z = fase.value = f
-    base.value = camino - f
     const primero = Math.floor((f - DETRAS) / TROZO), ultimo = Math.min(inicios.length - 1, Math.ceil((f + LEJOS + 5) / TROZO))
     geo.setDrawRange(inicios[primero], inicios[ultimo] - inicios[primero])
   }
-  /** Calls `ver` with each light that shows, `ahead` road metres in front. */
-  function cadaLuz(camino: number, ver: (l: Luz, ahead: number) => void) {
+  /** Calls `ver` with each light that shows, `ahead` road metres in front and `ya` how far it has come up. */
+  function cadaLuz(camino: number, salto: number, ver: (l: Luz, ahead: number, ya: number) => void) {
+    if (aparece.value === 0) return
     for (const l of luces) {
-      const ahead = modulo(l.d - camino + 40, ALDEA) - 40
-      if (ahead < LEJOS && ahead + camino >= desde.value) ver(l, ahead)
+      const ahead = modulo(l.d - camino - salto + 40, ALDEA) - 40
+      if (ahead < LEJOS) ver(l, ahead, aparece.value)
     }
   }
   mover(0)
-  return { malla, mover, cadaLuz, llega: (camino: number) => { desde.value = camino + DESDE }, siempre: () => { desde.value = -1e9 } }
+  return { malla, mover, cadaLuz, llega: (camino: number) => { llegada = camino }, siempre: () => { llegada = -1e9 } }
 }

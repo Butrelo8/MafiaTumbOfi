@@ -54,8 +54,8 @@ test('the ground is level at the road, has a ditch and a bank, and joins up wher
       }
     }
   }
-  expect(altura(1, 3.5, 40)).toBeCloseTo(-0.6, 5)
-  expect(altura(1, 7, 40)).toBeCloseTo(0.45, 5)
+  expect(altura(1, 3.5, 86)).toBeCloseTo(-0.6, 5)
+  expect(altura(1, 7, 86)).toBeCloseTo(0.45, 5)
   expect(altura(1, 10, 145)).toBeGreaterThan(5) // the cutting
   expect(altura(-1, 10, 145)).toBeLessThan(2)
   expect(Math.abs(altura(1, 10, 240))).toBeLessThan(0.01) // the shop's apron

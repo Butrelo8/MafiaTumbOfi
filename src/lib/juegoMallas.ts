@@ -2,7 +2,7 @@
 // night's light is painted into them) over one picture: white for the plain faces, the painted boards and the overpass's
 // concrete (scripts/juego/orilla.ts paints it). All made here; nothing downloaded.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Euler, IcosahedronGeometry, Matrix4, Quaternion, Vector3 } from 'three'
-import { altura, BORDE, CALZADA, enArroyo, enCorte, enPatio, enPuesto, equis, ESPEJO, fuera, GALIBO, paso, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
+import { altura, BORDE, CALZADA, enArroyo, enCorte, enPatio, enSolar, enPuesto, equis, ESPEJO, fuera, GALIBO, paso, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
 const ICO = new IcosahedronGeometry(1, 1), CAJA = new BoxGeometry(1, 1, 1).toNonIndexed()
@@ -54,6 +54,8 @@ function suelo(lado: number, zona: number, d: number, e: number) {
   if (zona >= 9 && zona < 11) c.lerp(new Color(0x312e1f), corte)
   // the shop's dirt apron
   if (zona < 24) c.lerp(new Color(0x2e261b), enPatio(lado, d) * (zona < 2 ? 0.4 : 1))
+  // the dirt of the yards by our near row
+  if (zona < 12) c.lerp(new Color(0x3a2d1d), enSolar(lado, d) * (zona > 2.5 ? 1 : 0.4))
   // the dry wash's pale bed
   if (zona >= 8 && zona < 58) c.lerp(new Color(0x40362a), enArroyo(lado, d))
   // the dirt the taco trailer is parked on
