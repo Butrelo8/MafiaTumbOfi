@@ -6,7 +6,7 @@ export const ANCHO_CARRIL = 3.495
 export const LARGO_COCHE = 4.4
 /** Metres from the truck's origin to its nose and to its tail. */
 export const TROCA = { frente: 2.94, cola: 1.99 }
-const CENTRO = (TROCA.frente - TROCA.cola) / 2
+export const CENTRO = (TROCA.frente - TROCA.cola) / 2
 /** Seconds to move one lane. */
 export const CAMBIO = 0.22
 /** Seconds every pattern leaves to see the next row and decide, on top of the move itself. */

@@ -47,6 +47,11 @@ const fuentes = [[400, normal], [600, negrita]].map(([peso, url]) => `@font-face
     .dos { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 320px); }
     .dos .boton { width: 100%; }
     .solo-teclas { display: none; }
+    #sonido { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top) + 12px); left: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+      border: 0; border-radius: 50%; background: var(--panel); color: var(--texto); cursor: pointer; }
+    #sonido:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+    #sonido svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #sonido[aria-pressed='false'] .callado, #sonido[aria-pressed='true'] .sonando { display: none; }
     @media (hover: hover) and (pointer: fine) { .solo-teclas { display: inline; } .solo-dedo { display: none; } }
   </style>
 </head>
@@ -54,6 +59,9 @@ const fuentes = [[400, normal], [600, negrita]].map(([peso, url]) => `@font-face
   <canvas id="lienzo" role="img" aria-label="La troca de Mafia Tumbada en la carretera de noche, con monedas y coches en tres carriles"></canvas>
   <div id="marca-puntos" class="marca"><span>Puntos</span><b id="puntos">0</b></div>
   <div id="marca-record" class="marca"><span>Récord</span><b id="record">0</b></div>
+  <button id="sonido" type="button" aria-label="Silenciar sonido" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path class="sonando" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /><path class="callado" d="m16.5 9.5 5 5m0-5-5 5" /></svg>
+  </button>
   <section id="inicio" class="pantalla" aria-labelledby="inicio-titulo">
     <h1 id="inicio-titulo">Mafia Tumbada</h1>
     <p id="aviso"><span class="solo-dedo">Desliza o toca un lado para cambiar de carril.</span><span class="solo-teclas">Cambia de carril con las flechas o con A y D.</span> Junta monedas y no choques.</p>
