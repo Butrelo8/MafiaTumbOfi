@@ -46,3 +46,6 @@ node scripts/vivo-detalle-tomas.mjs <url> <config.json> <out>               # st
 The studs, the ring, the weave and the mesh repair live in `scripts/vivo-detalle-extras.js`, applied to the running page. To ship:
 bake the mesh repair into the GLBs (the phone's light is keyed to vertex order, so keep the order or carry the bake over), and
 move the extras into the cast loader. `parada-brazos.glb` keeps the old paint.
+
+The stills config's variant folder also needs `sculpt/{hector,manager}-parche.bin`, `sculpt/hector-botones.bin` and
+`sculpt/anillo.json` copied into it.
