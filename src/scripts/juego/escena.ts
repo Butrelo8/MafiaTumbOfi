@@ -212,7 +212,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
   const brillo = sprite(halo('255,200,60', 0.5), LUZ)
   brillo.renderOrder = 2
   const brilloFresa = sprite(halo('255,90,150', 1), LUZ), brilloAlien = sprite(halo('90,255,120', 1), LUZ)
-  const rojo = sprite(halo('255,20,8', 1), LUZ)
+  const rojo = sprite(halo('255,20,8', 0.8), LUZ)
   const TINTES = [0xd8d8d8, 0x8a1c1c, 0x2a5ab0, 0x6b6b6b, 0xc9a227].map((c) => new Color(c))
   const flotas = coches.map((g) => porMaterial(g.scene, CUPO / 4).map((im) => {
     const mat = im.material as MeshStandardMaterial
@@ -253,7 +253,8 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
           if (im.instanceColor) im.setColorAt(im.count, TINTES[c.color])
           poner(im, x, 0, rel, arriba, 1)
         }
-        if (rojo.count < CUPO) poner(rojo, x, 0.04, rel - 2.4, plano, 4.2, 5.5)
+        // a small pool under each tail lamp, like the truck's own
+        if (rojo.count < CUPO - 1) for (const lado of [-0.62, 0.62]) poner(rojo, x + lado, 0.04, rel - 2.5, plano, 1.15, 1.7)
       } else if (c.tipo === 'moneda') {
         if (moneda.count >= CUPO) continue
         poner(moneda, x, 0.95, rel, frente, 1.25)
