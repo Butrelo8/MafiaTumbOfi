@@ -24,7 +24,7 @@ The game no longer loads `/vivo/`'s road, pool, treeline or shop pictures; `/esc
 2. Where: road metres 320-348 of the slice (tramo 3), so the overpass at 336 m moves to another tramo. Then the drive loops.
 3. Fair: `crearPista` gives no row of cars in the 48 m of `s` (60 road metres) before the booths, and one coin trail a lane.
 4. `s` and road metres differ (road = 1.25 s); the slice comes back every 307.2 m of `s`. Cars may roll through: same lanes.
-5. Beside the islands (about 0.4 s) a swipe is held and done on the way out; an island never counts as a hit.
+5. Beside the islands (0.4-0.7 s by speed) a swipe is held, done on the way out (next row leaves room); islands never hit.
 6. Camera is at 9.6 m: any roof or beam over our lanes starts at 10.6 m or higher, or there is none.
 7. Draw calls: 0 more if it is vertex colour, merged into the tramo mesh; 1 more with a texture. No room for over 2.
 8. Model: island with booth as one node (we repeat it), barrier arm up, gantry apart; island at most 0.9 m wide, 12 m long.

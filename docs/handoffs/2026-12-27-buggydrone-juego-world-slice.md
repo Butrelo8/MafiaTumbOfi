@@ -24,27 +24,28 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the local branch `cc/frfrdrone-antes-rebase`
 (`572ee65`), delete it once the merge is in. Latest rounds: world up to `cbaf7ab` (dark dry field, round scrub, brown cut),
 `0206cab` (traffic wheels), `4ddb1e6` (sound A), `8eacbd2` (toll plaza plan, in `docs/juego-mundo.md`), `70091e9`
-(`carga.glb` rebuilt from main's roof load). Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
+(`carga.glb` rebuilt from main's roof load), then the engine wind-up and desktop button fix and the dark rear pane. Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
 
 The owner picked in Studio (smolship, 04:43): all four places, all six objects, game sound A. Waiting for their models:
 tyre shop (`llantera`, still a box) and its roadside board (`aviso`), a taco trailer, the toll plaza (do not build it;
 the owner says "This will be tricky to put in the game"). A better G63 engine with the same file names will replace the
-loops in `public/juego/sonido/`: copy them in and run `oir.mjs`.
+loops in `public/juego/sonido/`: they are ready in `~/cc-out/mto-juego/sonido/a-g63/` and **wait for the owner's pick**; then
+copy them in and run `oir.mjs`.
 
-**Open with smolship:** main's rear pane is see-through (for the riders in `/escena/`); the game has no riders or seats
-behind it, so it reads as a pale striped window. Keep, or keep the game's pane dark?
+Rear pane (smolship 05:24): dark in the game only (`lunetaOscura` in `src/scripts/juego/escena.ts`); `/escena/` keeps the
+lighter glass the owner approved.
 
 Stills: `~/cc-out/mto-juego/mundo/r6/` (388 both widths, desktop 355, phone 311); the full set of views is in `r3b/`.
 
-Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r5`
+Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r5c`
 (`/juego-gris/` is the flat grey view). 4585 stays on the version the owner played; leave it. My 4586 server dies with my
-session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r5 4586` (background). It caches in
+session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r5c 4586` (background). It caches in
 memory: copy a new build to a new folder and restart.
 
 ## Numbers
-First load 2,921,958 B (limit 3,000,000: 78 KB left, so the new models will have to load after the start). Stills:
+First load 2,922,169 B (limit 3,000,000: 78 KB left, so the new models will have to load after the start). Stills:
 92-95 draw calls (limit 100), about 650k triangles, no page errors. 220 tests; `probar.mjs probar` passes on the rebased
-build; `oir.mjs` 14 of 14. `/escena/` source: the branch changes nothing it uses (game files and the tailwind exclusion).
+build; `oir.mjs` 15 of 15. `dist/escena` and `dist/_astro` are identical to a build of `9fc7efc`.
 **A phone and a throttled CPU were not measured**; smolship will have that run alone. Sound was checked by level and
 requests, not by ear.
 
@@ -73,6 +74,7 @@ per run or give no lane: a fixed lane can put several marks on one later lap (id
 - gotchas: Openverse answers 429 after about ten searches.
 - gotchas: the traffic cars' wheels are one flat palette colour, so turning them shows nothing -> paint tyre and rim in the shader.
 - gotchas: DynamicsCompressorNode adds makeup gain on its own -> trim it back after the limiter.
+- gotchas: `coche_high` and `coche_short` carry their lamp boxes down by the rear wheel, so they are hidden; not touched.
 
 ## Suggested skills
 - `preview-for-phone` to redo the preview route; `visuales`/`frameref` are not needed, the owner's photos are the reference.
