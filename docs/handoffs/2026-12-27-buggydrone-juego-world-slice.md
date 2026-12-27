@@ -20,47 +20,41 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 - Terrain section, ditch, sky and ridges stay as Astra described.
 - Models come from Tripo after the concepts; generation is another drone's job. Spend no credits.
 
-## Round 4 (smolship, 2026-12-27 04:19), word for word
-> Darken it. My call: the owner's own note ("more desertic, green but less green") and the brief ("sides darker than lanes") both win over Astra's hex.
-> Small round 4, colour and crowns only:
-> (1) Field: display value about 30-40 of 255, clearly less saturated; roughly half straw, a third dusty olive, the rest bare earth in uneven patches. It must not read as a lawn on desktop.
-> (2) Thorn scrub: the flat-topped crowns still look like small acacias. Make them round and ragged, wider at the bottom, some half bare.
-> (3) Bushes and agave slightly lighter than the field so they still read on a phone.
-> Leave the bridge, sign, guardrail, chevrons, rocks and sky alone. Same limits.
-> Before/after of 296, 311, 388 and desktop 355 in ~/cc-out/mto-juego/mundo/r4/, look at them, commit, serve from a new folder on 4586, short report. You are past 30% context: if the handover starts, put this message in the handoff word for word.
-
 ## State
-Commits: `ff3203c`, `354afa1`, `383a1f9` (land, sky, ridges), `524e7e4` + `c6802b9` (r2: the owner's notes), `536cb29` +
-`2141f4d` (r3: Astra's three notes, `~/cc-out/director/mto-game-world/turn-2.json`; the chevrons stay), then the commit
-that added this section (r4: darker dry field, round scrub) the agave fix after it, and the browner, darker cut (earth 51-53 of 255, ledges 59; stills in `~/cc-out/mto-juego/mundo/r5/`). Untracked and not mine: `scripts/juego/pagina.ts`,
-`scripts/vivo-juego-tomas.mjs`.
+Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the local branch `cc/frfrdrone-antes-rebase`
+(`572ee65`), delete it once the merge is in. Latest rounds: world up to `cbaf7ab` (dark dry field, round scrub, brown cut),
+`0206cab` (traffic wheels), `4ddb1e6` (sound A), `8eacbd2` (toll plaza plan, in `docs/juego-mundo.md`), `70091e9`
+(`carga.glb` rebuilt from main's roof load). Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
 
-Next is the owner's look. Still boxes: the tyre shop (`llantera`) and its roadside board (`aviso`). They, a taco trailer and the toll plaza wait for their models (smolship, 04:35). The toll plaza is not
-there at all: tramo 3 (`PERIODO` 288-384 m) is field plus the overpass at z 48; a caseta has to move the overpass or sit
-clear of it.
+The owner picked in Studio (smolship, 04:43): all four places, all six objects, game sound A. Waiting for their models:
+tyre shop (`llantera`, still a box) and its roadside board (`aviso`), a taco trailer, the toll plaza (do not build it;
+the owner says "This will be tricky to put in the game"). A better G63 engine with the same file names will replace the
+loops in `public/juego/sonido/`: copy them in and run `oir.mjs`.
 
-Stills: `~/cc-out/mto-juego/mundo/r4/` (`antes-*` = r3b, `par-*` = side by side); the full set of views is in `r3b/`.
+**Open with smolship:** main's rear pane is see-through (for the riders in `/escena/`); the game has no riders or seats
+behind it, so it reads as a pale striped window. Keep, or keep the game's pane dark?
 
-Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r4d`
+Stills: `~/cc-out/mto-juego/mundo/r6/` (388 both widths, desktop 355, phone 311); the full set of views is in `r3b/`.
+
+Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r5`
 (`/juego-gris/` is the flat grey view). 4585 stays on the version the owner played; leave it. My 4586 server dies with my
-session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r4d 4586` (background). It caches in
+session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r5 4586` (background). It caches in
 memory: copy a new build to a new folder and restart.
 
 ## Numbers
-First load 2,863,081 B (old: 2,973,535). Stills: 94-98 draw calls (old build: 101-107; the limit is 100, so little room),
-about 637k triangles, no page errors. Field median 34-37 of 255, unlit asphalt 33.
-**The `probar.mjs` crash is not from the new world.** It reported "run N crashed while steering clear" near 110 m, the third
-row of a 6 s run. A/B with its own steering, 20 short runs a build in alternating blocks, 2026-12-27 04:11: old build (4585)
-2 crashes (107, 117 m), new build 1 (111 m), run on `536cb29` (later changes are geometry and colour only). Frame interval
-the same on both, p50 6.1, p95 6.2, p99 6.2 ms (RTX desktop emulating 390, PC loaded). **A phone and a throttled CPU were
-not measured**; smolship will have that run alone.
+First load 2,921,958 B (limit 3,000,000: 78 KB left, so the new models will have to load after the start). Stills:
+92-95 draw calls (limit 100), about 650k triangles, no page errors. 220 tests; `probar.mjs probar` passes on the rebased
+build; `oir.mjs` 14 of 14. `/escena/` source: the branch changes nothing it uses (game files and the tailwind exclusion).
+**A phone and a throttled CPU were not measured**; smolship will have that run alone. Sound was checked by level and
+requests, not by ear.
 
 ## Commands
     export PW='E:\tmp\pw-vivo\node_modules\playwright-core' CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe' WSLENV=PW:CHROME
     bun test && bun run build            # never at the same time
     node scripts/juego/variantes.mjs <copy dir>
     node scripts/juego/tomas.mjs <url>/juego/ <out> <name> 296 390,1440 2   # metres, widths, lane
-    node scripts/juego/probar.mjs <url> <out> probar,cuadros
+    node scripts/juego/probar.mjs <server root, no /juego/> <out> probar,cuadros
+    node scripts/juego/oir.mjs <url>/juego/            # sound: fetches, mute, pause, hidden tab
 Metres that put a stretch ahead: pasture 296, cutting 370, shop 160, last stretch 220 (add 307.2 per lap).
 Views: sign 311, chevrons 355, cut 388, overpass far 197 (lane 1), near 262, under 269, trees 160 and 296. Shoot one mark
 per run or give no lane: a fixed lane can put several marks on one later lap (identical pictures).
@@ -77,6 +71,8 @@ per run or give no lane: a fixed lane can put several marks on one later lap (id
 - gotchas: a three.js chunk hidden at start uploads on first sight (218 ms frame at 4x throttle) -> render all once at start.
 - gotchas: a broken edge between two ground strips must move in both, or the sky shows through as a sliver.
 - gotchas: Openverse answers 429 after about ten searches.
+- gotchas: the traffic cars' wheels are one flat palette colour, so turning them shows nothing -> paint tyre and rim in the shader.
+- gotchas: DynamicsCompressorNode adds makeup gain on its own -> trim it back after the limiter.
 
 ## Suggested skills
 - `preview-for-phone` to redo the preview route; `visuales`/`frameref` are not needed, the owner's photos are the reference.
