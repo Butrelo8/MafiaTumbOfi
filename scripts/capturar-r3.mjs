@@ -26,7 +26,8 @@ async function codificar() {
   for (const view of views) for (let stop = 1; stop <= 4; stop++) {
     const file = `public/prototipo/r3-${stop}-${view.format}.webp`
     const antes = Number(execSync(`git cat-file -s HEAD:${file}`))
-    let quality = view.quality
+    // phone picture 2: at 48 the compression all but erases Héctor's lip ring
+    let quality = stop === 2 && view.format === 'v' ? 60 : view.quality
     do await sharp(`${dir}/r3-${stop}-${view.format}.png`).webp({ quality: quality--, effort: 6 }).toFile(file)
     while (stop === 1 && view.format === 'v' && statSync(file).size > antes)
     const { width, height } = await sharp(file).metadata()
