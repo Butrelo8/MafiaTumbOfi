@@ -5,6 +5,7 @@
 #   manager both eyes: the eyeball's outline, the lid line and the pupil as clean curves
 # atlas0/<q>.png -> atlas/<q>.png. Also writes sculpt/<q>-pintado.png: the roughness each repainted texel wants (0 = keep).
 import json
+import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -247,5 +248,93 @@ def manager():
     guardar('manager', a, C, np.abs(a - antes).max(-1) > 0.004, rug)
 
 
+EYE_PIXELS = {'alejandro': ((270, 431), (455, 431)), 'diego': ((250, 402), (458, 402))}
+
+
+def centros_ojos(q, pos, parte):
+    cabeza = pos[parte == 1]
+    lo, hi = cabeza.min(0), cabeza.max(0)
+    centro = (lo + hi) / 2
+    escala = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.04
+    k = escala / 700
+    return [[float(centro[0] - (x - 350) * k), float(centro[1] - (y - 350) * k)] for x, y in EYE_PIXELS[q]], float(lo[2] + 0.45 * (hi[2] - lo[2]))
+
+
+def ojos_rider(q):
+    P, K, C, N, a = abrir(q)
+    antes = a.copy()
+    rug = np.zeros(C.shape)
+    mx, mn = a.max(-1), a.min(-1)
+    sat = (mx - mn) / np.maximum(mx, 1e-6)
+    pos = np.fromfile(f'sculpt/{q}-pos.bin', np.float32).reshape(-1, 3)
+    parte = np.fromfile(f'sculpt/{q}-parte.bin', np.uint8)
+    centros, zcut = centros_ojos(q, pos, parte)
+    fits = []
+    for ex, ey in centros:
+        zona = C & (K == 1) & (P[..., 2] < zcut) & (np.hypot(P[..., 0] - ex, P[..., 1] - ey) < 0.085)
+        ys, xs = np.nonzero(zona)
+        p, col = P[ys, xs], a[ys, xs].copy()
+        m_, s_ = mx[ys, xs], sat[ys, xs]
+        blanco = (m_ > 0.6) & (s_ < 0.15) & (np.hypot(p[:, 0] - ex, p[:, 1] - ey) < 0.065)
+        A = np.c_[2 * p[blanco], np.ones(blanco.sum())]
+        sol = np.linalg.lstsq(A, (p[blanco] ** 2).sum(1), rcond=None)[0]
+        o = sol[:3]; R = float(np.sqrt(sol[3] + o @ o))
+        ang = np.arctan2(p[blanco, 1] - o[1], p[blanco, 0] - o[0])
+        rad = np.hypot(p[blanco, 0] - o[0], p[blanco, 1] - o[1])
+        bx, by = [], []
+        for lo in np.linspace(-np.pi * 0.98, -np.pi * 0.02, 50):
+            k = (ang >= lo) & (ang < lo + 0.07)
+            if k.sum() > 5:
+                rm = np.quantile(rad[k], 0.985); bx.append(o[0] + rm * np.cos(lo + 0.035)); by.append(o[1] + rm * np.sin(lo + 0.035))
+        cx, cy, Ro = circulo(np.array(bx), np.array(by))
+        px = p[blanco, 0]; tx, ty = [], []
+        for lo in np.arange(cx - Ro * 0.9, cx + Ro * 0.9, 0.004):
+            k = (px >= lo) & (px < lo + 0.004)
+            if k.sum() > 8:
+                tx.append(lo + 0.002); ty.append(np.quantile(p[blanco, 1][k], 0.985))
+        tx, ty = np.array(tx), np.array(ty)
+        w = np.where(ty > np.quantile(ty, 0.8) - 0.004, 1.0, 0.001)
+        for _ in range(10):
+            tapa = np.polyfit(tx - cx, ty, 2, w=w)
+            res = ty - np.polyval(tapa, tx - cx)
+            w = np.where(res < -0.0015, 0.001, np.minimum(1, 0.0006 / np.maximum(np.abs(res), 1e-9)))
+        bajo = np.polyval(tapa, p[:, 0] - cx) - p[:, 1]
+        dentro = Ro - np.hypot(p[:, 0] - cx, p[:, 1] - cy)
+        pup = (m_ < 0.3) & (dentro > 0.006) & (bajo > 0.001)
+        x0, x1 = np.quantile(p[pup, 0], [0.01, 0.99]); y0 = np.quantile(p[pup, 1], 0.005)
+        ux, ur = (x0 + x1) / 2, (x1 - x0) / 2; uy = y0 + ur
+        fits.append(dict(o=o.tolist(), R=R, c=[float(cx), float(cy)], Ro=float(Ro), tapa=tapa.tolist(), pupila=[float(ux), float(uy), float(ur)]))
+        print(q, 'eye sphere R %.4f, outline (%.4f, %.4f) r %.4f, pupil (%.4f, %.4f) r %.4f' % (R, cx, cy, Ro, ux, uy, ur))
+
+        piel = (col[:, 0] == m_) & (m_ > 0.35) & (s_ > 0.25)
+        xy = p[:, :2] - [cx, cy]
+        abajo = piel & (dentro < -0.003) & (dentro > -0.014) & (bajo > 0.003)
+        arriba = piel & (bajo < -0.004) & (bajo > -0.022) & (np.abs(p[:, 0] - cx) < Ro) & (np.hypot(p[:, 0] - cx, p[:, 1] - cy) < Ro + 0.006)
+        f_abajo, f_arriba = campo(xy[abajo], col[abajo]), campo(xy[arriba], col[arriba])
+        nuevo = col.copy()
+        w = np.clip((0.0045 + dentro) / 0.0015, 0, 1) * suave(-dentro) * suave(bajo)
+        mezclar(nuevo, w, f_abajo(xy))
+        w = np.clip((0.0045 + bajo) / 0.0015, 0, 1) * suave(-bajo) * np.clip((dentro + 0.003) / 0.001, 0, 1)
+        mezclar(nuevo, w, f_arriba(xy))
+        raya = suave(-bajo) * suave(bajo + 0.0016) * np.clip((dentro + 0.001) / 0.001, 0, 1)
+        nuevo *= (1 - 0.22 * raya)[:, None]
+        tono_blanco = np.median(col[blanco & (dentro > 0.01) & (bajo > 0.006)], axis=0)
+        tono_pupila = np.median(col[pup], axis=0)
+        ojo = suave(dentro) * suave(bajo)
+        sombra = (1 - 0.16 * np.clip(1 - bajo / 0.009, 0, 1)) * (1 - 0.1 * np.clip(1 - dentro / 0.007, 0, 1))
+        mezclar(nuevo, ojo, tono_blanco * sombra[:, None])
+        ux, uy, ur = fits[-1]['pupila']
+        mezclar(nuevo, ojo * suave(ur - np.hypot(p[:, 0] - ux, p[:, 1] - uy)), np.broadcast_to(tono_pupila, col.shape))
+        esfera = np.abs(np.linalg.norm(p - o, axis=1) - R) < 0.0035
+        k = esfera | ((dentro > -0.0045) & (np.abs(bajo) < 0.0045) & (p[:, 2] < o[2] - 0.02)) | ((dentro > -0.0045) & (bajo > 0) & (p[:, 2] > o[2] - R - 0.004) & (np.linalg.norm(p - o, axis=1) < R + 0.006))
+        col[k] = nuevo[k]
+        a[ys, xs] = col
+        r = rug[ys, xs]; r[k & (ojo > 0.5)] = 0.12; r[k & (ojo <= 0.5)] = 0.56; rug[ys, xs] = r
+    json.dump(dict(zcut=zcut, ojos=fits), open(f'sculpt/ojos-{q}.json', 'w'))
+    guardar(q, a, C, np.abs(a - antes).max(-1) > 0.004, rug)
+
+
 hector()
 manager()
+for q in (sys.argv[1:] or list(EYE_PIXELS)):
+    ojos_rider(q)
