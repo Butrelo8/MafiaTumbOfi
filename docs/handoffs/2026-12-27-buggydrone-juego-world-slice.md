@@ -20,9 +20,13 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 - Terrain section, ditch, sky and ridges stay as Astra described.
 - Models come from Tripo after the concepts; generation is another drone's job. Spend no credits.
 
-## Now (smolship, 07:28)
-Brief: `/home/black/projects/mothership/docs/queue/2026-12-27-mto-game-tacos-toll.md` (taco trailer + toll plaza). Same worktree;
-preview on 4586. Order: rules and tests, plaza, trailer, checks. Report in 6 lines and stay open.
+## Taco trailer and toll plaza (done, 08:55)
+Brief `mothership/docs/queue/2026-12-27-mto-game-tacos-toll.md`. How it works: `docs/juego-mundo.md`. Preview on 4586:
+`~/cc-out/mto-juego-preview-mundo-r7b`. Stills `~/cc-out/mto-juego/mundo/r7/`. 227 tests; `probar.mjs <server> <out> probar,plaza`
+passes; sound 15/15; first load 2,925,180 B; draw calls 108 at worst (everything forced on screen over three laps), limit 110.
+- Open for smolship: a landscape screen never shows the canopy (nothing above the 9.6 m camera is in view); the coming
+  llantera and trailer models have 2 draw calls left.
+- Not measured on a real phone.
 
 ## State
 Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the local branch `cc/frfrdrone-antes-rebase`

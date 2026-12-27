@@ -370,5 +370,5 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   orilla.subir(() => renderer.render(scene, cam))
   cargarNoche(renderer, scene).catch((e) => console.warn('[juego] night environment', e))
 
-  return { dibujar, ajustar, sondeo, medida, cargarProps: props.pedir, propsListos: props.listos }
+  return { dibujar, ajustar, sondeo, medida, cargarProps: props.pedir, propsListos: props.listos, hayPlaza: props.hayPlaza }
 }

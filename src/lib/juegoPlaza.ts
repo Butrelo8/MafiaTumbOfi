@@ -13,7 +13,7 @@ export const TECHO = { izq: -4.6, der: 8, bajo: GALIBO, alto: GALIBO + 1.1, z0: 
 // ---- the booth and the barrier arm, taken out of caseta.glb: one mesh whose parts stand well apart (its slab and roof span
 // more than a lane and are not used). Model metres: x across, y up, the booth's main window toward +z.
 type Caja = { x: [number, number]; y: [number, number] }
-const DE_CASETA: Caja = { x: [0.18, 2.3], y: [0.12, 2.75] }, DE_POSTE: Caja = { x: [-0.42, 0.3], y: [0.27, 1.7] }, DE_BRAZO: Caja = { x: [-3.7, -0.24], y: [0.85, 1.65] }
+const DE_CASETA: Caja = { x: [0.24, 2.3], y: [0.12, 2.75] }, DE_POSTE: Caja = { x: [-0.42, 0.24], y: [0.27, 1.7] }, DE_BRAZO: Caja = { x: [-3.7, -0.24], y: [0.85, 1.65] }
 /** The islands' height. */
 const alto0 = 0.24
 /** Where the booth and the arm's post stand along the islands, z as in the shapes above. */

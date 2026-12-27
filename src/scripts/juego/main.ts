@@ -132,7 +132,8 @@ const girar = (lado: number) => {
   if (fase !== 'jugando') return
   const nuevo = Math.max(0, Math.min(2, carril + lado)) as Carril
   if (nuevo === carril) return reten.olvidar()
-  if (!reten.pedir(lado, s, rapidez(s), Math.abs(xCarril(nuevo) - x) / ANCHO_CARRIL)) return
+  // with no plaza on the road (its models late or lost) there is nothing to hold a swipe for
+  if (escena.hayPlaza() && !reten.pedir(lado, s, rapidez(s), Math.abs(xCarril(nuevo) - x) / ANCHO_CARRIL)) return
   sonido.carril(esperaCarril(x, carril, nuevo))
   carril = nuevo
 }

@@ -222,6 +222,32 @@ for (const w of [390, 1440]) {
       r.plaza.push(datos)
       await s.ctx.close()
     }
+    // with both models lost there is no plaza: a swipe where it would stand moves at once
+    const s = await abrir(w)
+    await s.page.route(/(tacos|caseta)\.glb/, (ruta) => ruta.abort())
+    await pulsar(s, w, '#jugar')
+    const { ENTRA, SALE } = await s.page.evaluate(() => window.__juego.plaza)
+    let e = await estado(s.page), gesto = null
+    while (e.fase === 'jugando' && e.s < SALE + 15) {
+      if (!gesto && e.s > ENTRA + 2) {
+        const lado = e.carril === 2 ? -1 : 1, antes = e.carril, en = e.s
+        await girar(s, w, lado)
+        await espera(s.page, 120)
+        e = await estado(s.page)
+        gesto = { s: Math.round(en), de: antes, a: e.carril, pedido: antes + lado }
+        continue
+      }
+      const objetivo = meta(e, false)
+      if (objetivo !== e.carril) await girar(s, w, Math.sign(objetivo - e.carril))
+      await espera(s.page, 40)
+      e = await estado(s.page)
+    }
+    exige(e.fase === 'jugando', `${w}: without models: crashed at ${e.s.toFixed(0)} m`)
+    exige(gesto && gesto.s < SALE && gesto.a === gesto.pedido, `${w}: without models the swipe gave ${JSON.stringify(gesto)}`)
+    const otros = s.errores.filter((t) => !/ERR_FAILED|roadside models|tacos|caseta/.test(t))
+    exige(!otros.length, `${w}: without models: ${otros.join(' | ')}`)
+    r.sinModelos = gesto
+    await s.ctx.close()
   }
   if (quiero.has('cuadros')) {
     for (const [nombre, freno] of [['libre', 1], ['cpu4', 4]]) {

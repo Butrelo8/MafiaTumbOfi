@@ -107,7 +107,8 @@ export function crearProps(
     const { caseta, brazo } = partesCaseta(m.geometry)
     // lit by the canopy from above and its own window from inside
     const casetas = new InstancedMesh(deNoche(caseta, (p, n) => 0.22 + 0.45 * Math.max(0, n.y) * (p.y > 1 ? 1 : 0)), material(mapa, 'caseta', `
-      if (vLugar.y > 1.2 && vLugar.y < 2.35 && texel.b > texel.r * 1.18) diffuseColor.rgb = vec3(1.0, 0.68, 0.32) * (0.2 + texel.g * 1.7);`), 3)
+      float vidrio = smoothstep(1.06, 1.3, texel.b / max(texel.r, 0.001)) * step(1.2, vLugar.y) * step(vLugar.y, 2.35);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.68, 0.32) * (0.2 + texel.g * 1.7), vidrio);`), 3)
     brazos = new InstancedMesh(deNoche(brazo, () => 0.75), material(mapa, 'brazo', ''), 3)
     const fijo = new Mesh(plazaGeo(), new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false }))
     const luces = redondo(halo('255,214,150', 0.45), 12), recto = new Quaternion()
@@ -169,5 +170,8 @@ export function crearProps(
     }
   }
 
-  return { pedir, mover, listos: () => sitios.length === 2 && sitios.every((s) => s.grupo.parent !== null) }
+  /** Whether the plaza stands on the road this time round: false until its models arrive and it has been out of view. */
+  const hayPlaza = () => sitios.some((s) => s.d === PLAZA.desde && s.grupo.parent !== null && s.visto)
+
+  return { pedir, mover, hayPlaza, listos: () => sitios.length === 2 && sitios.every((s) => s.grupo.parent !== null) }
 }
