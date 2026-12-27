@@ -108,6 +108,24 @@ function porMaterial(raiz: Object3D, cupo: number, filtro: (m: Mesh) => boolean 
   })
 }
 
+/** The live scene's glass lets its riders show through the rear window. The game has no riders or seats behind it, so here the pane
+ * keeps the alpha it came with (smolship 2026-12-27). Call after `reflejarLunas`, whose patch this follows. */
+function lunetaOscura(raiz: Object3D) {
+  raiz.traverse((o) => {
+    const mat = (o as Mesh).material as Material | undefined
+    if (mat?.name !== 'web_vidrio' || mat.userData.oscura) return
+    mat.userData.oscura = true
+    const antes = mat.onBeforeCompile, clave = mat.customProgramCacheKey()
+    mat.onBeforeCompile = (shader, renderer) => {
+      antes.call(mat, shader, renderer)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat aVidrio = diffuseColor.a;')
+        .replace('#include <opaque_fragment>', 'diffuseColor.a = aVidrio;\n#include <opaque_fragment>')
+    }
+    mat.customProgramCacheKey = () => 'oscura' + clave
+  })
+}
+
 export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) {
   const draco = new DRACOLoader().setDecoderPath('/vivo/draco/')
   draco.preload()
@@ -169,6 +187,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   fusionar(cab, () => false)
   ocluirCabina(cab)
   reflejarLunas(cab)
+  lunetaOscura(cab)
   troca.add(cab)
 
   let ruedas: Ruedas = { giros: [], estelas: [] }
@@ -183,6 +202,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
     hornearExterior(p, radiancia, oclusion, true)
     meterTira(p)
     reflejarLunas(p)
+    lunetaOscura(p)
     troca.add(p)
   }
   // the rear plate, as placaWhatsApp.ts hangs it (without its link)
