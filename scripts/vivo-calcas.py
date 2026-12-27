@@ -5,14 +5,14 @@
 #   uv run --with pillow python -I blender/carga_atlas.py <atlas>
 #   uv run --with numpy --with scipy --with pillow python -I scripts/vivo-calcas.py <dumps> <atlas> <out>
 #   GT=... bun scripts/vivo-injertar-malla.mjs <out> <new.glb>
-# It fails if a sticker leaves its black panel or if the stop cameras lose more than 3 % of its word (a cord's edge) to anything.
+# It fails if a sticker leaves its black panel or if the stop cameras lose more than 0.3 % of its word to anything.
 # The cameras are scripts/fixtures/camaras-carga.json: the page's own, read at stops 2 and 3 at 390 and 1440.
 import json
 import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 from scipy.spatial import cKDTree
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -35,10 +35,10 @@ CARAS = {"+z": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "-z": ((-1, 0, 0), (0, 1, 0), 
 CALCAS = [
     ("r1-gallo", "k3_maleta_a", "+z", (1.300, 2.185), -5, 0.50, 3, True),
     ("r1-placa", "k3_maleta_b", "+z", (2.140, 2.205), 4, 0.64, 3, True),
-    ("r1-slogan", "k3_maleta_a", "+z", (1.495, 2.170), 2, 0.52, 3, True),
-    ("r1-arriba", "k3_maleta_b", "+z", (1.930, 2.190), -8, 0.58, 3, True),
+    ("r1-slogan", "k3_maleta_a", "+z", (1.506, 2.170), 2, 0.46, 3, True),
+    ("r1-arriba", "k3_maleta_b", "+z", (1.930, 2.190), -8, 0.55, 3, True),
     ("r1-x-holo", "k3_bolsa", "-z", (1.390, 2.150), -8, 0.60, 2, False),
-    ("r1-corazon", "k3_mochila", "-z", (2.010, 2.060), 6, 0.55, 2, False),
+    ("r1-corazon", "k3_mochila", "-z", (1.993, 2.055), 6, 0.45, 2, False),
     ("r1-bubu", "k3_guitarra_a", "+y", (1.250, 0.315), 82, 0.75, 3, False),
 ]
 # what a cord may not cover, in fractions of the sticker's picture (left, top, right, bottom); the whole art where not listed
@@ -192,34 +192,42 @@ class Calca:
 
 
 class Vista:
-    """What a stop camera sees of the load: the distance to the nearest thing in each pixel."""
+    """What a stop camera sees of the load: the depth of the nearest thing in each pixel (a z-buffer: the big triangles of a case's
+    panel would win over the sticker lying on them if triangles were only sorted and painted)."""
 
     def __init__(self, dumps, cam, ancho, alto, triangulos):
-        self.M, self.ojo = np.array(cam["pv"]).reshape(4, 4).T, np.array(cam["ojo"])
+        self.M = np.array(cam["pv"]).reshape(4, 4).T
         self.ancho, self.alto = ancho, alto
-        lienzo = Image.new("F", (ancho, alto), 1e9)
-        d = ImageDraw.Draw(lienzo)
-        lejos = np.linalg.norm(triangulos.mean(1) - self.ojo, axis=1)
-        px, delante = self.proyectar(triangulos.reshape(-1, 3))
-        px, delante = px.reshape(-1, 3, 2), delante.reshape(-1, 3).all(1)
-        ve = delante & (px[..., 0].max(1) >= 0) & (px[..., 0].min(1) < ancho) & (px[..., 1].max(1) >= 0) & (px[..., 1].min(1) < alto)
-        for i in np.argsort(-lejos):
-            if ve[i]:
-                d.polygon([tuple(p) for p in px[i]], fill=float(lejos[i]))
-        self.hondo = np.asarray(lienzo)
+        px, w = self.proyectar(triangulos.reshape(-1, 3))
+        px, w = px.reshape(-1, 3, 2), w.reshape(-1, 3)
+        ve = (w > 0.05).all(1) & (px[..., 0].max(1) >= 0) & (px[..., 0].min(1) < ancho) & (px[..., 1].max(1) >= 0) & (px[..., 1].min(1) < alto)
+        cerca = np.zeros((alto, ancho))  # 1/w, linear across a triangle on screen
+        for (a, b, c), iw in zip(px[ve], 1 / w[ve]):
+            den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(den) < 1e-9:
+                continue
+            x0, y0 = max(int(min(a[0], b[0], c[0])), 0), max(int(min(a[1], b[1], c[1])), 0)
+            x1, y1 = min(int(max(a[0], b[0], c[0])) + 1, ancho), min(int(max(a[1], b[1], c[1])) + 1, alto)
+            if x0 >= x1 or y0 >= y1:
+                continue
+            x, y = np.arange(x0, x1) + 0.5 - c[0], np.arange(y0, y1)[:, None] + 0.5 - c[1]
+            l1, l2 = ((b[1] - c[1]) * x + (c[0] - b[0]) * y) / den, ((c[1] - a[1]) * x + (a[0] - c[0]) * y) / den
+            v = np.where((l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1), l1 * iw[0] + l2 * iw[1] + (1 - l1 - l2) * iw[2], 0)
+            np.maximum(cerca[y0:y1, x0:x1], v, out=cerca[y0:y1, x0:x1])
+        self.hondo = 1 / np.maximum(cerca, 1e-9)
 
     def proyectar(self, P):
+        """(pixel, depth along the view)."""
         h = np.c_[P, np.ones(len(P))] @ self.M.T
         w = np.where(np.abs(h[:, 3]) < 1e-9, 1e-9, h[:, 3])
-        return np.c_[(h[:, 0] / w + 1) * self.ancho / 2, (1 - h[:, 1] / w) * self.alto / 2], h[:, 3] > 0.05
+        return np.c_[(h[:, 0] / w + 1) * self.ancho / 2, (1 - h[:, 1] / w) * self.alto / 2], h[:, 3]
 
     def tapado(self, P):
         """(share of the points behind something, share out of the frame)."""
-        px, _ = self.proyectar(P)
+        px, w = self.proyectar(P)
         x, y = np.floor(px[:, 0]).astype(int), np.floor(px[:, 1]).astype(int)
         en = (x >= 0) & (x < self.ancho) & (y >= 0) & (y < self.alto)
-        d = np.linalg.norm(P - self.ojo, axis=1)
-        return float((self.hondo[y[en], x[en]] < d[en] - 0.006).sum() / len(P)), float(1 - en.mean())
+        return float((self.hondo[y[en], x[en]] < w[en] - 0.006).sum() / len(P)), float(1 - en.mean())
 
 
 def vistas(dumps):
@@ -260,7 +268,7 @@ if __name__ == "__main__":
         informe[c.id] = info
         if c.plana and (info["on_metal_pct"] > 0.5 or max(map(abs, info["off_plane_mm"])) > 2.5):
             mal.append((c.id, "not on its black panel"))
-        if any(info[w]["read_covered_pct"] > 3 or info[w]["off_frame_pct"] > 0 for w in (390, 1440)):
+        if any(info[w]["read_covered_pct"] > 0.3 or info[w]["off_frame_pct"] > 0 for w in (390, 1440)):
             mal.append((c.id, "covered or out of frame"))
     partes = []
     for nodo in sorted({n for n in NODOS if n.startswith(("k3_maleta", "k3_guitarra", "k3_bolsa", "k3_mochila"))}):

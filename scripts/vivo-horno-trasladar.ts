@@ -1,5 +1,7 @@
 // Carries the net's and straps' baked light onto rebuilt meshes: each new vertex takes the light of the nearest old vertex facing the same way
-// (unbaked old vertices give the mesh's rest colour, as the page draws them). Not a rebake.
+// (unbaked old vertices give the mesh's rest colour, as the page draws them). Not a rebake. A mesh whose geometry did not change keeps its
+// light as it is. A net cord that now runs where no cord ran takes the mean light of the lit half of the old cords facing the same way on
+// the back of the net (the shadowed half sits under the load, which these do not). <old.glb> and <horno.bin> are the files that ship (git show main:...), so light that did not have to move stays as approved.
 //   bun scripts/vivo-horno-trasladar.ts <old.glb> <new.glb> <horno.bin> <out.bin>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -47,6 +49,7 @@ for (const nombre of ['carga_red', 'carga_red_alien']) {
   const h = horno.get('ext/' + nombre)!, a = malla(viejo, nombre), b = malla(nuevo, nombre)
   const fa = subdividir(a.geo, h.l), fb = subdividir(b.geo, h.l)
   if (a.nv !== h.v || fa.pos.length / 3 !== h.w) throw new Error(`${nombre}: the shipped mesh is not the baked one (${a.nv}/${h.v}, ${fa.pos.length / 3}/${h.w})`)
+  if (['pos', 'nor', 'tri'].every((k) => Buffer.from((a.geo as any)[k].buffer).equals(Buffer.from((b.geo as any)[k].buffer)))) { console.log(nombre, 'unchanged'); continue }
   const celda = 0.03, rejilla = new Map<string, number[]>()
   const llave = (x: number, y: number, z: number) => `${x},${y},${z}`
   const todo = new Float32Array(h.w * 3)
@@ -59,6 +62,21 @@ for (const nombre of ['carga_red', 'carga_red_alien']) {
   }
   const n = fb.pos.length / 3, rgb = new Float32Array(n * 3)
   let lejos = 0, sinLado = 0
+  const dist = new Float32Array(n)
+  const abiertos = [...h.idx.keys()].filter((k) => fa.pos[h.idx[k] * 3 + 2] >= 0.3)
+  const medias = new Map<string, number[]>()
+  const media = (nx: number, ny: number, nz: number) => {
+    const c = [nx, ny, nz].map((v) => Math.round(v * 2))
+    if (!medias.has(c.join())) {
+      const l = Math.hypot(...c) || 1, suma = [0, 0, 0]
+      const brillo = (k: number) => 0.2126 * h.rgb[k * 3] + 0.7152 * h.rgb[k * 3 + 1] + 0.0722 * h.rgb[k * 3 + 2]
+      const mismos = abiertos.filter((k) => { const v = h.idx[k] * 3; return (fa.nor[v] * c[0] + fa.nor[v + 1] * c[1] + fa.nor[v + 2] * c[2]) / l >= 0.7 })
+      const claros = mismos.sort((a, b) => brillo(b) - brillo(a)).slice(0, Math.ceil(mismos.length / 2))
+      for (const k of claros) for (let j = 0; j < 3; j++) suma[j] += h.rgb[k * 3 + j]
+      medias.set(c.join(), suma.map((x) => x / Math.max(1, claros.length)))
+    }
+    return medias.get(c.join())!
+  }
   for (let i = 0; i < n; i++) {
     const [x, y, z] = [fb.pos[i * 3], fb.pos[i * 3 + 1], fb.pos[i * 3 + 2]]
     let mejor = -1, d = Infinity, de2 = -1, d2 = Infinity
@@ -73,13 +91,18 @@ for (const nombre of ['carga_red', 'carga_red_alien']) {
     if (de2 >= 0 && Math.sqrt(d2) < 0.05) { mejor = de2; d = d2 } else sinLado++
     if (Math.sqrt(d) > 0.03) lejos++
     rgb.set(todo.subarray(mejor * 3, mejor * 3 + 3), i * 3)
+    dist[i] = Math.sqrt(d)
+    const t = nombre === 'carga_red' ? Math.min(1, Math.max(0, (dist[i] - 0.015) / 0.03)) : 0
+    if (t) { const m = media(fb.nor[i * 3], fb.nor[i * 3 + 1], fb.nor[i * 3 + 2]); for (let j = 0; j < 3; j++) rgb[i * 3 + j] += (m[j] - rgb[i * 3 + j]) * t }
   }
   // nearest-source picks alternate along a narrow edge face: even them out among neighbours facing the same way
   const vecinos = Array.from({ length: n }, () => new Set<number>())
   for (let k = 0; k < fb.tri.length; k += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) vecinos[fb.tri[k + a]].add(fb.tri[k + b])
-  for (let pase = 0; nombre === 'carga_red_alien' && pase < 4; pase++) {
+  // the straps everywhere; the net only where a cord moved, so the join with the light that stayed does not step
+  for (let pase = 0; pase < (nombre === 'carga_red_alien' ? 4 : 12); pase++) {
     const antes = rgb.slice()
     for (let i = 0; i < n; i++) {
+      if (nombre === 'carga_red' && dist[i] <= 0.015) continue
       let peso = 1
       for (const j of vecinos[i]) {
         if (fb.nor[i * 3] * fb.nor[j * 3] + fb.nor[i * 3 + 1] * fb.nor[j * 3 + 1] + fb.nor[i * 3 + 2] * fb.nor[j * 3 + 2] < 0.6) continue
