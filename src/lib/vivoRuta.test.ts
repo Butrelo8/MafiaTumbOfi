@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { APERTURA_ANGOSTA, desplazamientoVerticalPantalla, evaluar, fovVertical, PARADAS, prioridadRecursos, requisitos, solicitudes } from './vivoRuta'
+import { APERTURA_ANGOSTA, aplicarVisibilidadReparto, desplazamientoVerticalPantalla, evaluar, fovVertical, PARADAS, prioridadRecursos, repartoVisible, requisitos, solicitudes } from './vivoRuta'
 
 const stills = JSON.parse(readFileSync(new URL('../../docs/wayfinder/escenas/assets/19-stills/cameras.json', import.meta.url), 'utf8')).stills
 const claves = ['19-r3-inside-b-v', '19-r3-front-b-v', '19-stop2-techo-v', '19-r3-rear-b-v']
@@ -61,5 +61,19 @@ describe('round-three route', () => {
     expect(requisitos(2)).toEqual(['exterior'])
     expect(requisitos(2.01)).toEqual(['exterior', 'camino'])
     expect(requisitos(3)).toEqual(['exterior', 'camino'])
+  })
+  test('the cast hides only at the parked roof and restores before moving', () => {
+    const mallas = [{ visible: true }, { visible: true }, { visible: true }]
+    const conservar = [mallas[0], mallas[2]]
+    expect(repartoVisible(2, true)).toBe(false)
+    aplicarVisibilidadReparto(mallas, repartoVisible(2, true), conservar)
+    expect(mallas.map((m) => m.visible)).toEqual([true, false, true])
+
+    expect(repartoVisible(2, false)).toBe(true)
+    aplicarVisibilidadReparto(mallas, repartoVisible(2, false), conservar)
+    expect(mallas.map((m) => m.visible)).toEqual([true, true, true])
+    expect(repartoVisible(3, true)).toBe(true)
+    // not yet drawn: nothing is hidden, so the first draw's upload does not land on the way out of the roof
+    expect(repartoVisible(2, true, false)).toBe(true)
   })
 })

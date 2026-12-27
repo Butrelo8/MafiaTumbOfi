@@ -63,6 +63,14 @@ export function solicitudes(p: number, estado: Record<Recurso, 'no' | 'curso' | 
   return siguiente ? [siguiente] : []
 }
 
+/** The full cast is visible until it has been drawn once, while moving, and at every stop except the parked roof view. */
+export const repartoVisible = (actual: number, reposo: boolean, dibujado = true) => !dibujado || actual !== 2 || !reposo
+
+/** Hides the parked cast while retaining meshes that reach past the roof line. */
+export function aplicarVisibilidadReparto<T extends { visible: boolean }>(mallas: readonly T[], visible: boolean, conservar: readonly T[] = []) {
+  for (const malla of mallas) malla.visible = visible || conservar.includes(malla)
+}
+
 /** Blender lens (mm, 36 mm horizontal sensor) -> three.js vertical fov (degrees) at aspect w/h. Portrait keeps 0.75 of the
  * horizontal half-angle, as the stills were rendered (cameras.json 'page_fov'). */
 export function fovVertical(lens: number, aspecto: number) {
