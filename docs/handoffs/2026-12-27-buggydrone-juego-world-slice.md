@@ -32,7 +32,7 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 ## State
 Commits: `ff3203c`, `354afa1`, `383a1f9` (land, sky, ridges), `524e7e4` + `c6802b9` (r2: the owner's notes), `536cb29` +
 `2141f4d` (r3: Astra's three notes, `~/cc-out/director/mto-game-world/turn-2.json`; the chevrons stay), then the commit
-holding this text (r4, done: darker dry field, round scrub). Untracked and not mine: `scripts/juego/pagina.ts`,
+that added this section (r4: darker dry field, round scrub) and the agave fix after it. Untracked and not mine: `scripts/juego/pagina.ts`,
 `scripts/vivo-juego-tomas.mjs`.
 
 Next is the owner's look. Still boxes: the tyre shop (`llantera`) and its roadside board (`aviso`). The toll plaza is not
@@ -41,13 +41,13 @@ clear of it.
 
 Stills: `~/cc-out/mto-juego/mundo/r4/` (`antes-*` = r3b, `par-*` = side by side); the full set of views is in `r3b/`.
 
-Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r4b`
+Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r4c`
 (`/juego-gris/` is the flat grey view). 4585 stays on the version the owner played; leave it. My 4586 server dies with my
-session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r4b 4586` (background). It caches in
+session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r4c 4586` (background). It caches in
 memory: copy a new build to a new folder and restart.
 
 ## Numbers
-First load 2,862,991 B (old: 2,973,535). Stills: 94-98 draw calls (old build: 101-107; the limit is 100, so little room),
+First load 2,863,013 B (old: 2,973,535). Stills: 94-98 draw calls (old build: 101-107; the limit is 100, so little room),
 about 637k triangles, no page errors. Field median 34-37 of 255, unlit asphalt 33.
 **The `probar.mjs` crash is not from the new world.** It reported "run N crashed while steering clear" near 110 m, the third
 row of a 6 s run. A/B with its own steering, 20 short runs a build in alternating blocks, 2026-12-27 04:11: old build (4585)

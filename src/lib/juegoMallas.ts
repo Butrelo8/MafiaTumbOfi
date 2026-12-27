@@ -255,7 +255,7 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       case 'agave': {
         for (let k = 0; k < 16; k++) {
           const t = k * 2.4 + r(k), fuerte = k < 6 ? 0.45 : 1
-          hoja([x, y - 0.05, z], [x + Math.cos(t) * medio * fuerte, y + alto * (k < 6 ? 0.95 : 0.3 + 0.35 * r(k + 2)), z + Math.sin(t) * medio * fuerte], medio * 0.14, k % 2 ? 0x405747 : 0x526b58, 0.6, 1.5)
+          hoja([x, y - 0.05, z], [x + Math.cos(t) * medio * fuerte, y + alto * (k < 6 ? 0.95 : 0.3 + 0.35 * r(k + 2)), z + Math.sin(t) * medio * fuerte], medio * 0.14, k % 2 ? 0x303c32 : 0x3d4a3e, 0.6, 1.5)
         }
         break
       }
