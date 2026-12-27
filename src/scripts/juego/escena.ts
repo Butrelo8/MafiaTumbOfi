@@ -21,14 +21,12 @@ import { hornearExterior, leerHorno, reservarExterior } from '../../lib/vivoHorn
 import { meterTira } from '../../lib/vivoMoldura'
 import { crearSondeo, dprTelefono } from '../../lib/vivoSondeo'
 import { xCarril, type Cosa } from '../../lib/juegoPatrones'
-import { contrario } from '../../lib/juegoOrilla'
+import { contrario, FACTOR_CAMINO } from '../../lib/juegoOrilla'
 
 type V3 = [number, number, number]
 const b2t = ([x, y, z]: V3) => new Vector3(x, z, -y) // Blender (Z up, +Y forward) -> three.js (Y up, -Z forward)
 /** The middle lane, where the truck is drawn. */
 const CENTRO_X = 1.72
-/** The road goes by this much faster than the cars close in, so that they read as driving, slowly. */
-const FACTOR_CAMINO = 1.25
 const CUPO = 64
 
 const lienzo = (n: number, pintar: (g: CanvasRenderingContext2D) => void) => {

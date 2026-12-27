@@ -23,6 +23,17 @@ export const PRADERA = 0, CORTE = 1, LLANTERA = 2
 export const TRAMO = 96
 export const TRAMOS = 4
 export const PERIODO = TRAMO * TRAMOS
+/** The road goes by this much faster than the cars close in, so that they read as driving, slowly. */
+export const FACTOR_CAMINO = 1.25
+/** The taco trailer, behind the guardrail over the pasture: its place (`e` metres out, `d` road metres) and how far it is
+ * turned toward the road. `izq`, `der` and `largo` are the room it takes, so turned, from its centre: toward the road, away
+ * from it and each way along it, its table and stools included (tacos.glb). */
+export const PUESTO = { e: 4.1, d: 72, giro: -0.3, izq: 1.75, der: 2.45, largo: 2.4 }
+/** The toll plaza's islands, in road metres of the slice (tramo 3). They stand on the lane lines and both edges, x as the
+ * road is painted (0 is the live scene's origin). */
+export const PLAZA = { desde: 324, hasta: 338 }
+export const ISLAS = [-3.52, -0.03, 3.47, BLANCA]
+export const ANCHO_ISLA = 0.9
 /** A tramo this far behind the truck (its start) has wholly left the screen and goes to the far end. */
 export const ATRAS = TRAMO + 30
 const modulo = (a: number, n: number) => ((a % n) + n) % n
@@ -35,6 +46,8 @@ export const paso = (a: number, b: number, v: number) => {
 }
 /** 1 between `b` and `c`, 0 before `a` and after `d`. */
 const tramoDe = (v: number, a: number, b: number, c: number, d: number) => paso(a, b, v) * (1 - paso(c, d, v))
+/** 1 on the trailer's level pad, 0 away from it. */
+export const enPuesto = (lado: number, d: number) => (lado > 0 ? tramoDe(modulo(d, PERIODO), PUESTO.d - 9, PUESTO.d - 4, PUESTO.d + 4, PUESTO.d + 9) : 0)
 const PERFIL: [number, number][] = [[BORDE, 0], [2, -0.05], [3.1, -0.6], [4.1, -0.6], [7, 0.45]]
 /** How deep in the cutting and on the shop's level apron, 0 to 1. */
 export const enCorte = (lado: number, d: number) => (lado > 0 ? tramoDe(modulo(d, PERIODO), 98, 128, 164, 194) : 0)
@@ -54,7 +67,7 @@ export function altura(lado: number, e: number, d: number) {
   y += onda * paso(7, 18, e) + Math.max(0, e - 30) * 0.018
   const corte = enCorte(lado, d) * paso(3.8, 9, e)
   if (corte > 0) y += (6.4 + onda * 0.45 - y) * corte
-  return y * (1 - enPatio(lado, d) * (1 - paso(24, 34, e)))
+  return y * (1 - enPatio(lado, d) * (1 - paso(24, 34, e))) * (1 - enPuesto(lado, d) * (1 - paso(6, 7, e)))
 }
 
 export type Clase = 'mata' | 'arbusto' | 'agave' | 'roca' | 'poste' | 'riel' | 'tope' | 'chevron' | 'senal' | 'km' | 'cerca' | 'arbol' | 'monte' | 'puente' | 'llantera' | 'aviso'
@@ -87,6 +100,9 @@ export const GRUPOS: [number, number, number, number, number][][] = [
   // the last stretch: one tree alone on the right, a stand on the left
   [[1, 19, 66, 3.2, 1], [-1, 25, 16, 3, 3]],
 ]
+const BAJOS: Clase[] = ['mata', 'arbusto', 'agave', 'roca']
+const enSitio = (o: Adorno) => BAJOS.includes(o.clase) && o.x + o.medio > equis(1, PUESTO.e) - PUESTO.izq - 0.5
+  && o.x - o.medio < equis(1, PUESTO.e) + PUESTO.der + 0.5 && Math.abs(o.z - PUESTO.d) < PUESTO.largo + o.largo + 0.5
 /** The pieces of one tramo. */
 export function adornos(i: number): Adorno[] {
   const r = azar(1 + i * 7919), entre = (a: number, b: number) => a + r() * (b - a)
@@ -188,9 +204,10 @@ export function adornos(i: number): Adorno[] {
       else poner('mata', 1, e, z, entre(0.4, 0.7), entre(0.5, 1))
     }
   }
-  // the overpass, anchored at its right pier
-  if (i === TRAMOS - 1) poner('puente', 1, 2.4, 48, 0.7, GALIBO, 3)
-  return lista
+  // the overpass, anchored at its right pier, over the cutting: the last tramo holds the toll plaza
+  if (i === CORTE) poner('puente', 1, 2.4, 54, 0.7, GALIBO, 3)
+  // nothing grows where the taco trailer is parked (taken out at the end, so that all else stays where it was)
+  return i === PRADERA ? lista.filter((o) => !enSitio(o)) : lista
 }
 
 export const CARRILES_CONTRARIOS = [1.72 - 3.495, 1.72, 1.72 + 3.495].map((x) => ESPEJO - x)
