@@ -36,9 +36,8 @@ restart it after refreshing the copy.
 ## Numbers
 First load 2.86 MB (brotli). Stills: 90-96 draw calls, 640k-662k triangles, no page errors.
 **Frame time not measured** (PC at load 12-30 with other drones); smolship will have it measured alone.
-**`probar.mjs` not clean on this build:** it passed on the first slice build, then two later runs ended with "run N crashed
-while steering clear" near 110 m under that load. No game-logic file changed since `d70b850`, so load is the likely cause:
-not verified. Rerun `probar,cuadros` against 4586 and 4585 on an idle PC.
+**`probar.mjs` has not run on r2.** It passed on the first slice build; two runs on `383a1f9` then ended with "run N crashed
+while steering clear" near 110 m under load. Run it on 4586 with 4585 as the control, one after the other.
 
 ## Commands
     export PW='E:\tmp\pw-vivo\node_modules\playwright-core' CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe' WSLENV=PW:CHROME

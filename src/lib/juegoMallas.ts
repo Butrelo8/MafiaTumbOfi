@@ -191,7 +191,7 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
         for (let k = 0; k < tallos; k++) {
           const t = k * ((2 * Math.PI) / tallos) + r(k) * 1.5, abre = medio * (0.2 + 0.25 * r(k + 4))
           const pie: V = [x + Math.cos(t) * 0.12, y - 0.1, z + Math.sin(t) * 0.12]
-          const codo: V = [x + Math.cos(t + r(k + 1) - 0.5) * abre * 0.6, y + alto * (0.3 + 0.2 * r(k + 2)), z + Math.sin(t + r(k + 1) - 0.5) * abre * 0.6]
+          const codo: V = [x + Math.cos(t + r(k + 1) - 0.5) * abre * 0.6, y + alto * (0.24 + 0.14 * r(k + 2)), z + Math.sin(t + r(k + 1) - 0.5) * abre * 0.6]
           const punta: V = [x + Math.cos(t) * abre * 1.5, y + alto * (0.68 + 0.22 * r(k + 3)), z + Math.sin(t) * abre * 1.5]
           rama(pie, codo, alto * 0.035, alto * 0.024, corteza)
           rama(codo, punta, alto * 0.024, alto * 0.01, corteza)
@@ -199,12 +199,18 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
             const de = j % 2 ? codo : punta, v = t + (r(k * 7 + j) - 0.5) * 4
             const fin: V = [de[0] + Math.cos(v) * medio * 0.34, de[1] + alto * (0.04 + 0.2 * r(k * 5 + j + 8)), de[2] + Math.sin(v) * medio * 0.34]
             rama(de, fin, alto * 0.011, alto * 0.004, corteza)
-            if (!pelon) for (let h = 0; h < 9; h++) {
-              const a = h * 2.4 + j, c: V = [fin[0] + Math.cos(a) * medio * 0.14, fin[1] + (r(h + j * 11) - 0.5) * alto * 0.12, fin[2] + Math.sin(a) * medio * 0.14]
-              hoja(c, [c[0] + Math.cos(a) * 0.34, c[1] + 0.06, c[2] + Math.sin(a) * 0.34], 0.16, verde, 1, 1.5)
+            if (pelon) continue
+            bola(fin, [medio * 0.17, alto * 0.11, medio * 0.17], verde, s + k * 5 + j, [fin[1] - alto * 0.12, alto * 0.22])
+            for (let h = 0; h < 7; h++) {
+              const a = h * 2.4 + j, c: V = [fin[0] + Math.cos(a) * medio * 0.17, fin[1] + (r(h + j * 11) - 0.5) * alto * 0.2, fin[2] + Math.sin(a) * medio * 0.17]
+              hoja(c, [c[0] + Math.cos(a) * 0.3, c[1] + (r(h * 3 + j + k) - 0.45) * 0.55, c[2] + Math.sin(a) * 0.3], 0.14, verde, 1, 1.5)
             }
           }
-          if (!pelon) bola(punta, [medio * 0.22, alto * 0.08, medio * 0.22], verde, s + k)
+          if (!pelon) {
+            // foliage from low down, so it reads as scrub and never as a crown on a pole
+            bola(punta, [medio * 0.22, alto * 0.14, medio * 0.22], verde, s + k, [punta[1] - alto * 0.16, alto * 0.3])
+            bola(codo, [medio * 0.26, alto * 0.15, medio * 0.26], verde, s + k + 11, [y, alto * 0.45])
+          }
         }
         break
       }
@@ -226,7 +232,9 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
         const perfil = (zz: number) => {
           const dd = (d0 + zz) % PERIODO, t = (2 * Math.PI * dd) / PERIODO
           const hueco = Math.sin(7 * t + e) + 0.6 * Math.sin(13 * t + lado)
-          return hueco < -0.75 ? 0.15 : alto * (0.45 + 0.3 * Math.abs(Math.sin(31 * t + e)) + 0.35 * ruido(dd, e, lado))
+          // the gaps open and close over some metres: a sharp edge stands out in the haze as a tower
+          const lleno = Math.min(1, Math.max(0, (hueco + 1.15) / 0.8))
+          return 0.15 + (alto * (0.5 + 0.25 * Math.abs(Math.sin(31 * t + e)) + 0.25 * ruido(dd, e, lado)) - 0.15) * lleno
         }
         for (let zz = 0; zz < TRAMO; zz += 2) {
           const x0 = x + Math.sin((d0 + zz) * 0.19635) * 2.5, x1 = x + Math.sin((d0 + zz + 2) * 0.19635) * 2.5
