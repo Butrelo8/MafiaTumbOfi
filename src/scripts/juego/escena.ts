@@ -14,6 +14,7 @@ import {
 import { crearCamino, crearCharco } from './camino'
 import { crearCielo } from './cielo'
 import { crearOrilla } from './orilla'
+import { caminoRuedas, correrEje, esRueda, marcarEje, rodar } from './ruedas'
 import { agregarSuelo } from '../../lib/vivoSuelo'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../../lib/vivoRuedas'
 import { hornearExterior, leerHorno, reservarExterior } from '../../lib/vivoHorno'
@@ -76,8 +77,9 @@ function caraMoneda(emblema: Mesh) {
   })
 }
 
-/** One InstancedMesh per material of the meshes of a model that pass `filtro`, centred on x and z with the base at y 0. */
-function porMaterial(raiz: Object3D, cupo: number, filtro: (m: Mesh) => boolean = () => true) {
+/** One InstancedMesh per material of the meshes of a model that pass `filtro`, centred on x and z with the base at y 0. With `ruedan`, its
+ * wheels turn (see ./ruedas.ts). */
+function porMaterial(raiz: Object3D, cupo: number, filtro: (m: Mesh) => boolean = () => true, ruedan = false) {
   raiz.updateMatrixWorld(true)
   const grupos = new Map<Material, BufferGeometry[]>()
   raiz.traverse((o) => {
@@ -85,7 +87,12 @@ function porMaterial(raiz: Object3D, cupo: number, filtro: (m: Mesh) => boolean 
     if (!m.isMesh || !filtro(m)) return
     const mat = m.material as Material
     if (!grupos.has(mat)) grupos.set(mat, [])
-    grupos.get(mat)!.push(m.geometry.clone().applyMatrix4(m.matrixWorld))
+    const geo = m.geometry.clone().applyMatrix4(m.matrixWorld)
+    if (ruedan) {
+      marcarEje(geo, esRueda(m.name))
+      if (esRueda(m.name)) rodar(mat)
+    }
+    grupos.get(mat)!.push(geo)
   })
   const partes = [...grupos].map(([mat, geos]) => ({ mat, geo: mergeGeometries(geos)! }))
   const caja = new Box3()
@@ -93,6 +100,7 @@ function porMaterial(raiz: Object3D, cupo: number, filtro: (m: Mesh) => boolean 
   const c = caja.getCenter(new Vector3()), alto = caja.max.y - caja.min.y
   return partes.map(({ mat, geo }) => {
     geo.translate(-c.x, -caja.min.y, -c.z)
+    if (ruedan) correrEje(geo, -caja.min.y, -c.z)
     const im = new InstancedMesh(geo, mat, cupo)
     im.frustumCulled = false
     im.userData.alto = alto
@@ -215,7 +223,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   const ROSA = new Color('rgb(255,90,150)'), VERDE = new Color('rgb(90,255,120)')
   const rojo = sprite(halo('255,20,8', 0.8), LUZ)
   const TINTES = [0xd8d8d8, 0x8a1c1c, 0x2a5ab0, 0x6b6b6b, 0xc9a227].map((c) => new Color(c))
-  const flotas = coches.map((g) => porMaterial(g.scene, CUPO / 4).map((im) => {
+  const flotas = coches.map((g) => porMaterial(g.scene, CUPO / 4, undefined, true).map((im) => {
     const mat = im.material as MeshStandardMaterial
     // the tail lamps' glow blows out to white at this exposure, and the car then reads as coming toward you; the headlamps,
     // seen from above once a car is passed, show as two white bars
@@ -303,6 +311,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
    * crash shake left (1 to 0). */
   function dibujar(s: number, x: number, cosas: readonly Cosa[], t: number, ladeo: number, sacudida: number, enMarcha: boolean) {
     const camino = s * FACTOR_CAMINO
+    caminoRuedas.value = camino
     mundo.position.x = -x
     vias.position.z = camino % datos.periodo
     orilla.mover(camino)
