@@ -21,23 +21,29 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 - Models come from Tripo after the concepts; generation is another drone's job. Spend no credits.
 
 ## State
-Commits: `ff3203c` (two carriageways, pool, oncoming car), `354afa1`, `383a1f9` (terrain, sky, ridges), then the r2 commit
-(this handoff goes in it): the owner's notes above are built, all by code. Stills: `~/cc-out/mto-juego/mundo/r2/`.
-Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
+Commits: `ff3203c`, `354afa1`, `383a1f9` (land, sky, ridges), `524e7e4` + `c6802b9` (r2: the owner's notes), `536cb29`
+(r3: Astra's three notes, `~/cc-out/director/mto-game-world/turn-2.json`; the chevrons stay, smolship's override).
+Stills: `~/cc-out/mto-juego/mundo/r3/`. Untracked and not mine: `scripts/juego/pagina.ts`, `scripts/vivo-juego-tomas.mjs`.
+
+Astra's review was to be the last round before the owner looks.
 
 Still boxes: the tyre shop (`llantera`) and its roadside board (`aviso`). The toll plaza is not there at all: tramo 3
 (`PERIODO` 288-384 m) is field plus the overpass at z 48; a caseta has to move the overpass or sit clear of it.
 
-Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo`
+Open question for the director or the owner: Astra's field colour (#40462A, lit about 70-76 of 255) is brighter than unlit
+asphalt (34-43), against the brief's "sides darker than lanes". Built to Astra's values.
+
+Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r3`
 (`/juego-gris/` is the flat grey view). 4585 stays on the version the owner played; leave it. My 4586 server dies with my
-session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo 4586` (background). It caches in memory, so
-restart it after refreshing the copy.
+session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r3 4586` (background). It caches in
+memory: copy a new build to a new folder and restart.
 
 ## Numbers
-First load 2.86 MB (brotli). Stills: 90-96 draw calls, 640k-662k triangles, no page errors.
-**Frame time not measured** (PC at load 12-30 with other drones); smolship will have it measured alone.
-**`probar.mjs` has not run on r2.** It passed on the first slice build; two runs on `383a1f9` then ended with "run N crashed
-while steering clear" near 110 m under load. Run it on 4586 with 4585 as the control, one after the other.
+First load 2,862,703 B (old: 2,973,535). Draw calls 90-96 (old: 101-107), triangles 630k-680k (old: 540k), no page errors.
+**The `probar.mjs` crash is not from the new world.** It reported "run N crashed while steering clear" near 110 m, the third row
+of a 6 s run. A/B with its own steering, 20 short runs a build in alternating blocks, 2026-12-27 04:11: old build (4585) 2
+crashes (107, 117 m), new build 1 (111 m). Frame interval the same on both, p50 6.1, p95 6.2, p99 6.2 ms (RTX desktop
+emulating 390, PC loaded). **A phone and a throttled CPU were not measured**; smolship will have that run alone.
 
 ## Commands
     export PW='E:\tmp\pw-vivo\node_modules\playwright-core' CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe' WSLENV=PW:CHROME
@@ -46,8 +52,8 @@ while steering clear" near 110 m under load. Run it on 4586 with 4585 as the con
     node scripts/juego/tomas.mjs <url>/juego/ <out> <name> 296 390,1440 2   # metres, widths, lane
     node scripts/juego/probar.mjs <url> <out> probar,cuadros
 Metres that put a stretch ahead: pasture 296, cutting 370, shop 160, last stretch 220 (add 307.2 per lap).
-r2 views: sign 311, chevrons 355, cut 388, overpass far 197 (lane 1), overpass 245, 262, 274 (no lane: a fixed lane can
-put all the marks on one later lap).
+Views: sign 311, chevrons 355, cut 388, overpass far 197 (lane 1), near 262, under 269, trees 160 and 296. Shoot one mark
+per run or give no lane: a fixed lane can put several marks on one later lap (identical pictures).
 
 ## Not done
 - Astra's second request (three frames passing the shop): the shop is a box. At 390 it cannot be seen alongside: at
