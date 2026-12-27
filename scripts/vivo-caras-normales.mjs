@@ -6,7 +6,7 @@
 // Run it again after scripts/vivo-banda-empaquetar.mjs, which copies the phone file's geometry back over these two.
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { normalesFiltradas } from './lib/normales-filtradas.mjs'
 
 const req = createRequire(join(process.env.GT ?? '.', 'node_modules', 'x.js'))
@@ -19,6 +19,23 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 })
 const dir = process.argv[2] ?? 'public/vivo'
 const ANILLOS = [1, 1, 1, 1, 0.66, 0.33] // weight of the new normal on the skin itself, then ring by ring round it
+// What blender/vivo_banda/detalle_piezas.py built keeps its own normals: the pieces (eyes, studs, ring), found by their paint blocks,
+// and the spot where Héctor's old ring was, a circle seen from the front; by rider
+const PIEZAS = JSON.parse(readFileSync(new URL('./lib/atlas-detalle.json', import.meta.url)))
+const RIGS = { tripo_material_9f49df00: 'hector', tripo_material_581aaecb: 'manager' }
+/** 1 where the vertex keeps its own normal (softly 0 at the rim of the circle). */
+function propia(prim) {
+  const quien = RIGS[prim.getMaterial().getName().slice(0, 23)], bloques = Object.values(PIEZAS.bloques[quien] ?? {}), liso = PIEZAS.liso[quien]
+  const uv = prim.getAttribute('TEXCOORD_0'), pos = prim.getAttribute('POSITION'), t = [], p = []
+  return Float32Array.from({ length: uv.getCount() }, (_, i) => {
+    uv.getElement(i, t)
+    if (bloques.some(([x, y, l]) => t[0] >= x && t[0] <= x + l && t[1] >= y && t[1] <= y + l)) return 1
+    if (!liso) return 0
+    pos.getElement(i, p)
+    const [x, y, r] = liso
+    return p[2] < -0.9 ? Math.min(1, Math.max(0, (r + 0.008 - Math.hypot(p[0] - x, p[1] - y)) / 0.006)) : 0
+  })
+}
 
 /** 1 where the colour atlas is skin under the vertex (the test of blender/vivo_banda/texturas.py). */
 async function piel(prim) {
@@ -69,7 +86,7 @@ for (const nombre of ['reparto-escritorio.glb', 'reparto-ktx2.glb']) {
       for (let i = 0; i < n; i++) pos.set(posicion.getElement(i, t), i * 3)
       const idx = Uint32Array.from(prim.getIndices().getArray())
       if (!nuevas.has(material)) {
-        const w = alcance(pos, idx, await piel(prim)), filtrada = normalesFiltradas(pos, idx), sal = new Float32Array(n * 3)
+        const suya = propia(prim), w = alcance(pos, idx, await piel(prim)).map((x, i) => x * (1 - suya[i])), filtrada = normalesFiltradas(pos, idx), sal = new Float32Array(n * 3)
         for (let i = 0; i < n; i++) {
           normal.getElement(i, t)
           const v = [0, 1, 2].map((q) => t[q] + (filtrada[i * 3 + q] - t[q]) * w[i]), l = Math.hypot(...v) || 1
