@@ -1,7 +1,9 @@
 // Carries the net's and straps' baked light onto rebuilt meshes: each new vertex takes the light of the nearest old vertex facing the same way
 // (unbaked old vertices give the mesh's rest colour, as the page draws them). Not a rebake. A mesh whose geometry did not change keeps its
 // light as it is. A net cord that now runs where no cord ran takes the mean light of the lit half of the old cords facing the same way on
-// the back of the net (the shadowed half sits under the load, which these do not). <old.glb> and <horno.bin> are the files that ship (git show main:...), so light that did not have to move stays as approved.
+// the back of the net (the shadowed half sits under the load, which these do not).
+// <old.glb> and <horno.bin> are a pair with an approved bake (for the netted donut: git show 7e575f8:public/vivo/...), so light that
+// did not have to move stays as approved.
 //   bun scripts/vivo-horno-trasladar.ts <old.glb> <new.glb> <horno.bin> <out.bin>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

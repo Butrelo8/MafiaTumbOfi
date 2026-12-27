@@ -3,8 +3,9 @@
 # it was BEFORE the first sample (git show b1455bd:public/vivo/parada-carga.glb, likewise its two exterior-horno bins):
 #   for n in carga_red k3_; do GT=<gltf-transform dir> bun scripts/vivo-volcar.mjs <old.glb> $n <dumps>; done
 #   uv run --with numpy --with scipy python -I scripts/vivo-carga.py <dumps> <out>
-#   cp <old.glb> <new.glb>; GT=... bun scripts/vivo-injertar-malla.mjs <out> <new.glb>
-#   for t in d p; do bun scripts/vivo-horno-trasladar.ts <old.glb> <new.glb> <old exterior-horno-$t.bin> <new.bin>; done
+# The splice and the light start from the load that shipped before the donut went under the net (git show 7e575f8:public/vivo/...):
+#   cp <7e575f8.glb> <new.glb>; GT=... bun scripts/vivo-injertar-malla.mjs <out> <new.glb>
+#   for t in d p; do bun scripts/vivo-horno-trasladar.ts <7e575f8.glb> <new.glb> <7e575f8 exterior-horno-$t.bin> <new.bin>; done
 # The net's rope lines are scripts/fixtures/red-lineas.json (the ring centres of blender/g63_correas.py's build, which ships).
 # The stickers go on last: scripts/vivo-calcas.py on the result. Do not run vivo-cortar.mjs --cargo-only afterwards: it rebuilds
 # parada-carga.glb from camion_extras.glb, which has none of this.
