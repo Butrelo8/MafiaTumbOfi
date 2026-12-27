@@ -13,7 +13,7 @@
     "file": "engine-mid.m4a",
     "speed_m_s": 23,
     "loopStart": 0.1,
-    "loopEnd": 1.588,
+    "loopEnd": 1.6,
     "gain": 0.631
    },
    {
@@ -27,18 +27,22 @@
   "pitch_points": [
    [
     16,
-    1.0
+    4.376
    ],
    [
-    23,
-    1.302
+    23.77,
+    6.5
+   ],
+   [
+    23.89,
+    4.543
    ],
    [
     32,
-    1.667
+    6.086
    ]
   ],
-  "rule": "pitch(v) is linear between pitch_points; a loop plays at playbackRate pitch(v)/pitch(its speed); equal-power crossfade between the two loops around v. On start: rate x0.7 to x1 in 0.6 s, gain 0 to 1 in 0.25 s. On crash: rate x1 to x0.5 and gain to 0 in 0.3 s. Start all three loops at the same instant and keep them running (silent ones too): their engine cycles are lined up."
+  "rule": "pitch(v) is engine speed in kRPM, linear between pitch_points; a loop plays at playbackRate pitch(v)/pitch(its speed); equal-power crossfade between adjacent loops. The 2nd-to-3rd 9G-TRONIC upshift is represented at 6500 rpm. On start: rate x0.7 to x1 in 0.6 s, gain 0 to 1 in 0.25 s. On crash: rate x1 to x0.5 and gain to 0 in 0.3 s. Start all loops at the same instant and keep them running (silent ones too): cycles aligned."
  },
  "lane": {
   "rule": "one sound per lane change; a second swipe while the truck is still moving plays its sound when the truck crosses the first lane, 0.22 s after the first, not at the swipe"
@@ -75,7 +79,7 @@
   "rule": "when the score screen appears"
  },
  "master": {
-  "gain": 1.8621,
+  "gain": 1.8836,
   "rule": "apply to everything, then a limiter at -2.5 dBFS (DynamicsCompressorNode)"
  }
 }

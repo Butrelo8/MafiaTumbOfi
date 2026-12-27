@@ -13,9 +13,10 @@ test('every file the game asks for is there', () => {
 test('the engine pitch follows its points', () => {
   const p = ficha.engine.pitch_points
   for (const [v, t] of p) expect(tono(p, v)).toBeCloseTo(t, 6)
-  expect(tono(p, 19.5)).toBeCloseTo((p[0][1] + p[1][1]) / 2, 6)
+  // linear between neighbours, a gear shift included, and flat past the ends
+  p.slice(1).forEach(([b, pb], i) => expect(tono(p, (p[i][0] + b) / 2)).toBeCloseTo((p[i][1] + pb) / 2, 6))
   expect(tono(p, 10)).toBe(p[0][1])
-  expect(tono(p, 40)).toBe(p[2][1])
+  expect(tono(p, 40)).toBe(p[p.length - 1][1])
 })
 
 test('the loops cross with equal power, two at most', () => {

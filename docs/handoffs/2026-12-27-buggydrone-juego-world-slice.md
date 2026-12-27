@@ -28,18 +28,18 @@ Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the l
 
 The owner picked in Studio (smolship, 04:43): all four places, all six objects, game sound A. Waiting for their models:
 tyre shop (`llantera`, still a box) and its roadside board (`aviso`), a taco trailer, the toll plaza (do not build it;
-the owner says "This will be tricky to put in the game"). A better G63 engine with the same file names will replace the
-loops in `public/juego/sonido/`: they are ready in `~/cc-out/mto-juego/sonido/a-g63/` and **wait for the owner's pick**; then
-copy them in and run `oir.mjs`.
+the owner says "This will be tricky to put in the game"). The engine loops and `sounds.json` in `public/juego/sonido/` are now the G63 set (`~/cc-out/mto-juego/sonido/a-g63/`, the
+owner's pick B of round 70, 05:51); the other sounds are A's. The shop and taco trailer GLBs are in
+`~/cc-out/mto-juego/modelos/`, the toll booth and truck are being made: wait for smolship's brief before wiring any.
 
 Rear pane (smolship 05:24): dark in the game only (`lunetaOscura` in `src/scripts/juego/escena.ts`); `/escena/` keeps the
 lighter glass the owner approved.
 
 Stills: `~/cc-out/mto-juego/mundo/r6/` (388 both widths, desktop 355, phone 311); the full set of views is in `r3b/`.
 
-Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r5c`
+Preview: `https://thiccpc-wsl.tail82d42e.ts.net:4586/juego/`, serving the copy `~/cc-out/mto-juego-preview-mundo-r6`
 (`/juego-gris/` is the flat grey view). 4585 stays on the version the owner played; leave it. My 4586 server dies with my
-session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r5c 4586` (background). It caches in
+session. Restart: `node scripts/servir-dist.mjs ~/cc-out/mto-juego-preview-mundo-r6 4586` (background). It caches in
 memory: copy a new build to a new folder and restart.
 
 ## Numbers
