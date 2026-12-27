@@ -52,7 +52,7 @@ function suelo(lado: number, zona: number, d: number, e: number) {
   if (zona > 3.8 && zona < 11) c.lerp(new Color(0x33281d), Math.min(1, Math.max(0, manchas(e * 8 + 40, d, lado) * 5 - 2.6)))
   const corte = Math.min(1, enCorte(lado, d) * 2)
   // the cut's earth and its scrubby lip
-  if (zona > 3.8 && zona < 9) c.lerp(new Color(0x654235).multiplyScalar(0.8 + 0.35 * ruido(Math.round(d / 2), e)), corte)
+  if (zona > 3.8 && zona < 9) c.lerp(new Color(0x3f3023).multiplyScalar(0.8 + 0.35 * ruido(Math.round(d / 2), e)), corte)
   if (zona >= 9 && zona < 11) c.lerp(new Color(0x312e1f), corte)
   // the shop's dirt apron
   if (zona < 24) c.lerp(new Color(0x2e261b), enPatio(lado, d) * (zona < 2 ? 0.4 : 1))
@@ -263,7 +263,7 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       case 'roca': {
         const m = (altura(lado, e + 0.5, d) - altura(lado, e - 0.5, d)), l = Math.hypot(m, 1), hunde = alto * 0.12
         const donde: V = [x + (lado * m * hunde) / l, y - hunde / l + alto * 0.08, z]
-        forma(PIEDRAS[s % 3], matriz(donde, [alto * (0.95 + 0.2 * r(1)), alto * (0.5 + 0.2 * r(2)), alto * (1.2 + 0.5 * r(3))], [0, r(4) - 0.5, (r(5) - 0.5) * 0.3]), [0x605244, 0x55483b, 0x685849][s % 3], [y - alto * 0.55, alto * 1.1])
+        forma(PIEDRAS[s % 3], matriz(donde, [alto * (0.95 + 0.2 * r(1)), alto * (0.5 + 0.2 * r(2)), alto * (1.2 + 0.5 * r(3))], [0, r(4) - 0.5, (r(5) - 0.5) * 0.3]), [0x4d4236, 0x443a2f, 0x53463a][s % 3], [y - alto * 0.55, alto * 1.1])
         break
       }
       case 'monte': {
