@@ -82,5 +82,5 @@ export function materialEstela() {
   }
   const map = new CanvasTexture(c)
   map.colorSpace = SRGBColorSpace
-  return new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide, name: 'estela' })
+  return new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true, name: 'estela' })
 }

@@ -1,8 +1,8 @@
 // The wheels built from the nodes parada-carga.glb ships (names, materials, axle positions; dummy geometry) turn with the road.
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
-import { girarRuedas, montarRuedas } from './vivoRuedas'
+import { BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Vector3 } from 'three'
+import { girarRuedas, materialEstela, montarRuedas } from './vivoRuedas'
 import { RADIO_NEUMATICO, RUEDAS_TRASERAS } from './vivoSuelo'
 
 function carga() {
@@ -20,6 +20,12 @@ function carga() {
 }
 
 const materiales = (o: Object3D) => o.children.filter((m) => (m as Mesh).isMesh).map((m) => ((m as Mesh).material as MeshStandardMaterial).name).sort()
+function conCanvasFalso<T>(hacer: () => T) {
+  const antes = globalThis.document
+  const contexto = { fillRect() {}, beginPath() {}, arc() {}, stroke() {} }
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => contexto }) } as unknown as Document
+  try { return hacer() } finally { globalThis.document = antes }
+}
 
 describe('vivoRuedas', () => {
   const camion = carga()
@@ -52,5 +58,11 @@ describe('vivoRuedas', () => {
         expect(p.z).toBeCloseTo(-RADIO_NEUMATICO * Math.sin(d / RADIO_NEUMATICO), 9) // the top goes toward -z, the truck's front
       }
     }
+  })
+
+  test('the flat rim streak keeps its transparent double-sided material in one pass', () => {
+    const material = conCanvasFalso(() => materialEstela())
+    expect({ side: material.side, transparent: material.transparent, depthWrite: material.depthWrite, forceSinglePass: material.forceSinglePass })
+      .toEqual({ side: DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true })
   })
 })
