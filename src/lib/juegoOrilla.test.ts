@@ -39,7 +39,7 @@ test('nothing stands on asphalt, neither its place nor its shape', () => {
       expect(o.z).toBeLessThanOrEqual(TRAMO)
     }
     const m = mallasTramo(i, lista)
-    expect([i, sobreLaCalzada(m.solido), sobreLaCalzada(m.letrero)]).toEqual([i, 0, 0])
+    expect([i, sobreLaCalzada(m.solido)]).toEqual([i, 0])
   }
 })
 
@@ -70,6 +70,11 @@ test('trees stand in groups of three to seven, one alone at most, with open fiel
     // centres apart by the two groups' reach (11 m each) and at least 30 m of field
     en.forEach((d, k) => expect((en[(k + 1) % en.length] - d + PERIODO) % PERIODO).toBeGreaterThanOrEqual(52))
   }
+})
+
+test('every stand keeps its tree', () => {
+  const plantados = Array.from({ length: TRAMOS }, (_, i) => adornos(i).filter((o) => o.clase === 'arbol').length)
+  expect(plantados).toEqual(GRUPOS.map((g) => g.length))
 })
 
 test('the overpass clears the camera', () => {

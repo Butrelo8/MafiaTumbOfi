@@ -26,6 +26,8 @@ if (process.platform !== 'win32') {
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PW)
+/** The models that only come once a game starts. */
+const MODELOS = /(tacos|caseta|llantera|trailer|casa-[abc]|aviso)\.glb/
 const TAMANOS = { 390: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, 1440: { viewport: { width: 1440, height: 900 } } }
 const quiero = new Set(que.split(','))
 const informe = {}
@@ -188,7 +190,7 @@ for (const w of [390, 1440]) {
     for (const carril of [0, 1, 2]) {
       const s = await abrir(w)
       await espera(s.page, 1500)
-      const antes = [...s.bytes.keys()].filter((n) => /(tacos|caseta|llantera|trailer)\.glb/.test(n))
+      const antes = [...s.bytes.keys()].filter((n) => MODELOS.test(n))
       exige(!antes.length, `${w}: ${antes} requested before Jugar`)
       await pulsar(s, w, '#jugar')
       const { ENTRA, SALE, LIBRE, VUELTA } = await s.page.evaluate(() => window.__juego.plaza)
@@ -226,9 +228,9 @@ for (const w of [390, 1440]) {
       r.plaza.push(datos)
       await s.ctx.close()
     }
-    // with both models lost there is no plaza: a swipe where it would stand moves at once
+    // with every model lost there is no plaza: a swipe where it would stand moves at once
     const s = await abrir(w)
-    await s.page.route(/(tacos|caseta|llantera|trailer)\.glb/, (ruta) => ruta.abort())
+    await s.page.route(MODELOS, (ruta) => ruta.abort())
     await pulsar(s, w, '#jugar')
     const { ENTRA, SALE } = await s.page.evaluate(() => window.__juego.plaza)
     let e = await estado(s.page), gesto = null
@@ -248,7 +250,7 @@ for (const w of [390, 1440]) {
     }
     exige(e.fase === 'jugando', `${w}: without models: crashed at ${e.s.toFixed(0)} m`)
     exige(gesto && gesto.s < SALE && gesto.a === gesto.pedido, `${w}: without models the swipe gave ${JSON.stringify(gesto)}`)
-    const otros = s.errores.filter((t) => !/ERR_FAILED|roadside models|tacos|caseta|llantera|trailer/.test(t))
+    const otros = s.errores.filter((t) => !/ERR_FAILED|roadside models/.test(t))
     exige(!otros.length, `${w}: without models: ${otros.join(' | ')}`)
     r.sinModelos = gesto
     exige(!e.cosas.some((c) => c.tipo === 'camion'), `${w}: a trailer truck with no model`)

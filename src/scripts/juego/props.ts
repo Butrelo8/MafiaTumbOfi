@@ -1,5 +1,5 @@
 // The models that come once the game starts and are never in the first load: the taco trailer behind the guardrail, the
-// toll plaza, the tyre shop and the trailer truck in the traffic. Each arrives by itself, the road does without the ones
+// toll plaza, the tyre shop, the village beyond the fence and the trailer truck in the traffic. Each arrives by itself, the road does without the ones
 // that never do, and what stands by the road shows first where it cannot be seen. The roadside's night is painted here as
 // the rest of it is: an unlit texture times a light worked out once per vertex.
 import {
@@ -8,6 +8,7 @@ import {
   type Scene, type Texture, type WebGLRenderer,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { crearAldea, MODELOS } from './aldea'
 import { marcarEje, rodar } from './ruedas'
 import { alzada } from '../../lib/juegoPatrones'
 import { altura, ATRAS, equis, ISLAS, PERIODO, PLAZA, PUESTO, TALLER } from '../../lib/juegoOrilla'
@@ -119,10 +120,14 @@ export function crearProps(
   /** A prop that comes by once a slice, `d` road metres into it, `largo` metres long. */
   interface Sitio { grupo: Group; d: number; largo: number; visto: boolean; focos: Foco[] }
   const sitios: Sitio[] = []
-  const luces = redondo(halo('255,255,255', 1), 24)
-  for (let i = 0; i < 24; i++) luces.setColorAt(i, new Color())
+  const luces = redondo(halo('255,255,255', 1), 64)
+  for (let i = 0; i < 64; i++) luces.setColorAt(i, new Color())
   luces.count = 0
   let brazos: InstancedMesh | null = null, camion: InstancedMesh | null = null, alto = -1, pedido = false, llegados = 0
+  let aldea: ReturnType<typeof crearAldea> | null = null, recorrido = 0
+  const tinte = new Color()
+  // a house's window and the pool in front of it
+  const VENTANA_CASA = foco([0, 0, 0], frente, 1.5, 1.3, '255,176,84', 0.55), PATIO = foco([0, 0, 0], plano, 4.6, 4, '255,160,70', 0.42)
 
   const malla = (g: { scene: Object3D }) => {
     let m: Mesh | undefined
@@ -271,19 +276,42 @@ export function crearProps(
     brazos.instanceMatrix.needsUpdate = true
   }
 
+  /** The village: whichever of its models arrive, merged into one with what grows round it. */
+  async function poblar() {
+    const todos = await Promise.allSettled(MODELOS.map((m) => cargar(`/juego/${m}.glb`)))
+    const modelos = Object.fromEntries(todos.flatMap((r, i) => (r.status === 'fulfilled' ? [[MODELOS[i], r.value.scene]] : [])))
+    if (!Object.keys(modelos).length) throw new Error('no village')
+    const a = crearAldea(modelos)
+    a.mover(recorrido)
+    await preparar(a.malla)
+    a.llega(recorrido)
+    mundo.add(a.malla)
+    aldea = a
+    if (todos.some((r) => r.status === 'rejected')) throw new Error('village incomplete')
+  }
+
   /** Once a game has started. A model that fails only leaves the road without it. */
   async function pedir() {
-    if (pedido) return
+    // a new game, the road back at its start: what has arrived is on it from the first metre
+    if (pedido) return aldea?.siempre()
     pedido = true
     preparar(luces).then(() => mundo.add(luces))
     const traer = (nombre: string, armar: (g: { scene: Object3D }) => Promise<unknown>) =>
       cargar(`/juego/${nombre}.glb`).then(armar).then(() => { llegados++ }).catch((e) => console.warn('[juego] roadside models', nombre, e))
-    await Promise.all([traer('tacos', remolque), traer('caseta', plaza), traer('llantera', taller), traer('trailer', trailero)])
+    await Promise.all([traer('tacos', remolque), traer('caseta', plaza), traer('llantera', taller), traer('trailer', trailero),
+      poblar().then(() => { llegados++ }).catch((e) => console.warn('[juego] roadside models', 'aldea', e))])
   }
 
   /** `camino` metres of road have gone by. `quieto`: the barriers stand open. */
   function mover(camino: number, quieto: boolean) {
     let k = 0
+    recorrido = camino
+    /** One glow, `fuerza` 0 to 1 of its own light. */
+    const alumbrar = (x: number, y: number, z: number, f: Foco, fuerza = 1) => {
+      if (k >= 64) return
+      poner(luces, k, [x, y, z], f.giro, f.sx, f.sy)
+      luces.setColorAt(k++, tinte.copy(f.color).multiplyScalar(fuerza * fuerza))
+    }
     for (const s of sitios) {
       const d = ((((s.d - camino + ATRAS) % PERIODO) + PERIODO) % PERIODO) - ATRAS
       s.grupo.position.z = -d
@@ -292,10 +320,16 @@ export function crearProps(
       s.grupo.visible = s.visto && d < 240 && d > -30 - s.largo
       if (s.d === PLAZA.desde) levantar(quieto ? 1 : alzada(d))
       if (!s.grupo.visible) continue
-      for (const f of s.focos) {
-        poner(luces, k, [f.en[0], f.en[1], f.en[2] - d], f.giro, f.sx, f.sy)
-        luces.setColorAt(k++, f.color)
-      }
+      for (const f of s.focos) alumbrar(f.en[0], f.en[1], f.en[2] - d, f)
+    }
+    if (aldea) {
+      aldea.mover(camino)
+      aldea.cadaLuz(camino, (l, d) => {
+        // the windows come up out of the haze, not all at once
+        const f = Math.min(1, (250 - d) / 70)
+        alumbrar(l.en[0], l.en[1], l.en[2] - d, VENTANA_CASA, f)
+        alumbrar(l.suelo[0], l.suelo[1], l.suelo[2] - d, PATIO, f)
+      })
     }
     luces.count = k
     luces.instanceMatrix.needsUpdate = true
@@ -305,5 +339,5 @@ export function crearProps(
   /** Whether the plaza stands on the road this time round: false until its models arrive and it has been out of view. */
   const hayPlaza = () => sitios.some((s) => s.d === PLAZA.desde && s.visto)
 
-  return { pedir, mover, hayPlaza, camion: () => camion, listos: () => llegados === 4 }
+  return { pedir, mover, hayPlaza, camion: () => camion, listos: () => llegados === 5 }
 }
