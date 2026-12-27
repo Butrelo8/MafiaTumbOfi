@@ -44,7 +44,9 @@ const medidor = () => {
   setInterval(() => {
     const e = window.__juego?.estado()
     if (!window.__maneja || !e || e.fase !== 'jugando') return
-    const ocupado = (c, hasta) => e.cosas.some((o) => o.tipo === 'coche' && o.carril === c && o.d - e.s > -5 && o.d - e.s < hasta)
+    // the trailer truck is long: it takes its lane from further off and for longer
+    const ocupado = (c, hasta) => e.cosas.some((o) => (o.tipo === 'coche' || o.tipo === 'camion') && o.carril === c
+      && window.__juego.rel(o) > (o.tipo === 'camion' ? -12 : -5) && window.__juego.rel(o) < hasta + (o.tipo === 'camion' ? 10 : 0))
     const objetivo = [0, 1, 2].filter((c) => !ocupado(c, 34)).sort((a, b) => Math.abs(a - e.carril) - Math.abs(b - e.carril))[0] ?? e.carril
     const paso = e.carril + Math.sign(objetivo - e.carril)
     if (paso !== e.carril && !ocupado(paso, 12)) dispatchEvent(new KeyboardEvent('keydown', { key: paso < e.carril ? 'ArrowLeft' : 'ArrowRight' }))

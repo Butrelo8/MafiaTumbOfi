@@ -21,7 +21,7 @@ import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../../li
 import { hornearExterior, leerHorno, reservarExterior } from '../../lib/vivoHorno'
 import { meterTira } from '../../lib/vivoMoldura'
 import { crearSondeo, dprTelefono } from '../../lib/vivoSondeo'
-import { xCarril, type Cosa } from '../../lib/juegoPatrones'
+import { CAMION, relDe, xCarril, type Cosa } from '../../lib/juegoPatrones'
 import { contrario, FACTOR_CAMINO } from '../../lib/juegoOrilla'
 
 type V3 = [number, number, number]
@@ -226,7 +226,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   enCarriles.position.x = CENTRO_X
   mundo.add(vias, orilla.grupo, enCarriles)
   scene.add(mundo)
-  const props = crearProps(renderer, scene, cam, mundo, cargar, halo)
+  const props = crearProps(renderer, scene, cam, mundo, enCarriles, cargar, halo)
 
   // ---- what comes down the road: made once, moved every frame
   const sprite = (map: Texture, extra: object) => {
@@ -234,7 +234,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
     im.frustumCulled = false
     return im
   }
-  const LUZ = { transparent: true, depthWrite: false, blending: AdditiveBlending }
+  const LUZ = { transparent: true, depthWrite: false, blending: AdditiveBlending, forceSinglePass: true }
   const moneda = sprite(caraMoneda(emblema!), { alphaTest: 0.5 })
   const brillo = sprite(halo('255,200,60', 0.5), LUZ)
   brillo.renderOrder = 2
@@ -268,10 +268,17 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   }
   function colocar(s: number, cosas: readonly Cosa[]) {
     for (const im of moviles) im.count = 0
+    const camion = props.camion()
+    if (camion) camion.count = 0
     for (const c of cosas) {
-      const rel = c.d - s, x = xCarril(c.carril)
-      if (rel < -16 || rel > 200) continue
-      if (c.tipo === 'coche') {
+      const rel = relDe(c, s), x = xCarril(c.carril)
+      if (rel < (c.tipo === 'camion' ? -30 : -16) || rel > 200) continue
+      if (c.tipo === 'camion') {
+        if (!camion || camion.count) continue
+        poner(camion, x, 0, rel, arriba, 1)
+        // the pools under its tail lamps, as under the cars'
+        if (rojo.count < CUPO - 1) for (const lado of [-0.88, 0.88]) poner(rojo, x + lado, 0.04, rel - CAMION.largo / 2 - 0.3, plano, 1.3, 1.9)
+      } else if (c.tipo === 'coche') {
         const flota = flotas[c.modelo % flotas.length]
         if (flota[0].count >= CUPO / 4) continue
         for (const im of flota) {
@@ -308,7 +315,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
       faro.setColorAt(faro.count, TENUE)
       poner(faro, x, 0.05, viene.rel - 8, plano, 4, 12)
     }
-    for (const im of moviles) {
+    for (const im of camion ? [...moviles, camion] : moviles) {
       im.instanceMatrix.needsUpdate = true
       if (im.instanceColor) im.instanceColor.needsUpdate = true
     }
@@ -370,5 +377,5 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   orilla.subir(() => renderer.render(scene, cam))
   cargarNoche(renderer, scene).catch((e) => console.warn('[juego] night environment', e))
 
-  return { dibujar, ajustar, sondeo, medida, cargarProps: props.pedir, propsListos: props.listos, hayPlaza: props.hayPlaza }
+  return { dibujar, ajustar, sondeo, medida, cargarProps: props.pedir, propsListos: props.listos, hayPlaza: props.hayPlaza, hayCamion: () => props.camion() !== null }
 }

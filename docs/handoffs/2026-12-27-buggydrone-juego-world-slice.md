@@ -28,6 +28,18 @@ passes; sound 15/15; first load 2,925,180 B; draw calls 108 at worst (everything
   llantera and trailer models have 2 draw calls left.
 - Not measured on a real phone.
 
+## Tyre shop and trailer truck (done, 14:45)
+Brief `mothership/docs/queue/2026-12-27-mto-game-shop-truck.md`; rules in `docs/juego-mundo.md`. Preview on 4586:
+`~/cc-out/mto-juego-preview-mundo-r8`. Stills `~/cc-out/mto-juego/mundo/r8/`. 232 tests; `probar.mjs <server> <out>
+probar,plaza,camion` passes (`camion`: 5 km at each width, 7 and 8 trucks passed); sound 15/15; first load 2,926,694 B;
+draw calls 102 at worst with everything forced on screen (was 108), limit 110. Not measured on a real phone.
+- Grey shed, blank sign and the bridge's end banks are gone (the deck now runs out of view). Next brief
+  `mothership/docs/queue/2026-12-27-mto-game-houses.md` puts `aviso.glb` and `terraplen.glb` in those spots and adds the
+  houses; smolship also asks there for a concrete overpass and far hills that are not flat grey.
+- gotchas: `Color.multiplyScalar` on an additive glow scales in linear light, 1.6 times brighter than the same alpha on screen -> scale the sRGB components before converting.
+- gotchas: any new three.js object shifts a `Math.random`-seeded run (UUIDs draw from it) -> old and new stills differ in traffic; compare still areas only.
+- gotchas: an autopilot that needs a free lane got `undefined` beside the truck -> wait in the lane until it is passed.
+
 ## State
 Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the local branch `cc/frfrdrone-antes-rebase`
 (`572ee65`), delete it once the merge is in. Latest rounds: world up to `cbaf7ab` (dark dry field, round scrub, brown cut),

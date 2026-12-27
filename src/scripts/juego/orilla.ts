@@ -44,7 +44,7 @@ export function crearOrilla() {
   const grupo = new Group()
   const solido = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false, fog: !GRIS })
   const letrero = new MeshBasicMaterial({ map: tableros(), vertexColors: true, side: DoubleSide, toneMapped: false })
-  const sombra = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
+  const sombra = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, forceSinglePass: true })
   const tramos = Array.from({ length: TRAMOS }, (_, i) => {
     const t = new Group()
     const m = mallasTramo(i, adornos(i), GRIS)

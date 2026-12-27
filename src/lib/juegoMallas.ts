@@ -1,13 +1,10 @@
 // The roadside's shapes: each tramo's ground and everything standing on it, merged into one mesh of unlit vertex colours (the
-// night's light is painted into them) and one of painted surfaces. All made here; nothing downloaded. The tyre shop is a
-// plain grey box of its size until its model exists.
+// night's light is painted into them) and one of painted surfaces. All made here; nothing downloaded.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Euler, IcosahedronGeometry, Matrix4, Quaternion, Vector3 } from 'three'
 import { altura, BORDE, CALZADA, enCorte, enPatio, enPuesto, equis, ESPEJO, fuera, GALIBO, paso, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
 const ICO = new IcosahedronGeometry(1, 1), CAJA = new BoxGeometry(1, 1, 1).toNonIndexed()
-/** Stand-in for what is not modelled yet. */
-const HUECO = 0x4c4c52
 
 type V = [number, number, number]
 /** Three round, ragged lumps of foliage. */
@@ -338,9 +335,9 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
         break
       }
       // the overpass, from the lowest beam up: three girders, the slab's lip, a concrete parapet with its painted cap;
-      // T-headed piers on land, earth banks holding its ends; its own shade is painted on the road
+      // T-headed piers on land, its ends far out of sight; its own shade is painted on the road
       case 'puente': {
-        const centro = ESPEJO / 2, medioT = 40, G = GALIBO
+        const centro = ESPEJO / 2, medioT = 170, G = GALIBO
         const FRENTE = 0x555451, HUNDIDO = 0x343639, BAJO = 0x202328
         /** A block with a flat colour a face; only the faces the camera can see (it looks up at them from in front). */
         const bloque = (c: V, t: V, frente: number, lados: number, bajo: number) => {
@@ -365,29 +362,8 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
             // the dark where it meets the ground
             cara([[px - 1.5, py + 0.04, z + 2.3], [px + 1.5, py + 0.04, z + 2.3], [px + 1.5, py + 0.04, z - 2.3], [px - 1.5, py + 0.04, z - 2.3]], 0x191a13)
           }
-          const orilla = centro + lado * medioT, pie = orilla + lado * 18, suelo0 = altura(lado, fuera(pie), d) - 0.6, alta = G + 0.6
-          tri([vec([orilla, suelo0 - 1, z + 3]), vec([pie, suelo0, z + 3]), vec([orilla, alta, z + 3])], 0x333a22, [1, 1, 1])
-          cara([[orilla, alta, z + 3], [pie, suelo0, z + 3], [pie, suelo0, z - 3], [orilla, alta, z - 3]], 0x3a4027)
         }
         if (!gris) sombra = franjaSombra(z)
-        break
-      }
-      // the tyre shop's mark by the road: a post and a board
-      case 'aviso': {
-        caja([x, y + 0.9, z], [0.12, 1.8, 0.12], HUECO)
-        caja([x, y + 2.15, z], [1.6, 0.8, 0.12], HUECO)
-        break
-      }
-      // the shop, 9 m across, 4 m deep and 3.6 m tall, its front turned toward the drivers coming up, and its awning
-      case 'llantera': {
-        const giro: V = [0, (-48 * Math.PI) / 180, 0], sobre = (a: number, c: number): [number, number] => [x + a * Math.cos(giro[1]) + c * Math.sin(giro[1]), z - a * Math.sin(giro[1]) + c * Math.cos(giro[1])]
-        const [cx, cz] = sobre(0, 0), [tx, tz] = sobre(-0.9, 3.1)
-        caja([cx, y + 1.8, cz], [9, 3.6, 4], HUECO, giro)
-        caja([tx, y + 2.75, tz], [7.8, 0.2, 2.3], 0x74747a, giro)
-        for (const a of [-4.6, 2.8]) {
-          const [px, pz] = sobre(a, 4.1)
-          caja([px, y + 1.35, pz], [0.14, 2.7, 0.14], 0x74747a, giro)
-        }
         break
       }
     }

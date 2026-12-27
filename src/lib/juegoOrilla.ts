@@ -29,6 +29,9 @@ export const FACTOR_CAMINO = 1.25
  * turned toward the road. `izq`, `der` and `largo` are the room it takes, so turned, from its centre: toward the road, away
  * from it and each way along it, its table and stools included (tacos.glb). */
 export const PUESTO = { e: 4.1, d: 72, giro: -0.3, izq: 1.75, der: 2.45, largo: 2.4 }
+/** The tyre shop, on its dirt apron: its middle `e` metres out and `d` road metres into the slice, its front turned toward
+ * the drivers coming up, and the room it takes each way from the middle, so turned (llantera.glb). */
+export const TALLER = { e: 10, d: 240, giro: -0.6, radio: 6.7 }
 /** The toll plaza's islands, in road metres of the slice (tramo 3). They stand on the lane lines and both edges, x as the
  * road is painted (0 is the live scene's origin). */
 export const PLAZA = { desde: 324, hasta: 338 }
@@ -70,7 +73,7 @@ export function altura(lado: number, e: number, d: number) {
   return y * (1 - enPatio(lado, d) * (1 - paso(24, 34, e))) * (1 - enPuesto(lado, d) * (1 - paso(6, 7, e)))
 }
 
-export type Clase = 'mata' | 'arbusto' | 'agave' | 'roca' | 'poste' | 'riel' | 'tope' | 'chevron' | 'senal' | 'km' | 'cerca' | 'arbol' | 'monte' | 'puente' | 'llantera' | 'aviso'
+export type Clase = 'mata' | 'arbusto' | 'agave' | 'roca' | 'poste' | 'riel' | 'tope' | 'chevron' | 'senal' | 'km' | 'cerca' | 'arbol' | 'monte' | 'puente'
 /** The overpass clears the camera (9.6 m up in escena.ts), so its deck always draws above the road and the truck. */
 export const GALIBO = 10.6
 /** The guardrail runs along our right shoulder over the pasture, from the last metres of the slice before it. */
@@ -159,10 +162,6 @@ export function adornos(i: number): Adorno[] {
       const ec = e + Math.cos(vuelta) * entre(2.5, 4.5), zc = z + Math.sin(vuelta) * entre(4, 8)
       for (let j = 0; j < 4; j++) poner(j === 3 && k % 2 ? 'agave' : 'arbusto', lado, ec + entre(-1.6, 1.6), zc + entre(-2, 2), entre(0.6, 1.2), entre(0.8, 1.6))
     }
-  }
-  if (i === LLANTERA) {
-    poner('llantera', 1, 16.5, 48, 5.6, 3.8, 6)
-    poner('aviso', 1, 3.4, 36, 0.8, 2.6, 0.8)
   }
   if (i === PRADERA) {
     poner('km', 1, 2.3, 56, 0.35, 2.3, 0.1)
