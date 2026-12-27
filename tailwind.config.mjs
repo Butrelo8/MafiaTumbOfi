@@ -3,7 +3,7 @@ export default {
   content: [
     './src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}',
     // the game styles itself; scanned, its words add utilities to the other pages' CSS
-    '!./src/pages/juego/**', '!./src/scripts/juego/**', '!./src/lib/juegoPatrones*.ts',
+    '!./src/pages/juego/**', '!./src/scripts/juego/**', '!./src/lib/juego*.ts',
   ],
   theme: {
     extend: {

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 const ESCENA = resolve('src/scripts/vivoSecciones.ts')
-const PIEZAS = ['fusionar', 'mundoHorneado', 'charcoFaros', 'vidrios', 'ocluirCabina', 'reflejarLunas', 'cargarNoche', 'entornoProvisional', 'ranurasDefensa', 'CAJA_CABINA']
+const PIEZAS = ['fusionar', 'vidrios', 'ocluirCabina', 'reflejarLunas', 'cargarNoche', 'entornoProvisional', 'ranurasDefensa', 'CAJA_CABINA']
 
 /** `vivo-piezas` is vivoSecciones.ts with its private helpers exported. A renamed helper fails the build. */
 const piezas: Plugin = {
@@ -20,9 +20,15 @@ const piezas: Plugin = {
   },
 }
 
-export async function GET() {
+/** The script with one roadside; scripts/juego/variantes.mjs bundles the other directions for their stills. */
+export async function empacar(orilla = 'base') {
   const { outputFiles } = await build({
     entryPoints: ['src/scripts/juego/main.ts'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, plugins: [piezas],
+    define: { ORILLA: JSON.stringify(orilla) },
   })
-  return new Response(outputFiles[0].text, { headers: { 'content-type': 'text/javascript' } })
+  return outputFiles[0].text
+}
+
+export async function GET() {
+  return new Response(await empacar(), { headers: { 'content-type': 'text/javascript' } })
 }

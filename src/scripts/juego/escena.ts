@@ -1,4 +1,4 @@
-// What the game draws: the live scene's road, sky, roadside and truck, seen from high behind. The truck stays put and the
+// What the game draws: the live scene's sky and truck on the game's own road and roadside, seen from high behind. The truck stays put and the
 // world slides sideways under it, because its bake, shadow and headlight pool are fixed in place.
 import {
   AdditiveBlending, AgXToneMapping, Box3, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, HemisphereLight, InstancedMesh, Matrix4,
@@ -9,9 +9,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
-  CAJA_CABINA, cargarNoche, charcoFaros, entornoProvisional, fusionar, mundoHorneado, ocluirCabina, ranurasDefensa, reflejarLunas, vidrios,
+  CAJA_CABINA, cargarNoche, entornoProvisional, fusionar, ocluirCabina, ranurasDefensa, reflejarLunas, vidrios,
 } from 'vivo-piezas'
-import { roadside, roadsidePeriod } from '../vivoRoadside'
+import { crearCamino, crearCharco } from './camino'
+import { crearOrilla } from './orilla'
 import { crearCielo } from '../../lib/vivoCielo'
 import { agregarSuelo } from '../../lib/vivoSuelo'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../../lib/vivoRuedas'
@@ -19,6 +20,7 @@ import { hornearExterior, leerHorno, reservarExterior } from '../../lib/vivoHorn
 import { meterTira } from '../../lib/vivoMoldura'
 import { crearSondeo, dprTelefono } from '../../lib/vivoSondeo'
 import { xCarril, type Cosa } from '../../lib/juegoPatrones'
+import { contrario, type Variante } from '../../lib/juegoOrilla'
 
 type V3 = [number, number, number]
 const b2t = ([x, y, z]: V3) => new Vector3(x, z, -y) // Blender (Z up, +Y forward) -> three.js (Y up, -Z forward)
@@ -98,23 +100,7 @@ function porMaterial(raiz: Object3D, cupo: number, filtro: (m: Mesh) => boolean 
   })
 }
 
-/** The road's picture with the shoulder repainted as a third lane. */
-function tercerCarril(t: Texture) {
-  const img = t.image as HTMLImageElement
-  const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
-  const g = c.getContext('2d')!
-  g.drawImage(img, 0, 0)
-  const px = (x: number) => ((x + 17.6) / 29.25) * img.width
-  const franja = (x0: number, x1: number, a: number) => g.drawImage(img, px(x0), 0, px(x1) - px(x0), img.height, px(a), 0, px(x1) - px(x0), img.height)
-  franja(0.25, 3.25, 3.4) // the middle lane's asphalt over the shoulder, twice
-  franja(0.4, 1.6, 6.25)
-  franja(3.25, 3.8, 6.77) // the old solid edge line, moved 3.52 m out
-  franja(-0.3, 0.26, 3.24) // the dashed line over the old solid one
-  t.image = c
-  t.needsUpdate = true
-}
-
-export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) {
+export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, variante: Variante) {
   const draco = new DRACOLoader().setDecoderPath('/vivo/draco/')
   draco.preload()
   const loader = new GLTFLoader().setDRACOLoader(draco)
@@ -133,40 +119,19 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   scene.add(cielo.cupula)
   scene.environmentIntensity = 0.4
 
-  const [datos, cabina, carroceria, carga, coches, fondos, horno] = await Promise.all([
+  const [datos, cabina, carroceria, carga, coches, chapa, horno] = await Promise.all([
     fetch('/vivo/vivo.json').then((r) => r.json()),
     cargar('/juego/cabina.glb'), cargar('/juego/carroceria.glb'), cargar('/juego/carga.glb'),
     Promise.all(['basic', 'high', 'short'].map((m) => cargar(`/vivo/coche_${m}.glb`))),
-    Promise.all(['suelo', 'ancho', 'faros', 'arboles_der', 'arboles_izq', 'placa-veracruz'].map((n) => textura(`/vivo/${n}.webp`))),
+    textura('/vivo/placa-veracruz.webp'),
     // the phone's baked light for the outside of the truck, at every screen size
     Promise.all(['horno', 'calido', 'oclu'].map((n) => leerHorno(`/vivo/exterior-${n}-p.bin`))),
   ])
   const [mate, calido, oclusion] = horno
   const radiancia = mate || calido ? new Map([...(mate ?? []), ...(calido ?? [])]) : null
 
-  // ---- what moves sideways: the road, the trees, the roadside and everything on the lanes
-  const mundo = new Group(), vias = new Group(), enCarriles = new Group()
-  enCarriles.position.x = CENTRO_X
-  mundo.add(vias, enCarriles)
-  scene.add(mundo)
-  tercerCarril(fondos[0])
-  vias.add(mundoHorneado(fondos, cielo.fundir))
-  const orilla = roadside((o) => renderer.compileAsync(o, cam, scene))
-  const M = new Matrix4()
-  orilla.traverse((o) => { // the verge posts stood where the third lane is now
-    const im = o as InstancedMesh
-    if (!im.isInstancedMesh) return
-    for (let i = 0; i < im.count; i++) {
-      im.getMatrixAt(i, M)
-      if (Math.abs(M.elements[12] - 5.8) > 0.01) continue
-      M.elements[12] = 8.3
-      im.setMatrixAt(i, M)
-    }
-  })
-  mundo.add(orilla)
-
   // ---- what stays: headlight pool, lights, truck and its shadow
-  scene.add(charcoFaros(fondos[2]))
+  scene.add(crearCharco())
   const pivote = new Group(), troca = new Group() // the body rolls about its own centre line, not about x 0
   pivote.position.x = CENTRO_X
   troca.position.x = -CENTRO_X
@@ -214,7 +179,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
     troca.add(p)
   }
   // the rear plate, as placaWhatsApp.ts hangs it (without its link)
-  const placa = new Mesh(new PlaneGeometry(0.58, 0.29), new MeshBasicMaterial({ map: fondos[5], color: 0xe6e1d3, toneMapped: false, transparent: true, alphaTest: 0.5 }))
+  const placa = new Mesh(new PlaneGeometry(0.58, 0.29), new MeshBasicMaterial({ map: chapa, color: 0xe6e1d3, toneMapped: false, transparent: true, alphaTest: 0.5 }))
   const soporte = new Mesh(new PlaneGeometry(0.6, 0.31), new MeshBasicMaterial({ color: 0x0b0b0c }))
   placa.position.set(CENTRO_X, 0.7, 2.01)
   soporte.position.set(CENTRO_X, 0.7, 2.004)
@@ -229,6 +194,12 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   cam.position.copy(POS)
   cam.lookAt(MIRA)
   const frente = cam.quaternion.clone() // coins and glows face the camera
+
+  // ---- what moves sideways: the road, the roadside and everything on the lanes
+  const mundo = new Group(), vias = crearCamino(), orilla = crearOrilla(variante, halo('255,255,255', 1), frente), enCarriles = new Group()
+  enCarriles.position.x = CENTRO_X
+  mundo.add(vias, orilla.grupo, enCarriles)
+  scene.add(mundo)
 
   // ---- what comes down the road: made once, moved every frame
   const sprite = (map: Texture, extra: object) => {
@@ -252,10 +223,21 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
     if (mat.vertexColors || (!mat.emissiveMap && (mat.emissive?.getHex() ?? 0) === 0)) for (let i = 0; i < CUPO / 4; i++) im.setColorAt(i, TINTES[0])
     return im
   }))
-  const moviles = [moneda, brillo, brilloFresa, brilloAlien, rojo, ...fresa, ...alien, ...flotas.flat()]
+  // the car coming the other way: its headlamps lit, its tail dim
+  const deFrente = porMaterial(coches[0].scene, 1).map((im) => {
+    const mat = im.material as MeshStandardMaterial
+    const luz = { st_cola: 0.4, st_faro: 3 }[mat.name]
+    if (luz !== undefined) im.material = Object.assign(mat.clone(), { emissiveIntensity: luz })
+    if (mat.vertexColors || (!mat.emissiveMap && (mat.emissive?.getHex() ?? 0) === 0)) im.setColorAt(0, TINTES[3])
+    return im
+  })
+  const faro = sprite(halo('255,238,205', 1), LUZ), alumbra = sprite(halo('255,226,180', 0.4), LUZ)
+  const moviles = [moneda, brillo, brilloFresa, brilloAlien, rojo, faro, alumbra, ...fresa, ...alien, ...deFrente, ...flotas.flat()]
   enCarriles.add(...moviles)
 
+  const M = new Matrix4()
   const pos = new Vector3(), escala = new Vector3(), arriba = new Quaternion(), plano = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2)
+  const vuelto = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI)
   const poner = (im: InstancedMesh, x: number, y: number, rel: number, giro: Quaternion, sx: number, sy = sx) => {
     im.setMatrixAt(im.count++, M.compose(pos.set(x, y, -rel), giro, escala.set(sx, sy, sx)))
   }
@@ -283,6 +265,13 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
         poner(c.tipo === 'fresa' ? brilloFresa : brilloAlien, x, 1.3, rel + 0.3, frente, 2.7)
       }
     }
+    const viene = contrario(s)
+    if (viene) {
+      const x = viene.x - CENTRO_X
+      for (const im of deFrente) poner(im, x, 0, viene.rel, vuelto, 1)
+      for (const lado of [-0.66, 0.66]) poner(faro, x + lado, 0.72, viene.rel - 2.35, frente, 1.5)
+      poner(alumbra, x, 0.05, viene.rel - 8, plano, 4, 12)
+    }
     for (const im of moviles) {
       im.instanceMatrix.needsUpdate = true
       if (im.instanceColor) im.instanceColor.needsUpdate = true
@@ -308,7 +297,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
     const camino = s * FACTOR_CAMINO
     mundo.position.x = -x
     vias.position.z = camino % datos.periodo
-    orilla.position.z = camino % roadsidePeriod
+    orilla.mover(camino)
     girarRuedas(ruedas, camino, enMarcha)
     colocar(s, cosas)
     const vaiven = enMarcha && !reducido ? 1 : 0
