@@ -29,7 +29,7 @@ If another branch changed `cabina-horno-p.bin`, take its version in the second l
 Those unfitted bakes predate the detail repair below, which reorders Héctor's and the manager's vertices: run them through its
 `meter` step again, or `src/lib/vivoHorno.test.ts` fails on the vertex counts.
 
-## Detail repair: manager and Diego eyes, Héctor's jacket and lip ring (2026-12-27)
+## Detail repair: band eyes, Héctor's jacket and lip ring (2026-12-27)
 
 Work folder (now `E:\tmp\mto-detalle-2\run7`): a copy of these scripts' `sculpt/ atlas0/ bake/` (with `D` in `comun.py` pointing at
 the sculpts), an empty `atlas/`, `sal/` with all four riders' maps, and `hoy/` with the **unrepaired** `reparto*.glb`,
@@ -53,10 +53,12 @@ node R/scripts/vivo-detalle-tomas.mjs <url> <config.json> <out>              # s
 ```
 
 `detalle_piezas.py` paints over `sal/`, so a second run needs a fresh `sal/` (or `texturas.py` again). It writes
-`scripts/lib/atlas-detalle.json`, which tells `vivo-caras-normales.mjs` which vertices keep their own normals. Diego's sphere, pupil,
-highlight and lid use his own fit from `detalle_pintar.py`. Héctor's eyes remain as shipped because the new fit did not pass the
-old-skin pose assertion; his ring and studs still use this chain. The next rider run uses `detalle_pintar.py diego alejandro`,
+`scripts/lib/atlas-detalle.json`, which tells `vivo-caras-normales.mjs` which vertices keep their own normals. Diego and Alejandro's
+sphere, pupil, highlight and lid use their own fits from `detalle_pintar.py`; both pass the fold and old-skin pose assertions.
+Héctor's eyes remain as shipped because the new fit did not pass the old-skin pose assertion after three attempts; his ring and
+studs still use this chain. The cumulative Alejandro run uses `detalle_pintar.py diego alejandro`,
 `texturas.py hector manager diego alejandro`, `detalle_piezas.py diego alejandro`, and `intactos hoy . out ninguno`.
 `sculpt/` and `bake/` are used already processed: if `detalle_malla.py` runs again, rerun `raster.py` and `hornear.py -- hector manager`.
 `parada-brazos.glb` has a size budget (`tests/vivo-caras.test.mjs`): its studs are a single ring, and it is encoded as
-`vivo-cortar.mjs` cuts it. The fabric weave was dropped: it read as a grid.
+`vivo-cortar.mjs` cuts it. The simplified body uses reduced tessellation to stay below that cap. The fabric weave was dropped: it
+read as a grid.

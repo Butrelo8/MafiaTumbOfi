@@ -225,8 +225,8 @@ def normales_suaves(M, pos, pasos=12):
 NARIZ = np.array([1.3325, 1.580])
 
 
-def esfera_nariz(M):
-    r = np.hypot(*(M.pos[:, :2] - NARIZ).T)
+def esfera_nariz(M, centro=NARIZ):
+    r = np.hypot(*(M.pos[:, :2] - np.asarray(centro)).T)
     k = (r < 0.028) & (M.pos[:, 2] < M.pos[r < 0.012, 2].min() + 0.025)
     p = M.pos[k]
     sol = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p ** 2).sum(1), rcond=None)[0]
@@ -441,6 +441,8 @@ def ojos_manager(mallas, pintura):
 def ojos(q, mallas, pintura):
     E = json.load(open(f'sculpt/ojos-{q}.json'))['ojos']
     zcut = json.load(open(f'sculpt/ojos-{q}.json'))['zcut']
+    nariz = np.mean([e['c'] for e in E], axis=0); nariz[1] -= 0.033
+    on, Rn = esfera_nariz(mallas[0], nariz)
     z = np.load(f'sculpt/{q}-texel.npz'); P, K, C = z['P'], z['K'], z['C']
     color, movil = pintura.m['color'].copy(), pintura.m['movil'].copy()
     mx, mn = color.max(-1), color.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-6)
@@ -500,8 +502,8 @@ def ojos(q, mallas, pintura):
             raya_m = arr[1](np.array([[0.0, 0.01]]))[0] * np.array([0.5, 0.42, 0.4])
             pintura.pintar('raya', raya, raya_m, 0.62)
 
-    for M, fino in zip(mallas, (1.0, 0.4)):
-        NC = lambda n: max(8, int(round(n * fino)))
+    for M, fino in zip(mallas, (1.0, 0.3 if q == 'diego' else 0.1)):
+        NC = lambda n: max(6 if q == 'alejandro' and fino < 0.2 else 8, int(round(n * fino)))
         tex = np.array(Image.open(f'sal/{q}-color.png').convert('RGB'), np.float32) / 255
         parche = Path(f'sculpt/{q}-parche.bin')
         if parche.exists(): M.parche(np.fromfile(parche, np.float32).reshape(-1, 9).astype(float), normales=False)
@@ -548,6 +550,9 @@ def ojos(q, mallas, pintura):
                     bajo_ = cuello[es_piel[cuello]]
                     w_ = suave(Ro + 0.0008, Ro + 0.0055, np.hypot(*(p[:, :2] - c).T))[:, None]
                     nor = unit(nor * (1 - w_) + nor_antes[bajo_[cKDTree(antes[bajo_]).query(p)[1]]] * w_)
+                    v_ = p - on; d_ = np.linalg.norm(v_, axis=1)
+                    k_ = (d_ < Rn + 0.0025) & (p[:, 2] < on[2])
+                    p[k_] = on + v_[k_] * (np.minimum(d_[k_], Rn - 0.0015) / np.maximum(d_[k_], 1e-12))[:, None]
                 if rigida: j, w = np.tile(pj, (len(p), 1)), np.tile(pw, (len(p), 1))
                 else:
                     cerca = cuello[cKDTree(M.pos[cuello]).query(p)[1]]
@@ -572,7 +577,7 @@ def ojos(q, mallas, pintura):
             t = np.linspace(0, 1, NC(18))[:, None]
             Y = abajo + (arriba - abajo) * t; X = np.broadcast_to(x, Y.shape)
             H, m_ = 0.0008, Rm + 0.004
-            asiento = max(0.001, 2 * (Rm - Rl))
+            asiento = max(0.012, 2 * (Rm - Rl))
             lado = int(2 * m_ / H) + 1
             G = c - m_ + H * np.stack(np.meshgrid(np.arange(lado), np.arange(lado)), -1).reshape(-1, 2)
             g = M.frente(G, pos=antes, tris=de_piel, zlim=zcut + 0.3)
@@ -607,7 +612,7 @@ def ojos(q, mallas, pintura):
             bajo_linea = q0[:, 1] - linea(q0[:, 0])
             k = np.flatnonzero((rho0 < Rm + borde) & (bajo_linea > -borde) & es_piel)
             w = suave(Rm + borde, Rm - 0.0006, rho0[k]) * suave(-borde, 0.002, bajo_linea[k])
-            q0[k, 2] += w * np.maximum(meter(esfera(q0[k, 0], q0[k, 1], Rl))[:, 2] + 0.0025 - q0[k, 2], 0)
+            q0[k, 2] += w * np.maximum(meter(esfera(q0[k, 0], q0[k, 1], Rl))[:, 2] + 0.012 - q0[k, 2], 0)
             if fino == 1.0:
                 p_, _, t_ = rejilla(tapa, fuera)
                 piv = np.r_[c, o[2]]
