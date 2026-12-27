@@ -26,3 +26,23 @@ GT=<gltf-transform deps> bun scripts/vivo-cuerpo-horno.mjs
 ```
 
 If another branch changed `cabina-horno-p.bin`, take its version in the second line, then run both scripts.
+
+## Detail repair: Héctor's jacket and lip ring, the manager's eyes (2026-12-27, stills only, not shipped)
+
+Work folder `E:\tmp\mto-detalle`: a copy of these scripts with `D` in `comun.py` pointing there, `sculpt/` and `bake/` as above,
+`atlas0/` the untouched atlases, `sal/` all four riders' maps. In order:
+
+```bash
+GPU=0 blender-run blender.exe -b montaje.blend --python detalle_malla.py    # vertices onto the sculpt, old ring flattened
+uv run ... raster.py hector manager
+uv run ... detalle_pintar.py                                                # atlas0/ -> atlas/, stud list, paint roughness
+blender-run blender.exe -b montaje.blend --python hornear.py -- hector manager
+uv run ... texturas.py hector manager
+uv run ... detalle_rugosidad.py
+# pack into a copy of public/vivo: vivo-banda-empaquetar.mjs, then vivo-caras-normales.mjs
+node scripts/vivo-detalle-tomas.mjs <url> <config.json> <out>               # stills; vivo-detalle-extras.js adds domes, ring, weave
+```
+
+The studs, the ring, the weave and the mesh repair live in `scripts/vivo-detalle-extras.js`, applied to the running page. To ship:
+bake the mesh repair into the GLBs (the phone's light is keyed to vertex order, so keep the order or carry the bake over), and
+move the extras into the cast loader. `parada-brazos.glb` keeps the old paint.

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Stills of the live scene with variant cast files swapped in by URL, nothing wired into the page: stop 1 and stop 2, 100 % crops of
-// Héctor's sleeve, his piercing and the manager's eyes, and a second stop-1 and face crop with the camera 2 device px aside.
+// Héctor's sleeve, his piercing and the manager's eyes, and the same crops with the camera 2 device px (the sleeve also half a px) aside.
 //   bun run build && node scripts/servir-dist.mjs dist 4591      (another shell)
 //   node scripts/vivo-detalle-tomas.mjs http://127.0.0.1:4591 <config.json> <out_dir on a Windows drive>
-// Config: [{ "tag": "hoy" }, { "tag": "A", "dir": "<folder with replacement reparto*.glb / *.bin>" }]
+// Config: [{ "tag": "hoy" }, { "tag": "A", "dir": "<folder with replacement reparto*.glb / *.bin>", "extras": "scripts/vivo-detalle-extras.js" }]
 // Under WSL it re-runs itself in Windows node for the GPU (playwright-core from E:\tmp\pw-vivo).
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
@@ -17,7 +17,7 @@ if (process.platform !== 'win32') {
   const win = (p) => execFileSync('wslpath', ['-w', resolve(p)]).toString().trim()
   mkdirSync(out, { recursive: true })
   const tomas = JSON.parse(readFileSync(config))
-  for (const t of tomas) if (t.dir) t.dir = win(t.dir)
+  for (const t of tomas) for (const k of ['dir', 'extras']) if (t[k]) t[k] = win(t[k])
   writeFileSync(join(out, 'tomas.json'), JSON.stringify(tomas))
   execFileSync('node.exe', [win(fileURLToPath(import.meta.url)), url, win(join(out, 'tomas.json')), win(out)], { stdio: 'inherit' })
   process.exit(0)
@@ -47,27 +47,41 @@ for (const toma of JSON.parse(readFileSync(config))) for (const w of [390, 1440]
   await page.goto(`${url}/escena/?f`, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => window.__vivo?.cargado && getComputedStyle(document.querySelector('#lienzo')).opacity === '1', null, { timeout: 180000 })
   const base = join(out, `${toma.tag}-${w}`)
-  const correr = async () => { // 2 device px aside and down: what shimmers when the truck sways
-    await page.evaluate(() => {
+  // aside and down by `px` device px: 2 shows the move itself (a whole-pixel move redraws the same pixels), half a pixel is what
+  // makes a fine pattern shimmer when the truck sways
+  const correr = async (px = 2) => {
+    await page.evaluate((px) => {
       const cam = window.__vivo.cam, proyectar = cam.updateProjectionMatrix
-      window.__sinCorrer = proyectar
+      window.__sinCorrer ??= proyectar
       cam.updateProjectionMatrix = function () {
         proyectar.call(this)
-        this.projectionMatrix.elements[8] += 4 / (innerWidth * devicePixelRatio)
-        this.projectionMatrix.elements[9] += 4 / (innerHeight * devicePixelRatio)
+        this.projectionMatrix.elements[8] += (2 * px) / (innerWidth * devicePixelRatio)
+        this.projectionMatrix.elements[9] += (2 * px) / (innerHeight * devicePixelRatio)
         this.projectionMatrixInverse.copy(this.projectionMatrix).invert()
       }
       cam.updateProjectionMatrix()
-    })
+    }, px)
     await page.waitForTimeout(600)
   }
   const volver = () => page.evaluate(() => { const c = window.__vivo.cam; c.updateProjectionMatrix = window.__sinCorrer; c.updateProjectionMatrix() })
 
+  if (toma.extras) { // what files cannot carry: vivo-detalle-extras.js over the repair data in toma.dir
+    const parches = {}
+    for (const q of ['hector', 'manager']) { const b = readFileSync(join(toma.dir, `${q}-parche.bin`)); parches[`${q}_v5`] = Array.from(new Float32Array(b.buffer, b.byteOffset, b.length / 4)) }
+    const b = readFileSync(join(toma.dir, 'hector-botones.bin'))
+    const botones = Array.from(new Float32Array(b.buffer, b.byteOffset, b.length / 4))
+    await page.evaluate((d) => { window.__detalle = d }, { parches, botones, anillo: JSON.parse(readFileSync(join(toma.dir, 'anillo.json'))) })
+    await page.addScriptTag({ path: toma.extras })
+    console.log(JSON.stringify(await page.evaluate(() => window.__detalleHecho ?? null)))
+  }
   await page.waitForTimeout(3000)
   await page.screenshot({ path: `${base}-s1.png` })
   await page.screenshot({ path: `${base}-manga.png`, clip: MANGA[w] })
   await correr()
   await page.screenshot({ path: `${base}-manga-2px.png`, clip: MANGA[w] })
+  await volver()
+  await correr(0.5)
+  await page.screenshot({ path: `${base}-manga-medio.png`, clip: MANGA[w] })
   await volver()
 
   await page.evaluate(() => { location.hash = 'banda' })
