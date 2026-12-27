@@ -20,6 +20,8 @@ import { agregarSuelo } from '../lib/vivoSuelo'
 import { lejosDe } from '../lib/vivoSenales'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../lib/vivoRuedas'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
+import { crearMarcha } from '../lib/vivoMarcha'
+import { derramarTablero } from '../lib/vivoTablero'
 import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 import { apagarCabinaEnCarga } from '../lib/vivoLuces'
@@ -189,6 +191,7 @@ export async function arrancar() {
   const colorFuera = { value: 0 }
   colorSoloDesdeFuera(recuperados, colorFuera) // after ocluirCabina, which replaces the patch instead of chaining it
   reflejarLunas(raiz) // the cab keeps its own pieces of the rear window, drawn over the exterior's
+  if (pantalla) derramarTablero(camion, pantalla) // ticket 47: the displays' light on the dash, after the other patches
   // the strawberry in stop 1's view belongs to the exterior, which streams later: a copy of its own covers until that attaches
   const fresa = (await Promise.race([descargaFresa, esperar(ESPERA_APARECER)]))?.scene.getObjectByName('camion')
   if (fresa) {
@@ -346,6 +349,14 @@ export async function arrancar() {
     if (desplazamiento) cam.setViewOffset(innerWidth, innerHeight, 0, -desplazamiento, innerWidth, innerHeight)
     else cam.clearViewOffset()
   }
+  const marcha = crearMarcha(d.velocidad)
+  /** Ticket 47: the instrument glass reads the road's speed. Only at stop 1 with the page at rest there, once the still has faded. */
+  function vivirTablero(dt: number, vivo: boolean) {
+    const pintar = portadaRelease?.userData.pintar
+    if (!pintar || actual !== 0 || objetivo > 0.001 || vaivenDesde < 0) return
+    const lectura = marcha.tic(tiempo - vaivenDesde - FUNDIDO / 1000, dt, vivo)
+    if (lectura) pintar(lectura)
+  }
   function ajustar() {
     const w = innerWidth, h = innerHeight
     renderer.setSize(w, h, false)
@@ -496,6 +507,7 @@ export async function arrancar() {
       }
     }
     placa.revisar()
+    vivirTablero(dt, vivo)
     for (const t of titulos) t.visible = !(actual === 0 && esAngosto()) // stop 1, narrow: the header covers where it passes, and it read as broken text behind the buttons
     apartarSenales()
     if (texRotulo && letreroVisto !== actual) {
@@ -549,7 +561,7 @@ export async function arrancar() {
       orilla.destello(reflejos.uFuerza.value)
       orilla.activar(barridoActivo)
       listo(orilla).catch((e) => console.warn('[vivo] orilla', e)).finally(() => { verge = orilla; scene.add(orilla); orillaPendiente = false })
-      cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO, enReposo, (superficie) => {
+      cargarPantallaRelease(pantalla, cam, renderer, scene, TELEFONO, marcha.inicial, enReposo, (superficie) => {
         portadaRelease = superficie
         ajustarEncuadre()
       }, listo).catch((e) => console.warn('[vivo] pantalla', e)).finally(() => { portadaPendiente = false })

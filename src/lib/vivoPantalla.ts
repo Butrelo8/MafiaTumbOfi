@@ -1,8 +1,12 @@
-import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Camera, type InstancedMesh, type Scene, type WebGLRenderer } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, TextureLoader, Vector2, Vector3, type Camera, type InstancedMesh, type Scene, type WebGLRenderer } from 'three'
 import catalog from '../data/catalog.json'
+import type { Lectura } from './vivoMarcha'
 import { esAngosto, fovVertical, parada } from './vivoRuta'
+import { crearTablero } from './vivoTablero'
 
 const lanzamiento = catalog.releases[0]
+/** The catalog names releases, not the band. */
+const BANDA = 'Mafia Tumbada'
 
 /** Keeps the usable named glass patch available after the cabin bake splits and merges its meshes. */
 export function preservarPantallaRelease(raiz: Object3D) {
@@ -74,7 +78,7 @@ function estorbos(escena: Object3D, pantalla: Mesh, camara: Camera) {
   return lista
 }
 
-/** Fits a 2:1 release card inside the projected glass and conforms it to the actual screen mesh. */
+/** Fits a 2:1 anchor inside the projected glass and conforms it to the actual screen mesh. */
 export function geometriaPantalla(pantalla: Mesh, camara: Camera, escena?: Scene) {
   const posiciones = pantalla.geometry.getAttribute('position') as BufferAttribute
   pantalla.updateWorldMatrix(true, false)
@@ -165,11 +169,13 @@ export function geometriaPantalla(pantalla: Mesh, camara: Camera, escena?: Scene
   return g
 }
 
-/** The card is drawn with the page's own font, so its words are as wide on every device as in the still under the canvas: a system
+/** The glass is drawn with the page's own font, so its words are as wide on every device as in the still under the canvas: a system
  * font's differ, and the title doubled while the still faded. */
 const LETRA = 'Archivo, system-ui, sans-serif'
+/** The glass's clock: fixed, so the still and the scene read the same. */
+const HORA = '23:47'
 
-/** Waits for the card's two weights, a few seconds at most: without them the canvas would draw with the fallback. */
+/** Waits for the glass's two weights, a few seconds at most: without them the canvas would draw with the fallback. */
 function letraLista(texto: string) {
   if (typeof document === 'undefined' || !document.fonts) return Promise.resolve()
   return Promise.race([
@@ -178,33 +184,10 @@ function letraLista(texto: string) {
   ])
 }
 
-function portada(imagen: CanvasImageSource, titulo: string, subtitulo: string, telefono: boolean) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = 256
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#111820'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(imagen, 10, 10, 236, 236)
-  ctx.fillStyle = '#f5f1e9'
-  ctx.font = `600 34px ${LETRA}`
-  ctx.textBaseline = 'middle'
-  ctx.fillText(titulo, 266, telefono ? 128 : 105, 232)
-  if (telefono) return new CanvasTexture(canvas)
-  ctx.fillStyle = '#d1c8b8'
-  ctx.font = `400 19px ${LETRA}`
-  ctx.fillText(subtitulo, 266, 151, 232)
-  ctx.fillStyle = '#ffbd70'
-  ctx.fillRect(266, 181, 210, 3)
-  ctx.fillStyle = '#d1c8b8'
-  ctx.font = `600 15px ${LETRA}`
-  ctx.fillText('MAFIA TUMBADA', 266, 211, 232)
-  return new CanvasTexture(canvas)
-}
-
-/** Pins the current catalog cover to the preserved console patch. The patch is placed at once, unseen, and handed to `alColocar`
- * (the opening framing comes from it); the picture follows, so a slow or missing file cannot leave the camera in the wrong place. */
-export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, enReposo = <T>(medir: () => T) => medir(), alColocar: (superficie: Mesh) => void = () => {}, compilar?: (o: Mesh) => Promise<unknown>) {
+/** Puts the instrument glass with the current release on the dash. An unseen 2:1 patch of the glass goes in at once and is handed to
+ * `alColocar` (the opening framing comes from it); the glass follows, so a slow or missing cover cannot leave the camera in the
+ * wrong place. The patch is named `pantalla-release` once the glass is drawn, with `userData.pintar` to redraw its dial. */
+export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: PerspectiveCamera, renderer: WebGLRenderer, escena: Scene, telefono: boolean, lectura: Lectura, enReposo = <T>(medir: () => T) => medir(), alColocar: (superficie: Mesh) => void = () => {}, compilar?: (o: Mesh) => Promise<unknown>) {
   if (!pantalla) return undefined
   const aspecto = camara.aspect || 1
   const apertura = parada(0, esAngosto())
@@ -213,23 +196,18 @@ export async function cargarPantallaRelease(pantalla: Mesh | undefined, camara: 
   interior.position.copy(convertir(apertura.pos))
   interior.lookAt(convertir(apertura.mira))
   interior.updateMatrixWorld(true)
-  const material = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false, depthWrite: false, visible: false })
+  const material = new MeshBasicMaterial({ side: DoubleSide, visible: false })
   const superficie = new Mesh(enReposo(() => geometriaPantalla(pantalla, interior, escena)), material)
   superficie.userData.solo = true
-  superficie.renderOrder = 2
   pantalla.add(superficie)
   alColocar(superficie)
-  const [cubierta] = await Promise.all([new TextureLoader().loadAsync(lanzamiento.cover), letraLista(lanzamiento.title + lanzamiento.subtitle + 'MAFIA TUMBADA')])
-  const textura = portada(cubierta.image as CanvasImageSource, lanzamiento.title, lanzamiento.subtitle, telefono)
+  const [cubierta] = await Promise.all([new TextureLoader().loadAsync(lanzamiento.cover), letraLista(lanzamiento.title + BANDA)])
+  const tablero = crearTablero(pantalla, { portada: cubierta.image as CanvasImageSource, titulo: lanzamiento.title, banda: BANDA, hora: HORA }, telefono, lectura)
   cubierta.dispose()
-  textura.colorSpace = SRGBColorSpace
-  textura.wrapS = ClampToEdgeWrapping
-  textura.wrapT = ClampToEdgeWrapping
-  textura.minFilter = LinearFilter
-  material.map = textura
-  material.needsUpdate = true
-  await (compilar?.(superficie) ?? renderer.compileAsync(superficie, interior, escena)) // built before it is drawn: the frames go on meanwhile
-  material.visible = true
+  tablero.malla.visible = false
+  await (compilar?.(tablero.malla) ?? renderer.compileAsync(tablero.malla, interior, escena)) // built before it is drawn: the frames go on meanwhile
+  tablero.malla.visible = true
+  superficie.userData.pintar = tablero.pintar
   superficie.name = 'pantalla-release' // named once the picture is on it: what the checks and the still capture wait for
   return superficie
 }
