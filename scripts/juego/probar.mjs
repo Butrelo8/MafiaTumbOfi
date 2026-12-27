@@ -2,15 +2,15 @@
 // Drives the built /juego/ in the Windows GPU Chrome with real touches and keys, and writes what it measured.
 //   bun run build && node scripts/servir-dist.mjs dist 4585      (another shell)
 //   PW='E:\tmp\pw-vivo\node_modules\playwright-core' CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe' \
-//   WSLENV=PW:CHROME node scripts/juego/probar.mjs http://127.0.0.1:4585 <out_dir> [probar,cuadros,grabar,foto]
+//   WSLENV=PW:CHROME node scripts/juego/probar.mjs http://127.0.0.1:4585 <out_dir> [probar,plaza,cuadros,grabar,foto]
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 
-const [url, out, que = 'probar,cuadros,grabar'] = process.argv.slice(2)
-if (!url || !out) throw new Error('usage: node scripts/juego/probar.mjs <server url> <out_dir> [probar,cuadros,grabar,foto]')
+const [url, out, que = 'probar,plaza,cuadros,grabar'] = process.argv.slice(2)
+if (!url || !out) throw new Error('usage: node scripts/juego/probar.mjs <server url> <out_dir> [probar,plaza,cuadros,grabar,foto]')
 mkdirSync(out, { recursive: true })
 if (process.platform !== 'win32') {
   const win = (p) => execFileSync('wslpath', ['-w', resolve(p)]).toString().trim()
@@ -64,10 +64,11 @@ async function girar({ page, cdp }, w, lado, comoSea) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 }
 
-/** The lane to be in for the next row of cars: a free one (with coins if it can), or a taken one to crash on purpose. */
-function meta(e, chocar) {
+/** The lane to be in for the next row of cars: a free one (with coins if it can), or a taken one to crash on purpose.
+ * With no car ahead, `preferido`. */
+function meta(e, chocar, preferido) {
   const delante = e.cosas.filter((c) => c.tipo === 'coche' && c.rel > -3.9)
-  if (!delante.length) return e.carril
+  if (!delante.length) return preferido ?? e.carril
   const d = Math.min(...delante.map((c) => c.d)), ocupados = delante.filter((c) => c.d === d).map((c) => c.carril)
   const valen = [0, 1, 2].filter((c) => ocupados.includes(c) === chocar)
   const premio = (c) => e.cosas.filter((x) => x.tipo !== 'coche' && x.carril === c && x.rel > 0 && x.d < d + 3).length
@@ -176,6 +177,51 @@ for (const w of [390, 1440]) {
     r.sinAlmacen = { errores: b.errores, fase: (await estado(b.page)).fase }
     exige(!b.errores.length, `${w}: blocked store: ${b.errores.join(' | ')}`)
     await b.ctx.close()
+  }
+  // the toll plaza, crossed in each lane with a swipe made beside its islands; the last run goes on to the taco trailer
+  if (quiero.has('plaza')) {
+    r.plaza = []
+    for (const carril of [0, 1, 2]) {
+      const s = await abrir(w)
+      await espera(s.page, 1500)
+      const antes = [...s.bytes.keys()].filter((n) => /tacos|caseta/.test(n))
+      exige(!antes.length, `${w}: ${antes} requested before Jugar`)
+      await pulsar(s, w, '#jugar')
+      const { ENTRA, SALE, LIBRE, VUELTA } = await s.page.evaluate(() => window.__juego.plaza)
+      const listos = await s.page.waitForFunction(() => window.__juego.props(), null, { timeout: 20000 }).then(() => true, () => false)
+      exige(listos, `${w}: the roadside models never arrived`)
+      const datos = { carril, calls: 0, dentro: 0, gesto: null, despues: null }
+      const hasta = carril === 2 ? VUELTA + 70 : LIBRE.hasta + 15
+      const lado = carril === 2 ? -1 : 1
+      let e = await estado(s.page)
+      while (e.fase === 'jugando' && e.s < hasta) {
+        const cerca = e.s > LIBRE.desde && e.s < SALE + 1
+        // once the last row before the free stretch is passed, into the lane under test; past it, clear of the cars again
+        const objetivo = e.s > LIBRE.desde + 8 && e.s < SALE + 4 ? carril : meta(e, false)
+        // beside the islands: one swipe, which must wait for the way out
+        if (e.s > ENTRA + 2 && e.s < SALE - 4 && !datos.gesto) {
+          await girar(s, w, lado)
+          datos.gesto = { s: Math.round(e.s), carril: e.carril }
+        } else if (objetivo !== e.carril && !(e.s > ENTRA - 12 && e.s < SALE + 6)) await girar(s, w, Math.sign(objetivo - e.carril))
+        await espera(s.page, 40)
+        e = await estado(s.page)
+        datos.calls = Math.max(datos.calls, (await medida(s.page)).calls)
+        if (cerca) exige(!e.cosas.some((c) => c.d > LIBRE.desde && c.d < LIBRE.hasta), `${w}: something in the plaza's stretch at ${e.s.toFixed(0)} m`)
+        if (e.s > ENTRA && e.s < SALE) {
+          datos.dentro++
+          exige(e.carril === carril && Math.abs(e.x - (carril - 1) * 3.495) < 0.05, `${w}: lane ${carril}: at x ${e.x.toFixed(2)} beside the islands (${e.s.toFixed(0)} m)`)
+        }
+        if (datos.gesto && !datos.despues && e.carril !== datos.gesto.carril) datos.despues = { s: Math.round(e.s), carril: e.carril }
+      }
+      datos.metros = Math.round(e.s)
+      exige(e.fase === 'jugando', `${w}: lane ${carril}: crashed at ${e.s.toFixed(0)} m`)
+      exige(datos.dentro > 5, `${w}: lane ${carril}: never seen beside the islands`)
+      exige(datos.despues?.s >= Math.floor(SALE) && datos.despues.carril === carril + lado, `${w}: lane ${carril}: the held swipe gave ${JSON.stringify(datos.despues)}`)
+      exige(datos.calls < 110, `${w}: ${datos.calls} draw calls`)
+      exige(!s.errores.length, `${w}: ${s.errores.join(' | ')}`)
+      r.plaza.push(datos)
+      await s.ctx.close()
+    }
   }
   if (quiero.has('cuadros')) {
     for (const [nombre, freno] of [['libre', 1], ['cpu4', 4]]) {

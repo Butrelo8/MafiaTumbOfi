@@ -1,8 +1,8 @@
 # /juego/: the world beside the road
 
 Direction: Astra's (`~/cc-out/director/mto-game-world/turn-1.json`), C on a base of A. This slice is 384 m, repeating:
-open pasture, wooded cutting, tyre shop, and a last stretch still to be a toll plaza. The shop is a grey box until its model
-exists (concept art first, then Tripo). Dry country (olive and straw), no palms, wide umbrella trees or cane fields (owner,
+open pasture (with the taco trailer), wooded cutting (with the overpass), tyre shop, toll plaza. The shop is a grey box until
+its model is put in. Dry country (olive and straw), no palms, wide umbrella trees or cane fields (owner,
 2026-12-27). Road furniture is made by code: guardrail, chevrons, the green MEXICO / VERACRUZ board, the overpass (lowest
 beam 10.6 m, above the 9.6 m camera, so it never hides the road; its shade is a strip painted on the road).
 
@@ -13,22 +13,35 @@ and the board follow its hex values. One override: the yellow chevrons stay (the
 
 - `src/lib/juegoOrilla.ts`: ground height, placement, tree groups, tramo wrap, the oncoming car. Test beside it.
 - `src/lib/juegoMallas.ts`: each tramo's mesh (ground, plants, rocks, fence, road furniture, the shop's box).
+- `src/lib/juegoPlaza.ts`: the plaza's shapes made in code, and the booth and arm cut out of `caseta.glb`. Test beside it.
+- `src/scripts/juego/props.ts`: loads `tacos.glb` and `caseta.glb` after the first Jugar, lights and places them.
 - `src/scripts/juego/camino.ts` (road and headlight pool), `cielo.ts` (sky, ridges, haze), `orilla.ts`.
-- `scripts/juego/tomas.mjs`: the same moment on any build. `variantes.mjs`: the flat grey view.
+- `scripts/juego/tomas.mjs`: the same moment on any build. `variantes.mjs`: the flat grey view. `probar.mjs <server> <out> plaza`:
+  crosses the plaza in each lane in the real browser.
 
 The game no longer loads `/vivo/`'s road, pool, treeline or shop pictures; `/escena/` still does.
 
-## Toll plaza (plan, not built)
+## Toll plaza
 
-1. Each lane runs through its own open booth, barrier already up; four islands (both edges and the two lane lines).
-2. Where: road metres 320-348 of the slice (tramo 3), so the overpass at 336 m moves to another tramo. Then the drive loops.
-3. Fair: `crearPista` gives no row of cars in the 48 m of `s` (60 road metres) before the booths, and one coin trail a lane.
-4. `s` and road metres differ (road = 1.25 s); the slice comes back every 307.2 m of `s`. Cars may roll through: same lanes.
-5. Beside the islands (0.4-0.7 s by speed) a swipe is held, done on the way out (next row leaves room); islands never hit.
-6. Camera is at 9.6 m: any roof or beam over our lanes starts at 10.6 m or higher, or there is none.
-7. Draw calls: 0 more if it is vertex colour, merged into the tramo mesh; 1 more with a texture. No room for over 2.
-8. Model: island with booth as one node (we repeat it), barrier arm up, gantry apart; island at most 0.9 m wide, 12 m long.
-9. Model: booth at most 3 m tall, about 3,000 triangles an island, one material, under 60 KB or it loads after the start.
+Road metres 324-338 of the slice (`PLAZA`, tramo 3); the overpass moved to the cutting (road 150).
+
+- Islands on the two lane lines and both edges, 0.9 m wide, a booth on the driver's side of each lane, 2.6 m clear in
+  every lane. Barriers lift from 62 road metres out and are up at 32 (always up with reduced motion). Our carriageway only.
+- From `caseta.glb` only the booth, the post and the arm are used: its slab covers the lane and its roof is 4 m up, below
+  the camera. Islands, canopy, columns, booth roofs and lamps are code. The canopy is at 10.6 m (the camera is at 9.6), so
+  a landscape screen never shows it: its view ends below the horizon.
+- No car and no pickup from 48 m of `s` before the islands until a row's distance past them (`LIBRE`: 211 to 312 m of
+  every 307.2). The traffic gap holds even if the models never arrive.
+- A swipe that would still be moving beside the islands is held, only the latest one, and made once the tail is out
+  (`volante`). Islands are never hit.
+
+## Taco trailer
+
+Tramo 0, road 72, 4.1 m past the white line, behind the guardrail on a level dirt pad, turned 0.3 rad to the road
+(`PUESTO`). Once a slice. It first shows on the second time round: it is never made to appear on screen.
+
+Model notes: the night mask (vertex alpha) covers only the awning's edge, the counter's and the wall lamp; the window's
+light is painted in the shader by a box in the model's space (`VENTANA`), with a glow and a pool on the ground.
 
 ## Photos (reference only, none shipped)
 

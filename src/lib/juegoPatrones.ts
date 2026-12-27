@@ -52,6 +52,9 @@ export function volante() {
   }
 }
 
+/** The plaza's barriers, 0 lowered to 1 up, `falta` road metres short of the islands: up well before the truck gets there. */
+export const alzada = (falta: number) => Math.min(1, Math.max(0, (62 - falta) / 30))
+
 export type Carril = 0 | 1 | 2
 /** Lane 1 is the middle one, at x 0. */
 export const xCarril = (c: Carril) => (c - 1) * ANCHO_CARRIL

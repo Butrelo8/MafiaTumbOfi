@@ -14,6 +14,7 @@ import {
 import { crearCamino, crearCharco } from './camino'
 import { crearCielo } from './cielo'
 import { crearOrilla } from './orilla'
+import { crearProps } from './props'
 import { caminoRuedas, correrEje, esRueda, marcarEje, rodar } from './ruedas'
 import { agregarSuelo } from '../../lib/vivoSuelo'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../../lib/vivoRuedas'
@@ -225,6 +226,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   enCarriles.position.x = CENTRO_X
   mundo.add(vias, orilla.grupo, enCarriles)
   scene.add(mundo)
+  const props = crearProps(renderer, scene, cam, mundo, cargar, halo)
 
   // ---- what comes down the road: made once, moved every frame
   const sprite = (map: Texture, extra: object) => {
@@ -333,6 +335,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
     mundo.position.x = -x
     vias.position.z = camino % datos.periodo
     orilla.mover(camino)
+    props.mover(camino, reducido)
     girarRuedas(ruedas, camino, enMarcha)
     colocar(s, cosas)
     const vaiven = enMarcha && !reducido ? 1 : 0
@@ -367,5 +370,5 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   orilla.subir(() => renderer.render(scene, cam))
   cargarNoche(renderer, scene).catch((e) => console.warn('[juego] night environment', e))
 
-  return { dibujar, ajustar, sondeo, medida }
+  return { dibujar, ajustar, sondeo, medida, cargarProps: props.pedir, propsListos: props.listos }
 }

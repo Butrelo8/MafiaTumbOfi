@@ -1,5 +1,5 @@
 // /juego/: the run, the controls and the screens. The rules are in lib/juegoPatrones.ts, the picture in ./escena.ts.
-import { alcanza, choca, crearPista, mover, PUNTOS, rapidez, xCarril, type Carril, type Cosa } from '../../lib/juegoPatrones'
+import { alcanza, ANCHO_CARRIL, choca, crearPista, ENTRA, LIBRE, mover, PUNTOS, rapidez, SALE, volante, VUELTA, xCarril, type Carril, type Cosa } from '../../lib/juegoPatrones'
 import { esperaCarril, porPasar } from '../../lib/juegoSonido'
 import { crearEscena } from './escena'
 import { crearSonido } from './sonido'
@@ -18,6 +18,8 @@ const numero = (n: number) => n.toLocaleString('es-MX')
 let fase: 'cargando' | 'listo' | 'jugando' | 'pausa' | 'choque' | 'fin' = 'cargando'
 let s = 0, x = 0, carril: Carril = 1, t = 0, ladeo = 0, sacudida = 0, horizonte = 0, puntos = 0, record = leerRecord()
 let cosas: Cosa[] = []
+/** Holds a swipe made beside the toll plaza's islands. */
+const reten = volante()
 /** The last row of cars whose pass has sounded. */
 let pasada = 0
 const juntado = { moneda: 0, fresa: 0, alien: 0 }
@@ -34,6 +36,7 @@ function reiniciar() {
   s = x = ladeo = sacudida = horizonte = puntos = pasada = 0
   carril = 1
   cosas = []
+  reten.olvidar()
   juntado.moneda = juntado.fresa = juntado.alien = 0
   siguiente = crearPista((Math.random() * 2 ** 32) >>> 0)
   llenar()
@@ -45,6 +48,7 @@ function empezar() {
   fase = 'jugando'
   for (const e of [$('inicio'), fin, pausa]) e.hidden = true
   sonido.empezar()
+  escena.cargarProps() // the roadside's models, never part of the first load
 }
 
 function chocar() {
@@ -73,7 +77,8 @@ function chocar() {
 }
 
 function avanzar(dt: number) {
-  const v = rapidez(s), antes = x
+  const v = rapidez(s), antes = x, suelto = reten.soltar(s)
+  if (suelto) girar(suelto)
   s += v * dt
   x = mover(x, carril, dt)
   // the body leans out of a lane change
@@ -126,7 +131,8 @@ function cuadro(ahora: number) {
 const girar = (lado: number) => {
   if (fase !== 'jugando') return
   const nuevo = Math.max(0, Math.min(2, carril + lado)) as Carril
-  if (nuevo === carril) return
+  if (nuevo === carril) return reten.olvidar()
+  if (!reten.pedir(lado, s, rapidez(s), Math.abs(xCarril(nuevo) - x) / ANCHO_CARRIL)) return
   sonido.carril(esperaCarril(x, carril, nuevo))
   carril = nuevo
 }
@@ -185,7 +191,7 @@ crearEscena(lienzo, reducido).then((e) => {
   antes = performance.now()
   requestAnimationFrame(cuadro)
   // for the drive script (scripts/juego/probar.mjs)
-  Object.assign(window, { __juego: { estado: () => ({ fase, s, x, carril, puntos, record, cosas }), tiempos, medida: e.medida } })
+  Object.assign(window, { __juego: { estado: () => ({ fase, s, x, carril, puntos, record, cosas }), tiempos, medida: e.medida, props: e.propsListos, plaza: { ENTRA, SALE, LIBRE, VUELTA } } })
 }).catch((e) => {
   console.error('[juego]', e)
   jugar.textContent = 'No se pudo cargar'

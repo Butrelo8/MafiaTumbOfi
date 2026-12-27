@@ -2,7 +2,7 @@
 // night's light is painted into them) and one of painted surfaces. All made here; nothing downloaded. The tyre shop is a
 // plain grey box of its size until its model exists.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Euler, IcosahedronGeometry, Matrix4, Quaternion, Vector3 } from 'three'
-import { altura, BORDE, CALZADA, enCorte, enPatio, equis, ESPEJO, fuera, GALIBO, paso, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
+import { altura, BORDE, CALZADA, enCorte, enPatio, enPuesto, equis, ESPEJO, fuera, GALIBO, paso, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
 const ICO = new IcosahedronGeometry(1, 1), CAJA = new BoxGeometry(1, 1, 1).toNonIndexed()
@@ -56,6 +56,8 @@ function suelo(lado: number, zona: number, d: number, e: number) {
   if (zona >= 9 && zona < 11) c.lerp(new Color(0x312e1f), corte)
   // the shop's dirt apron
   if (zona < 24) c.lerp(new Color(0x2e261b), enPatio(lado, d) * (zona < 2 ? 0.4 : 1))
+  // the dirt the taco trailer is parked on
+  if (zona < 7) c.lerp(new Color(0x3a2d1d), enPuesto(lado, d))
   return c
 }
 export function ruido(a: number, b: number, c = 0) {

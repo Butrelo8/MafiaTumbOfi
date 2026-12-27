@@ -70,6 +70,8 @@ for (const w of anchos.split(',')) {
   await page.waitForTimeout(3000) // the night environment
   const r = (informe[w] = { bytes: [...bytes.values()].reduce((a, b) => a + b, 0), tomas: {}, errores })
   await page.evaluate(() => document.getElementById('jugar').click())
+  // the roadside's models load once the game starts: the stepped run would outrun them
+  await page.waitForFunction(() => window.__juego.props?.(), null, { timeout: 30000, polling: 200 }).catch(() => errores.push('the roadside models never arrived'))
   for (const m of metros.split(',').map(Number).sort((a, b) => a - b)) {
     r.tomas[m] = await page.evaluate(avanzar, { meta: m, preferido: carril === '' ? null : Number(carril), vuelta: VUELTA })
     await page.waitForTimeout(300)
