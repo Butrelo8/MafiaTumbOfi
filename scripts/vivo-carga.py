@@ -226,6 +226,34 @@ lineas = [np.array(l) for l in json.load(open(os.path.join(AQUI, "fixtures", "re
 HILO = 0.007
 MUESTRA = 18  # the rope the first sample rebuilt: the owner approved it, it does not move
 
+# ------------------------------------------------------------------ the net's front goes over the donut (owner 2026-12-27), not round it
+DONA = np.array(NODOS["k3_dona.004"][0])
+DONA_R, DONA_r = 0.30, 0.122  # scripts/vivo-cortar.mjs's torus
+HUNDE = 0.010  # how far a cord presses into the donut
+# the hooks: the two back corners (old line 9) and the side hooks of old lines 10 and 11
+ESQUINAS = [lineas[9][0].copy(), lineas[9][-1].copy()]
+LADOS = [(lineas[n][0].copy(), lineas[n][-1].copy()) for n in (11, 10)]
+# room behind the donut for the cords to come up round it
+for l in lineas:
+    detras = (l[:, 0] > 1.2) & (l[:, 0] < 2.25) & (l[:, 2] > 0.55) & (l[:, 2] < 0.75)
+    l[detras, 2] = np.minimum(l[detras, 2], 0.60)
+# lines 1-6 stop at their knot with line 12; 2-5 go on over the donut below, the outer two run along the floor to the back corners
+NUDOS12 = {}
+for k in range(1, 7):
+    d, j = cKDTree(lineas[12]).query(lineas[k])
+    i = int(np.argmin(np.where(lineas[k][:, 2] > 0.5, d, np.inf)))
+    assert d[i] < 0.012, f"line {k} does not cross line 12"
+    NUDOS12[k] = lineas[12][j[i]].copy()
+    cabo = [NUDOS12[k][None]]
+    if k in (1, 6):
+        cabo = [np.linspace(ESQUINAS[k == 6], NUDOS12[k], 40)]
+    lineas[k] = np.concatenate(cabo + [lineas[k][i + 1:]])
+for k, e in ((0, 0), (7, 1)):  # the side edges start at the back corners
+    i = int(np.argmin(np.linalg.norm(lineas[k] - ESQUINAS[e], axis=1)))
+    lineas[k] = np.concatenate([ESQUINAS[e][None], lineas[k][i + 1:]])
+lineas = [l for n, l in enumerate(lineas) if n not in (8, 9, 10, 11)]  # they ran round the donut
+MUESTRA -= 4
+
 
 def curva(c, pasadas=3, partes_por_tramo=4, fijos=()):
     """The centre line, its elbows eased and resampled (Catmull-Rom); the ends and `fijos` stay."""
@@ -287,6 +315,10 @@ for c, ids in enumerate([de_cuerda[MUESTRA]] + [x for i, x in enumerate(de_cuerd
         tramos[(a, b)] = cadena + [b]
 for ids in de_cuerda:  # rope ends stay on their hooks
     fijo[ids[0]] = fijo[ids[-1]] = True
+for g in (h for par in LADOS for h in par):  # the side edges stay on the hooks the donut cords leave from
+    j = int(np.argmin([np.linalg.norm(p - g) for p in pos]))
+    assert np.linalg.norm(pos[j] - g) < 0.01, "a side hook is on no rope"
+    fijo[j] = True
 pos, fijo = np.array(pos), np.array(fijo)
 # every rope as node ids
 cuerdas = []
@@ -544,7 +576,99 @@ for k in [MUESTRA] + [i for i in range(len(cuerdas)) if i != MUESTRA]:
         red_i.append(i + base)
         base += len(p)
         centros.append(q)
+
+
+def cima(xz):
+    """Height of a cord's middle resting on the donut, over each plan point; -inf beside it."""
+    r = DONA_r + HILO - HUNDE
+    q = r * r - (np.hypot(xz[:, 0] - DONA[0], xz[:, 1] - DONA[2]) - DONA_R) ** 2
+    return np.where(q >= 0, DONA[1] + np.sqrt(np.maximum(q, 0)), -np.inf)
+
+
+def tensa(plan, y0, y1):
+    """A cord pulled taut over the donut along the plan line `plan` (x, z), from height y0 to y1: the upper hull of what it lies on."""
+    plan = np.array(plan, float)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(plan, axis=0), axis=1))])
+    t = np.linspace(0, s[-1], int(s[-1] / 0.002) + 2)
+    xz = np.stack([np.interp(t, s, plan[:, k]) for k in range(2)], 1)
+    h = cima(xz)
+    h[0], h[-1] = y0, y1
+    casco = []
+    for i in np.nonzero(np.isfinite(h))[0]:
+        while len(casco) > 1:
+            a, b = casco[-2], casco[-1]
+            if (t[b] - t[a]) * (h[i] - h[a]) - (h[b] - h[a]) * (t[i] - t[a]) < 0:
+                break
+            casco.pop()
+        casco.append(i)
+    u = np.unique(np.concatenate([t[casco], np.linspace(0, s[-1], int(s[-1] / 0.02) + 2)]))
+    y = np.interp(u, t[casco], h[casco])
+    q = np.stack([np.interp(u, t, xz[:, 0]), y, np.interp(u, t, xz[:, 1])], 1)
+    return q[np.concatenate([[True], np.linalg.norm(np.diff(q, axis=0), axis=1) > 0.0015])]
+
+
+planta = lambda p: (p[0], p[2])
+# two across from the side hooks, one along the back from corner to corner, four from line 12 up and over to that one
+FONDO = 1.30
+borde = tensa([planta(ESQUINAS[0]), (1.47, FONDO), (1.97, FONDO), planta(ESQUINAS[1])], ESQUINAS[0][1], ESQUINAS[1][1])
+sobre_dona = [borde] + [tensa([planta(a), planta(b)], a[1], b[1]) for a, b in LADOS]
+for k, x_fin in zip((2, 3, 4, 5), (1.47, 1.63, 1.82, 1.98)):
+    y_fin = float(np.interp(x_fin, borde[:, 0], borde[:, 1]))
+    sobre_dona.append(tensa([planta(NUDOS12[k]), (x_fin, FONDO)], NUDOS12[k][1], y_fin))
+for q in sobre_dona:
+    q = redondear(q)
+    q = q[np.concatenate([[True], np.linalg.norm(np.diff(q, axis=0), axis=1) > 0.0015])]
+    p, n, i = barrer(q, redondo(HILO), None)
+    red_p.append(p)
+    red_n.append(n)
+    red_i.append(i + base)
+    base += len(p)
+    centros.append(q)
 red_p, red_n, red_i = np.concatenate(red_p), np.concatenate(red_n), np.concatenate(red_i)
+
+
+def dona_hundida(vueltas=160, lados=32):
+    """The same torus, finer, giving under the cords that cross it: the surface stays under each cord, swells a little beside it and
+    carries their shade in its vertex colour."""
+    u = np.arange(vueltas) / vueltas * 2 * np.pi
+    v = np.arange(lados) / lados * 2 * np.pi
+    U, V = np.meshgrid(u, v, indexing="ij")
+    anillo = np.stack([np.cos(U), 0 * U, np.sin(U)], -1)
+    N = (anillo * np.cos(V)[..., None] + np.array([0, 1, 0]) * np.sin(V)[..., None]).reshape(-1, 3)
+    P = anillo.reshape(-1, 3) * DONA_R + N * DONA_r
+    k = lambda i, j: (i % vueltas) * lados + j % lados
+    I = np.array([t for i in range(vueltas) for j in range(lados) for t in ((k(i, j), k(i + 1, j), k(i + 1, j + 1)), (k(i, j), k(i + 1, j + 1), k(i, j + 1)))])
+    cara = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    if (cara * N[I[:, 0]]).sum() < 0:
+        I = I[:, ::-1]
+    cordon = np.concatenate([denso(c, 0.003) for c in centros]) - DONA
+    arbol = cKDTree(cordon)
+    hondo, junto = np.zeros(len(P)), np.full(len(P), 1.0)
+    for i, cerca in enumerate(arbol.query_ball_point(P, 0.06)):
+        if not cerca:
+            continue
+        d = cordon[cerca] - P[i]
+        alto = d @ N[i]
+        lado = np.linalg.norm(d - alto[:, None] * N[i], axis=1)
+        roza = alto < HILO
+        if not roza.any():
+            continue
+        hondo[i] = (np.where(roza, HILO + 0.001 - alto, 0) * np.exp(-(np.maximum(lado - HILO, 0) / 0.018) ** 2)).max()
+        junto[i] = lado[roza].min()
+    hinchado = 0.004 * (junto / 0.028) ** 2 * np.exp(1 - (junto / 0.028) ** 2) * (junto < 0.06)
+    Q = P - N * (hondo - hinchado * np.clip(1 - hondo / 0.004, 0, 1))[:, None]
+    tono = 1 - 0.35 * np.exp(-(junto / 0.014) ** 2)
+    return Q, I, normales(Q, I), np.repeat(tono[:, None], 3, 1), float(hondo.max())
+
+
+Q, I, N, C, hondo = dona_hundida()
+guardar("dona", Q, I, N, C=C)
+partes_glb.append({"nodo": "k3_dona.004", "datos": "dona"})
+# no cord through the donut: the exact distance from the tube's surface to every point of every cord
+todo = np.concatenate([denso(c, 0.002) for c in centros]) - DONA
+sobre = np.hypot(np.hypot(todo[:, 0], todo[:, 2]) - DONA_R, todo[:, 1]) - DONA_r
+informe["donut"] = {"cords": len(sobre_dona), "tris": len(I), "dent_max_mm": round(hondo * 1000, 1), "cord_middle_below_skin_max_mm": round(float(-sobre.min()) * 1000, 1)}
+assert sobre.min() > HILO - HUNDE - 0.003, f"a cord cuts into the donut: {informe['donut']}"
 guardar("red", red_p, red_i, red_n)
 partes_glb.append({"nodo": "carga_red", "datos": "red"})
 assert all(curvados) and not hundidos, f"a listed bend is on no rope, or its curve cuts a case: {curvados} {hundidos}"
