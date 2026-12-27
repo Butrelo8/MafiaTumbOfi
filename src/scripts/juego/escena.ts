@@ -12,15 +12,15 @@ import {
   CAJA_CABINA, cargarNoche, entornoProvisional, fusionar, ocluirCabina, ranurasDefensa, reflejarLunas, vidrios,
 } from 'vivo-piezas'
 import { crearCamino, crearCharco } from './camino'
+import { crearCielo } from './cielo'
 import { crearOrilla } from './orilla'
-import { crearCielo } from '../../lib/vivoCielo'
 import { agregarSuelo } from '../../lib/vivoSuelo'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../../lib/vivoRuedas'
 import { hornearExterior, leerHorno, reservarExterior } from '../../lib/vivoHorno'
 import { meterTira } from '../../lib/vivoMoldura'
 import { crearSondeo, dprTelefono } from '../../lib/vivoSondeo'
 import { xCarril, type Cosa } from '../../lib/juegoPatrones'
-import { contrario, type Variante } from '../../lib/juegoOrilla'
+import { contrario } from '../../lib/juegoOrilla'
 
 type V3 = [number, number, number]
 const b2t = ([x, y, z]: V3) => new Vector3(x, z, -y) // Blender (Z up, +Y forward) -> three.js (Y up, -Z forward)
@@ -100,7 +100,7 @@ function porMaterial(raiz: Object3D, cupo: number, filtro: (m: Mesh) => boolean 
   })
 }
 
-export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, variante: Variante) {
+export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) {
   const draco = new DRACOLoader().setDecoderPath('/vivo/draco/')
   draco.preload()
   const loader = new GLTFLoader().setDRACOLoader(draco)
@@ -115,8 +115,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
   renderer.outputColorSpace = SRGBColorSpace
 
   const scene = new Scene()
-  const cielo = crearCielo(scene)
-  scene.add(cielo.cupula)
+  scene.add(...crearCielo(scene))
   scene.environmentIntensity = 0.4
 
   const [datos, cabina, carroceria, carga, coches, chapa, horno] = await Promise.all([
@@ -196,7 +195,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
   const frente = cam.quaternion.clone() // coins and glows face the camera
 
   // ---- what moves sideways: the road, the roadside and everything on the lanes
-  const mundo = new Group(), vias = crearCamino(), orilla = crearOrilla(variante, halo('255,255,255', 1), frente), enCarriles = new Group()
+  const mundo = new Group(), vias = crearCamino(), orilla = crearOrilla(), enCarriles = new Group()
   enCarriles.position.x = CENTRO_X
   mundo.add(vias, orilla.grupo, enCarriles)
   scene.add(mundo)
@@ -211,7 +210,9 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
   const moneda = sprite(caraMoneda(emblema!), { alphaTest: 0.5 })
   const brillo = sprite(halo('255,200,60', 0.5), LUZ)
   brillo.renderOrder = 2
-  const brilloFresa = sprite(halo('255,90,150', 1), LUZ), brilloAlien = sprite(halo('90,255,120', 1), LUZ)
+  // one white glow tinted per instance: the strawberry's and the alien's
+  const brilloRaro = sprite(halo('255,255,255', 1), LUZ)
+  const ROSA = new Color('rgb(255,90,150)'), VERDE = new Color('rgb(90,255,120)')
   const rojo = sprite(halo('255,20,8', 0.8), LUZ)
   const TINTES = [0xd8d8d8, 0x8a1c1c, 0x2a5ab0, 0x6b6b6b, 0xc9a227].map((c) => new Color(c))
   const flotas = coches.map((g) => porMaterial(g.scene, CUPO / 4).map((im) => {
@@ -223,16 +224,12 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
     if (mat.vertexColors || (!mat.emissiveMap && (mat.emissive?.getHex() ?? 0) === 0)) for (let i = 0; i < CUPO / 4; i++) im.setColorAt(i, TINTES[0])
     return im
   }))
-  // the car coming the other way: its headlamps lit, its tail dim
-  const deFrente = porMaterial(coches[0].scene, 1).map((im) => {
-    const mat = im.material as MeshStandardMaterial
-    const luz = { st_cola: 0.4, st_faro: 3 }[mat.name]
-    if (luz !== undefined) im.material = Object.assign(mat.clone(), { emissiveIntensity: luz })
-    if (mat.vertexColors || (!mat.emissiveMap && (mat.emissive?.getHex() ?? 0) === 0)) im.setColorAt(0, TINTES[3])
-    return im
-  })
-  const faro = sprite(halo('255,238,205', 1), LUZ), alumbra = sprite(halo('255,226,180', 0.4), LUZ)
-  const moviles = [moneda, brillo, brilloFresa, brilloAlien, rojo, faro, alumbra, ...fresa, ...alien, ...deFrente, ...flotas.flat()]
+  // the car coming the other way is one more of the first model, turned round; these are its headlamps
+  const faro = sprite(halo('255,238,205', 1), LUZ)
+  const PLENO = new Color(1, 1, 1), TENUE = new Color('rgb(40%,38%,33%)') // the lamps, and the light they throw on the road
+  for (let i = 0; i < 3; i++) faro.setColorAt(i, PLENO)
+  for (let i = 0; i < 4; i++) brilloRaro.setColorAt(i, ROSA)
+  const moviles = [moneda, brillo, brilloRaro, rojo, faro, ...fresa, ...alien, ...flotas.flat()]
   enCarriles.add(...moviles)
 
   const M = new Matrix4()
@@ -263,15 +260,25 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
         const piezas = c.tipo === 'fresa' ? fresa : alien
         if (piezas[0].count >= 4) continue
         for (const im of piezas) poner(im, x, 0.45, rel, arriba, (c.tipo === 'fresa' ? 1.6 : 2.3) / im.userData.alto)
-        poner(c.tipo === 'fresa' ? brilloFresa : brilloAlien, x, 1.3, rel + 0.3, frente, 2.7)
+        if (brilloRaro.count < 4) {
+          brilloRaro.setColorAt(brilloRaro.count, c.tipo === 'fresa' ? ROSA : VERDE)
+          poner(brilloRaro, x, 1.3, rel + 0.3, frente, 2.7)
+        }
       }
     }
     const viene = contrario(s)
     if (viene) {
       const x = viene.x - CENTRO_X
-      for (const im of deFrente) poner(im, x, 0, viene.rel, vuelto, 1)
-      for (const lado of [-0.66, 0.66]) poner(faro, x + lado, 0.72, viene.rel - 2.35, frente, 1.5)
-      poner(alumbra, x, 0.05, viene.rel - 8, plano, 4, 12)
+      if (flotas[0][0].count < CUPO / 4) for (const im of flotas[0]) {
+        if (im.instanceColor) im.setColorAt(im.count, TINTES[3])
+        poner(im, x, 0, viene.rel, vuelto, 1)
+      }
+      for (const lado of [-0.66, 0.66]) {
+        faro.setColorAt(faro.count, PLENO)
+        poner(faro, x + lado, 0.72, viene.rel - 2.35, frente, 1.5)
+      }
+      faro.setColorAt(faro.count, TENUE)
+      poner(faro, x, 0.05, viene.rel - 8, plano, 4, 12)
     }
     for (const im of moviles) {
       im.instanceMatrix.needsUpdate = true
@@ -330,7 +337,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean, 
   muestra.push({ ...muestra[0], modelo: 1 }, { ...muestra[0], modelo: 2 })
   colocar(0, muestra)
   await renderer.compileAsync(scene, cam)
-  renderer.render(scene, cam)
+  orilla.subir(() => renderer.render(scene, cam))
   cargarNoche(renderer, scene).catch((e) => console.warn('[juego] night environment', e))
 
   return { dibujar, ajustar, sondeo, medida }

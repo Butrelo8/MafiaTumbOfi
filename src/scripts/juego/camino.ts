@@ -3,6 +3,7 @@
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace,
 } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ESPEJO, MEDIANA, NUESTRA } from '../../lib/juegoOrilla'
 
 const PERIODO = 192, DESDE = -384, HASTA = 768
@@ -84,15 +85,15 @@ function franja(x0: number, x1: number, alto: number, corrido = 0) {
 export function crearCamino() {
   const g = new Group()
   const asfalto = new MeshBasicMaterial({ map: calzada(), toneMapped: false })
-  g.add(new Mesh(franja(NUESTRA.izq, NUESTRA.der, 0), asfalto))
-  // the same picture mirrored, its lamp pools half way between ours
-  g.add(new Mesh(franja(ESPEJO - NUESTRA.izq, ESPEJO - NUESTRA.der, 0, 32), asfalto))
-  const tinta = (x0: number, x1: number, color: number, y = 0) =>
-    g.add(new Mesh(franja(x0, x1, y), new MeshBasicMaterial({ color: new Color(color), toneMapped: false })))
+  // ours, and the same picture mirrored with its lamp pools half way between
+  g.add(new Mesh(mergeGeometries([franja(NUESTRA.izq, NUESTRA.der, 0), franja(ESPEJO - NUESTRA.izq, ESPEJO - NUESTRA.der, 0, 32)])!, asfalto))
   const { izq, der } = MEDIANA
-  tinta(izq, izq + 0.18, 0x45443f, 0.001)
-  tinta(izq + 0.18, der - 0.18, 0x151810)
-  tinta(der - 0.18, der, 0x45443f, 0.001)
+  const franjas = ([[izq, izq + 0.18, 0x45443f], [izq + 0.18, der - 0.18, 0x151810], [der - 0.18, der, 0x45443f]] as const).map(([x0, x1, hex]) => {
+    const f = franja(x0, x1, 0), c = new Color(hex)
+    f.setAttribute('color', new BufferAttribute(new Float32Array([0, 1, 2, 3].flatMap(() => [c.r, c.g, c.b])), 3))
+    return f
+  })
+  g.add(new Mesh(mergeGeometries(franjas)!, new MeshBasicMaterial({ vertexColors: true, toneMapped: false })))
   return g
 }
 

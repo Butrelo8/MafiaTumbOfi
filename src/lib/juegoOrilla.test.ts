@@ -1,10 +1,9 @@
 import { expect, test } from 'bun:test'
-import { Quaternion, type BufferGeometry } from 'three'
-import { adornos, CALZADA, contrario, CONTRARIA, inicioTramo, PERIODO, TRAMO, TRAMOS, type Variante } from './juegoOrilla'
+import type { BufferGeometry } from 'three'
+import { adornos, altura, BORDE, CALZADA, contrario, CONTRARIA, GRUPOS, inicioTramo, PERIODO, TRAMO, TRAMOS } from './juegoOrilla'
 import { mallasTramo } from './juegoMallas'
 import { xCarril } from './juegoPatrones'
 
-const VARIANTES: Variante[] = ['base', 'a', 'b', 'c']
 /** Vertices of `g` that stand over a carriageway or the median. */
 function sobreLaCalzada(g: BufferGeometry | null) {
   if (!g) return 0
@@ -23,17 +22,46 @@ test('both carriageways hold three lanes and do not touch', () => {
   expect(CONTRARIA.der - CONTRARIA.izq).toBeGreaterThanOrEqual(3 * 3.495)
 })
 
-test.each(VARIANTES)('direction %s: nothing stands on asphalt, neither its place nor its shape', (v) => {
+test('nothing stands on asphalt, neither its place nor its shape', () => {
   for (let i = 0; i < TRAMOS; i++) {
-    const lista = adornos(v, i)
+    const lista = adornos(i)
     expect(lista.length).toBeGreaterThan(50)
     for (const o of lista) {
       expect([o.clase, o.x - o.medio >= CALZADA.der || o.x + o.medio <= CALZADA.izq]).toEqual([o.clase, true])
       expect(o.z).toBeGreaterThanOrEqual(0)
       expect(o.z).toBeLessThanOrEqual(TRAMO)
     }
-    const m = mallasTramo(lista, new Quaternion(), i)
+    const m = mallasTramo(i, lista)
     expect([i, sobreLaCalzada(m.solido), sobreLaCalzada(m.letrero)]).toEqual([i, 0, 0])
+  }
+})
+
+test('the ground is level at the road, has a ditch and a bank, and joins up where the slice repeats', () => {
+  for (const lado of [-1, 1]) {
+    for (let d = 0; d < PERIODO; d += 1) {
+      expect(altura(lado, BORDE, d)).toBe(0)
+      for (let e = BORDE; e < 120; e += 2.5) {
+        expect(altura(lado, e, d + PERIODO)).toBeCloseTo(altura(lado, e, d), 6)
+        // no step from one metre of road to the next
+        expect(Math.abs(altura(lado, e, d + 1) - altura(lado, e, d))).toBeLessThan(0.6)
+      }
+    }
+  }
+  expect(altura(1, 3.5, 40)).toBeCloseTo(-0.6, 5)
+  expect(altura(1, 7, 40)).toBeCloseTo(0.45, 5)
+  expect(altura(1, 10, 145)).toBeGreaterThan(5) // the cutting
+  expect(altura(-1, 10, 145)).toBeLessThan(2)
+  expect(Math.abs(altura(1, 10, 240))).toBeLessThan(0.01) // the shop's apron
+})
+
+test('trees stand in groups of three to seven, one alone at most, with open field between groups on a side', () => {
+  const todos = GRUPOS.flatMap((g, i) => g.map(([lado, , z, , n]) => ({ lado, en: i * TRAMO + z, n })))
+  expect(todos.filter((g) => g.n === 1).length).toBeLessThanOrEqual(1)
+  for (const g of todos) expect(g.n === 1 || (g.n >= 3 && g.n <= 7)).toBe(true)
+  for (const lado of [-1, 1]) {
+    const en = todos.filter((g) => g.lado === lado).map((g) => g.en).sort((a, b) => a - b)
+    // centres apart by the two groups' reach (11 m each) and at least 30 m of field
+    en.forEach((d, k) => expect((en[(k + 1) % en.length] - d + PERIODO) % PERIODO).toBeGreaterThanOrEqual(52))
   }
 })
 

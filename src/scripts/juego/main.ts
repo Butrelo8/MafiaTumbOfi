@@ -1,10 +1,6 @@
 // /juego/: the run, the controls and the screens. The rules are in lib/juegoPatrones.ts, the picture in ./escena.ts.
 import { alcanza, choca, crearPista, mover, PUNTOS, rapidez, xCarril, type Carril, type Cosa } from '../../lib/juegoPatrones'
-import type { Variante } from '../../lib/juegoOrilla'
 import { crearEscena } from './escena'
-
-/** Which roadside, set when the script is bundled (pages/juego/juego.js.ts). */
-declare const ORILLA: Variante
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const lienzo = $<HTMLCanvasElement>('lienzo'), jugar = $<HTMLButtonElement>('jugar'), fin = $('fin'), pausa = $('pausa')
@@ -157,7 +153,7 @@ $('compartir').addEventListener('click', async () => {
 
 marcador()
 addEventListener('resize', () => escena?.ajustar())
-crearEscena(lienzo, reducido, ORILLA).then((e) => {
+crearEscena(lienzo, reducido).then((e) => {
   escena = e
   reiniciar()
   fase = 'listo'

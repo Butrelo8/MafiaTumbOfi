@@ -20,11 +20,11 @@ const piezas: Plugin = {
   },
 }
 
-/** The script with one roadside; scripts/juego/variantes.mjs bundles the other directions for their stills. */
-export async function empacar(orilla = 'base') {
+/** The game's script; scripts/juego/variantes.mjs bundles the flat grey view, to judge shape. */
+export async function empacar({ gris = false } = {}) {
   const { outputFiles } = await build({
     entryPoints: ['src/scripts/juego/main.ts'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, plugins: [piezas],
-    define: { ORILLA: JSON.stringify(orilla) },
+    define: { GRIS: String(gris) },
   })
   return outputFiles[0].text
 }

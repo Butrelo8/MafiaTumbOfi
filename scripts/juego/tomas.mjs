@@ -1,19 +1,23 @@
 #!/usr/bin/env node
 // Stills of one moment of a run, the same on every build: Math.random is seeded, the frames are stepped by hand and the truck
 // steers itself. Writes <out_dir>/<name>-<metres>-<width>.png and <name>.json (draw calls, triangles, bytes).
-//   PW=... CHROME=... WSLENV=PW:CHROME node scripts/juego/tomas.mjs <page url> <out_dir> <name> [metres,...] [widths]
+//   PW=... CHROME=... WSLENV=PW:CHROME node scripts/juego/tomas.mjs <page url> <out_dir> <name> [metres,...] [widths] [lane]
+// With a lane (0 left, 1, 2 right) the truck keeps to it when it can; if it is elsewhere at the mark, the run goes on to the
+// next time the same scenery comes round (every `VUELTA` metres).
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 
-const [url, out, nombre, metros = '390', anchos = '390,1440'] = process.argv.slice(2)
+const [url, out, nombre, metros = '390', anchos = '390,1440', carril = ''] = process.argv.slice(2)
+/** Metres driven between two passes of the same scenery: the slice's 384 m of road go by 1.25 times as fast. */
+const VUELTA = 307.2
 if (!url || !out || !nombre) throw new Error('usage: node scripts/juego/tomas.mjs <page url> <out_dir> <name> [metres,...] [widths]')
 mkdirSync(out, { recursive: true })
 if (process.platform !== 'win32') {
   const win = (p) => execFileSync('wslpath', ['-w', resolve(p)]).toString().trim()
-  execFileSync('node.exe', [win(fileURLToPath(import.meta.url)), url, win(out), nombre, metros, anchos], { stdio: 'inherit' })
+  execFileSync('node.exe', [win(fileURLToPath(import.meta.url)), url, win(out), nombre, metros, anchos, carril], { stdio: 'inherit' })
   process.exit(0)
 }
 
@@ -27,20 +31,25 @@ const reloj = () => {
   window.requestAnimationFrame = (f) => cola.push(f)
   window.__cuadro = () => { ahora += 1000 / 60; for (const f of cola.splice(0)) f(ahora) }
 }
-/** Runs until `meta` metres, in the lane free of the next cars. */
-async function avanzar(meta) {
+/** Runs until `meta` metres, clear of the cars, in `preferido` when it can. */
+async function avanzar({ meta, preferido, vuelta }) {
   const j = window.__juego
-  for (let i = 0; i < 20000 && j.estado().s < meta; i++) {
-    const e = j.estado(), delante = e.cosas.filter((c) => c.tipo === 'coche' && c.d - e.s > -3.9)
-    if (delante.length) {
-      const d = Math.min(...delante.map((c) => c.d)), ocupados = delante.filter((c) => c.d === d).map((c) => c.carril)
-      const libre = [0, 1, 2].filter((c) => !ocupados.includes(c)).sort((a, b) => Math.abs(a - e.carril) - Math.abs(b - e.carril))[0]
-      if (libre !== e.carril && i % 14 === 0) dispatchEvent(new KeyboardEvent('keydown', { key: libre < e.carril ? 'ArrowLeft' : 'ArrowRight' }))
+  let tope = meta
+  for (let i = 0; i < 60000; i++) {
+    const e = j.estado()
+    if (e.fase !== 'jugando') break
+    if (e.s >= tope) {
+      if (preferido === null || e.carril === preferido) break
+      tope += vuelta
     }
+    const ocupado = (c, hasta) => e.cosas.some((o) => o.tipo === 'coche' && o.carril === c && o.d - e.s > -5 && o.d - e.s < hasta)
+    const libres = [0, 1, 2].filter((c) => !ocupado(c, 34)).sort((a, b) => Math.abs(a - (preferido ?? e.carril)) - Math.abs(b - (preferido ?? e.carril)))
+    const objetivo = libres[0] ?? e.carril, paso = e.carril + Math.sign(objetivo - e.carril)
+    if (paso !== e.carril && !ocupado(paso, 12) && i % 14 === 0) dispatchEvent(new KeyboardEvent('keydown', { key: paso < e.carril ? 'ArrowLeft' : 'ArrowRight' }))
     window.__cuadro()
     if (i % 200 === 0) await new Promise((ok) => setTimeout(ok, 0))
   }
-  return { fase: j.estado().fase, s: Math.round(j.estado().s), ...j.medida }
+  return { fase: j.estado().fase, s: Math.round(j.estado().s), carril: j.estado().carril, ...j.medida }
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--ignore-gpu-blocklist'] })
@@ -62,7 +71,7 @@ for (const w of anchos.split(',')) {
   const r = (informe[w] = { bytes: [...bytes.values()].reduce((a, b) => a + b, 0), tomas: {}, errores })
   await page.evaluate(() => document.getElementById('jugar').click())
   for (const m of metros.split(',').map(Number).sort((a, b) => a - b)) {
-    r.tomas[m] = await page.evaluate(avanzar, m)
+    r.tomas[m] = await page.evaluate(avanzar, { meta: m, preferido: carril === '' ? null : Number(carril), vuelta: VUELTA })
     await page.waitForTimeout(300)
     await page.screenshot({ path: join(out, `${nombre}-${m}-${w}.png`) })
   }

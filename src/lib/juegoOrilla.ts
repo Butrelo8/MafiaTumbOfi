@@ -1,6 +1,6 @@
-// Where things stand beside the game's road, with no three.js: the carriageways' extents (the road mesh and the placement read
-// the same numbers), the roadside's pieces tramo by tramo, how the tramos wrap as the road goes by, and the cars coming the
-// other way. x is across the road (0 is the live scene's origin), in the world that slides under the truck.
+// The land beside the game's road, with no three.js: the carriageways' extents (the road mesh and the placement read the
+// same numbers), the shape of the ground, what stands on it in each tramo, how the tramos wrap as the road goes by, and the
+// cars coming the other way. x is across the road (0 is the live scene's origin), in the world that slides under the truck.
 
 /** The truck's lanes are centred on 1.72, 3.495 apart. Each carriageway has three lanes, a shoulder and a strip of gravel. */
 export const NUESTRA = { izq: -3.9, der: 8.3 }
@@ -10,9 +10,18 @@ export const CONTRARIA = { izq: ESPEJO - NUESTRA.der, der: ESPEJO - NUESTRA.izq 
 export const MEDIANA = { izq: CONTRARIA.der, der: NUESTRA.izq }
 /** Nothing stands between these two: both carriageways and the median. */
 export const CALZADA = { izq: CONTRARIA.izq, der: NUESTRA.der }
+/** The outer white line of each carriageway: the land is measured outward from it. */
+export const BLANCA = 6.96
+/** Metres from a white line to where the road mesh ends and the land begins. */
+export const BORDE = NUESTRA.der - BLANCA
+/** x of the point `e` metres out from the white line on `lado` (1 right, -1 left), and back. */
+export const equis = (lado: number, e: number) => (lado > 0 ? BLANCA + e : ESPEJO - BLANCA - e)
+export const fuera = (x: number) => (x > MEDIANA.der ? x - BLANCA : ESPEJO - BLANCA - x)
 
+/** The slice: open pasture, a wooded cutting, the tyre shop, and a last stretch still to be a toll plaza. */
+export const PRADERA = 0, CORTE = 1, LLANTERA = 2
 export const TRAMO = 96
-export const TRAMOS = 8
+export const TRAMOS = 4
 export const PERIODO = TRAMO * TRAMOS
 /** A tramo this far behind the truck (its start) has wholly left the screen and goes to the far end. */
 export const ATRAS = TRAMO + 30
@@ -20,9 +29,35 @@ const modulo = (a: number, n: number) => ((a % n) + n) % n
 /** Metres ahead of the truck where tramo `i` starts, `camino` metres of road gone by. */
 export const inicioTramo = (i: number, camino: number) => modulo(i * TRAMO - camino + ATRAS, PERIODO) - ATRAS
 
-export type Variante = 'base' | 'a' | 'b' | 'c'
-export type Clase = 'arbusto' | 'mata' | 'poste' | 'cerca' | 'km' | 'arbol' | 'palma' | 'cana'
-  | 'tienda' | 'llantera' | 'puesto' | 'barda' | 'farol' | 'patio'
+export const paso = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+/** 1 between `b` and `c`, 0 before `a` and after `d`. */
+const tramoDe = (v: number, a: number, b: number, c: number, d: number) => paso(a, b, v) * (1 - paso(c, d, v))
+const PERFIL: [number, number][] = [[BORDE, 0], [2, -0.05], [3.1, -0.6], [4.1, -0.6], [7, 0.45]]
+/** How deep in the cutting and on the shop's level apron, 0 to 1. */
+export const enCorte = (lado: number, d: number) => (lado > 0 ? tramoDe(modulo(d, PERIODO), 98, 128, 164, 194) : 0)
+export const enPatio = (lado: number, d: number) => (lado > 0 ? tramoDe(modulo(d, PERIODO), 198, 214, 266, 284) : 0)
+
+/** Ground height `e` metres out from the white line, `d` metres along the slice. */
+export function altura(lado: number, e: number, d: number) {
+  if (e <= BORDE) return 0
+  let y = PERFIL[PERFIL.length - 1][1]
+  for (let k = 1; k < PERFIL.length; k++) {
+    const [e0, y0] = PERFIL[k - 1], [e1, y1] = PERFIL[k]
+    if (e <= e1) { y = y0 + (y1 - y0) * ((e - e0) / (e1 - e0)); break }
+  }
+  // the field rolls; every term repeats with the slice
+  const t = (2 * Math.PI * d) / PERIODO, f = lado > 0 ? 0 : 2.4
+  const onda = 1.2 * Math.sin(2 * t + e * 0.11 + f) + 0.75 * Math.sin(5 * t - e * 0.07 + 1 + f)
+  y += onda * paso(7, 18, e) + Math.max(0, e - 30) * 0.018
+  const corte = enCorte(lado, d) * paso(3.8, 9, e)
+  if (corte > 0) y += (6.4 + onda * 0.45 - y) * corte
+  return y * (1 - enPatio(lado, d) * (1 - paso(24, 34, e)))
+}
+
+export type Clase = 'mata' | 'arbusto' | 'poste' | 'cerca' | 'km' | 'arbol' | 'monte' | 'llantera' | 'aviso'
 /** `medio` and `largo` are the half sizes of what it may cover, across the road and along it; `z` is from the tramo's start. */
 export interface Adorno { clase: Clase; x: number; z: number; medio: number; largo: number; alto: number; n: number }
 
@@ -36,67 +71,65 @@ function azar(semilla: number) {
   }
 }
 
-/** Which tramos of direction C are a village; B is all village. */
-const PUEBLO_EN_C = new Set([1, 2, 5])
-export const hayPueblo = (v: Variante, i: number) => v === 'b' || (v === 'c' && PUEBLO_EN_C.has(i))
-
-/** The pieces of one tramo. `lejos` counts metres out from the edge of the gravel, so that nothing can be put on the road. */
-export function adornos(variante: Variante, i: number): Adorno[] {
+/** Where the trees stand: [side, metres out from the white line, metres into the tramo, the tall one's height, how many].
+ * Each stand is one tall tree with lower ones around it; between stands on a side lies open field. */
+export const GRUPOS: [number, number, number, number, number][][] = [
+  // pasture: low on the right, two stands on the left
+  [[-1, 14, 24, 10, 5], [-1, 15, 80, 7.5, 3]],
+  // cutting: stands on top of the bank, cut against the sky
+  [[1, 14, 22, 8.5, 4], [1, 15, 78, 9, 3]],
+  // the shop: a stand across the road from it, one far behind it
+  [[-1, 15, 34, 10, 4], [1, 33, 66, 9, 3]],
+  // the last stretch: one tree alone on the right, a stand on the left
+  [[1, 19, 66, 9, 1], [-1, 25, 16, 8, 3]],
+]
+/** The pieces of one tramo. */
+export function adornos(i: number): Adorno[] {
   const r = azar(1 + i * 7919), entre = (a: number, b: number) => a + r() * (b - a)
   const lista: Adorno[] = []
-  const pueblo = hayPueblo(variante, i)
+  const poner = (clase: Clase, lado: number, e: number, z: number, medio: number, alto: number, largo = medio) =>
+    lista.push({ clase, x: equis(lado, Math.max(e, BORDE + medio + 0.05)), z, medio, largo, alto, n: Math.floor(r() * 1e6) })
+  const d0 = i * TRAMO
+
   for (const lado of [-1, 1]) {
-    const borde = lado > 0 ? CALZADA.der : CALZADA.izq
-    const poner = (clase: Clase, lejos: number, z: number, medio: number, alto: number, largo = medio) =>
-      lista.push({ clase, x: borde + lado * (Math.max(lejos, medio + 0.15)), z, medio, largo, alto, n: Math.floor(r() * 1e6) })
-    /** Scattered pieces: `n` of them between `a` and `b` metres out. */
-    const regar = (clase: Clase, n: number, a: number, b: number, m0: number, m1: number, h0: number, h1: number) => {
-      for (let k = 0; k < n; k++) {
-        const medio = entre(m0, m1)
-        poner(clase, entre(a, b), entre(0, TRAMO), medio, entre(h0, h1))
+    for (let z = 6; z < TRAMO; z += 12) poner('poste', lado, 1.75, z, 0.12, 1)
+    // the fence: on top of the bank in the cutting, none across the shop's apron
+    for (let z = 0; z < TRAMO; z += 3) {
+      const d = d0 + z + 1.5
+      if (enPatio(lado, d) > 0.3) continue
+      const e = 7 + 3.2 * paso(0.15, 0.6, enCorte(lado, d))
+      poner('cerca', lado, e, z + 1.5, 0.1, 1.15, 1.5)
+    }
+    // long grass in ribbons along the ditch and the bank, thinner into the field
+    for (let k = 0; k < 14; k++) {
+      const z0 = entre(0, TRAMO - 9), e0 = entre(2.3, 6)
+      for (let j = 0; j < 14; j++) {
+        const z = z0 + j * 0.65, e = e0 + entre(-0.45, 0.45)
+        if (enPatio(lado, d0 + z) < 0.3) poner('mata', lado, e, z, 0.32, entre(0.25, 0.6))
       }
     }
-    for (let z = 6; z < TRAMO; z += 12) poner('poste', 0.5, z, 0.12, 1)
-    if (pueblo) {
-      // the yard the village stands on, and what stands on it, set back from the road
-      poner('patio', 9, TRAMO / 2, 8.6, 0, TRAMO / 2)
-      const casas: Clase[] = lado > 0 ? ['llantera', 'barda', 'puesto', 'tienda', 'barda'] : ['tienda', 'puesto', 'barda', 'tienda', 'llantera']
-      casas.forEach((clase, k) => {
-        const z = 9 + k * 19 + entre(-2, 2), medio = clase === 'barda' ? 1.6 : clase === 'puesto' ? 2 : 4
-        const lejos = clase === 'puesto' ? entre(2.6, 3.4) : clase === 'barda' ? entre(5, 7) : entre(5.2, 6.8)
-        poner(clase, lejos, z, medio, clase === 'barda' ? 2.2 : clase === 'puesto' ? 2.6 : entre(3.4, 4.4), clase === 'barda' ? 6 : 4)
-      })
-      for (let z = 18; z < TRAMO; z += 32) poner('farol', 1.8, z, 0.6, 5.5)
-      regar('arbusto', 8, 1.4, 5, 0.4, 0.8, 0.5, 1)
-      regar('arbusto', 16, 13, 30, 0.9, 2, 0.9, 1.8)
-      regar('palma', 4, 13, 24, 1.8, 2.4, 5, 7.5)
-      regar('arbol', 8, 16, 40, 2.2, 3.6, 4, 6.5)
-    } else {
-      for (let z = 0; z < TRAMO; z += 12) if ((z / 12 + i) % 7 !== 3) poner('cerca', 3.6, z + 6, 0.1, 1.2, 6)
-      regar('mata', 70, 0.3, 3.3, 0.15, 0.4, 0.15, 0.45)
-      regar('mata', 40, 4, 14, 0.25, 0.6, 0.3, 0.7)
-      if (variante === 'base') {
-        regar('arbusto', 30, 1, 16, 0.5, 1.5, 0.6, 1.4)
-        regar('arbusto', 14, 16, 34, 1.2, 2.6, 1, 2.2)
-        regar('arbol', 7, 18, 45, 2.2, 3.8, 4, 6.5)
-      } else {
-        // carretera: a verge, the fence, then fields of cane in rows, with palms and trees standing out of them
-        regar('arbusto', 12, 0.8, 3, 0.35, 0.8, 0.4, 0.9)
-        const campo = (i + (lado > 0 ? 0 : 1)) % 3 !== 2
-        if (campo) {
-          for (let lejos = 5; lejos < 24; lejos += 1.7) {
-            for (let z = 1; z < TRAMO - 8; z += 1.5) poner('cana', lejos + entre(-0.3, 0.3), z + entre(-0.4, 0.4), 0.7, entre(2, 2.8))
-          }
-        } else {
-          regar('arbusto', 40, 5, 26, 0.8, 2.2, 0.8, 1.9)
-          regar('arbol', 7, 9, 28, 2.4, 3.8, 4.5, 7)
-        }
-        regar('palma', 3, 5, 12, 1.8, 2.6, 5.5, 8)
-        regar('arbol', 10, 26, 50, 2.6, 4.2, 4, 7)
-      }
+    for (let k = 0; k < 60; k++) {
+      const z = entre(0, TRAMO), e = entre(8, 26)
+      if (enPatio(lado, d0 + z) < 0.3) poner('mata', lado, e, z, entre(0.3, 0.6), entre(0.3, 0.75))
     }
-    if (lado > 0 && i % 2 === 0) poner('km', 1.4, 40, 0.35, 2.3, 0.1)
+    // the uneven treeline far out
+    poner('monte', lado, 50, TRAMO / 2, 4, 6, TRAMO / 2)
+    poner('monte', lado, 84, TRAMO / 2, 4, 9, TRAMO / 2)
   }
+  for (const [lado, e, z, alto, n] of GRUPOS[i]) {
+    poner('arbol', lado, e, z, alto * 0.55, alto)
+    // the others round it, lower, and a few bushes at their foot: never a scatter
+    for (let k = 1; k < n; k++) {
+      const vuelta = (k / (n - 1)) * 2 * Math.PI + entre(-0.4, 0.4), h = alto * entre(0.5, 0.75)
+      poner('arbol', lado, e + Math.cos(vuelta) * entre(3, 6), z + Math.sin(vuelta) * entre(6, 11), h * 0.55, h)
+    }
+    for (let k = 0; k < n * 2; k++) poner('arbusto', lado, e + entre(-6, 6), z + entre(-11, 11), entre(0.6, 1.3), entre(0.7, 1.4))
+  }
+  if (i === LLANTERA) {
+    poner('llantera', 1, 16.5, 48, 5.6, 3.8, 6)
+    poner('aviso', 1, 3.4, 36, 0.8, 2.6, 0.8)
+  }
+  if (i === PRADERA) poner('km', 1, 2.3, 40, 0.35, 2.3, 0.1)
   return lista
 }
 
