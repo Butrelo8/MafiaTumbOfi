@@ -156,8 +156,6 @@ def anillo(a, P, K, C, antes, rug):
     ancho = perfil[1] * np.clip(0.45 + 0.55 * (dx - final) / (R - final), 0.45, 1)
     raya = np.clip((ancho - np.abs(dy - np.polyval(fit, dx))) / (2 * AA) + 0.5, 0, 1) * suave(dx - final)
     mezclar(nuevo, raya * 0.9, perfil[0])
-    sombra = np.clip(1 - np.hypot((dx + 0.001) / 0.012, (dy + 0.012) / 0.008), 0, 1)  # the new ring's contact
-    nuevo *= (1 - 0.3 * sombra)[:, None]
     w = np.clip((R + 0.005 - rr) / 0.005, 0, 1)
     mezclar(col, w, nuevo)
     a[ys, xs] = col
@@ -181,6 +179,7 @@ def manager():
     mx, mn = a.max(-1), a.min(-1)
     sat = (mx - mn) / np.maximum(mx, 1e-6)
     cabeza = C & (K == 1) & (P[..., 2] < -0.66)
+    ojos = []
     for ex in (1.413, 1.249):
         zona = cabeza & (np.hypot(P[..., 0] - ex, P[..., 1] - 1.617) < 0.085)
         ys, xs = np.nonzero(zona)
@@ -218,6 +217,7 @@ def manager():
         ux, ur = (x0 + x1) / 2, (x1 - x0) / 2; uy = y0 + ur
         tono_blanco = np.median(col[blanco & (dentro > 0.01) & (bajo > 0.006)], axis=0)
         tono_pupila = np.median(col[pup], axis=0)
+        ojos.append(dict(o=o.tolist(), R=R, c=[cx, cy], Ro=Ro, tapa=tapa.tolist(), pupila=[ux, uy, ur]))
         print('manager eye %.3f: sphere R %.4f, outline centre (%.4f, %.4f) r %.4f, lid y %.4f, pupil (%.4f, %.4f) r %.4f'
               % (ex, R, cx, cy, Ro, np.polyval(tapa, 0), ux, uy, ur))
         piel = (col[:, 0] == m_) & (m_ > 0.35) & (s_ > 0.25)
@@ -243,6 +243,7 @@ def manager():
         col[k] = nuevo[k]
         a[ys, xs] = col
         r = rug[ys, xs]; r[k & (ojo > 0.5)] = 0.12; r[k & (ojo <= 0.5)] = 0.56; rug[ys, xs] = r
+    json.dump(ojos, open('sculpt/ojos.json', 'w'))  # the fits detalle_piezas.py builds the eyes from
     guardar('manager', a, C, np.abs(a - antes).max(-1) > 0.004, rug)
 
 
