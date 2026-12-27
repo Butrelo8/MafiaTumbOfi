@@ -40,6 +40,18 @@ draw calls 102 at worst with everything forced on screen (was 108), limit 110. N
 - gotchas: any new three.js object shifts a `Math.random`-seeded run (UUIDs draw from it) -> old and new stills differ in traffic; compare still areas only.
 - gotchas: an autopilot that needs a free lane got `undefined` beside the truck -> wait in the lane until it is passed.
 
+## Houses, plants, two sides (done, 15:40)
+Briefs `mothership/docs/queue/2026-12-27-mto-game-houses.md` (its 14:50 correction: no palm or wide-tree models) and
+smolship's 15:02 message (the owner wants more variety between the sides and among the houses). Rules in
+`docs/juego-mundo.md`. Stills `~/cc-out/mto-juego/mundo/r9/`, preview on 4586 `~/cc-out/mto-juego-preview-mundo-r9`.
+- Next slice (not started): four more buildings (two-storey, long house, corner shop, chapel) and props (wall, water tower,
+  power poles, billboard, corn, cows, old pickup), made by another drone, same single material. Buildings: a line each in
+  `EDIFICIOS` (and in the blocked-models pattern of `probar.mjs`). A two-storey or long one may need a larger `ALCANCE_CASA`
+  and wider plot spacing; the tests say so.
+- A stray preview server I started by mistake listens on 4590 (kill is denied to me).
+- gotchas: a feature that waits "until it has gone round" on a road that restarts at 0 hid it in every later run -> reset the limit on a new game, and still a second run, not only the first.
+- gotchas: a test on the placement table passed while a later filter deleted the placed trees -> assert on the filter's output.
+
 ## State
 Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the local branch `cc/frfrdrone-antes-rebase`
 (`572ee65`), delete it once the merge is in. Latest rounds: world up to `cbaf7ab` (dark dry field, round scrub, brown cut),

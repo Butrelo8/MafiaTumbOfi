@@ -10,7 +10,9 @@ and the board follow its hex values. One override: the yellow chevrons stay (the
 
 ## Code
 
-- `src/lib/juegoOrilla.ts`: ground height, placement, tree groups, tramo wrap, the oncoming car. Test beside it.
+- `src/lib/juegoOrilla.ts`: ground height, placement, tree groups, the village (`EDIFICIOS`, `poblado`, `plantasAldea`), tramo
+  wrap, the oncoming car. Tests beside it (`juegoAldea.test.ts` for the village).
+- `src/scripts/juego/aldea.ts`: the village as one mesh.
 - `src/lib/juegoMallas.ts`: each tramo's mesh (ground, plants, rocks, fence, road furniture).
 - `src/lib/juegoPlaza.ts`: the plaza's shapes made in code, and the booth and arm cut out of `caseta.glb`. Test beside it.
 - `src/scripts/juego/props.ts`: loads `tacos.glb`, `caseta.glb`, `llantera.glb` and `trailer.glb` after the first Jugar, each
@@ -20,6 +22,34 @@ and the board follow its hex values. One override: the yellow chevrons stay (the
   plaza,camion`: crosses the plaza in each lane, and drives a long run among the trailer trucks, in the real browser.
 
 The game no longer loads `/vivo/`'s road, pool, treeline or shop pictures; `/escena/` still does.
+
+## The two sides
+
+They are never mirrored. Ours (right): scrub clumps and bushes, rolling field, the cutting. The far side (left): a flatter
+plain, two low flat-topped rises (e 24-38), a dry wash with a pale bed and stones (road 190-213), loose stones, more agave
+and a planted agave field in rows over the pasture.
+
+## Village
+
+- Buildings are a list, `EDIFICIOS`: the model's name (`public/juego/<name>.glb`, one vertex-colour material, front +z,
+  lit windows in the alpha), its reach from its middle (up to `ALCANCE_CASA`, 4 m) and, if it throws light, where its lamp
+  is. A new building is one line there.
+- `GRUPOS_CASA` are the level plots (ground repeats every 384 m slice). `poblado()` fills them from a fixed seed for 5 slices
+  (1920 road m) before repeating: which groups stand, which plot is left open, the building, its distance, turn and paint
+  (`tono`, the walls' and doors' hue). Plots no house is on stay as open ground.
+- `plantasAldea()`: the mesquites, bare trees, bushes and agave that change with each pass.
+- Houses, board and these plants are one mesh sorted along the road; only the stretch from 45 m behind to 250 ahead is drawn
+  (`setDrawRange`): one draw call. The night is painted when it is built.
+- It loads after the first Jugar. In that run it shows from 240 m past where the truck was, so nothing appears on screen; later
+  runs have it from the first metre. On a portrait phone the far side is only in view far ahead (its carriageway fills the frame
+  near the truck).
+
+## Overpass, hills and tree line
+
+The overpass's concrete (8 m pours, stains, cracks, old paint blots with no letters, warm light from below, dirt at the piers)
+is drawn at load into one canvas with the two boards (`ATLAS`), so the solid roadside is one material. The far ridges have
+night colour, haze and lit spurs (`cielo.ts`); the tree line's colour runs smoothly along it, its gaps taper and its nearer
+row has round crowns.
 
 ## Toll plaza
 
@@ -62,7 +92,7 @@ near-miss bonus in the game; the pass sound is timed to the trailer's back half.
 ## Draw calls
 
 Limit 110. Flat glows and the bridge's shade use `forceSinglePass` (three draws a transparent two-sided mesh twice), and the
-props' glows are one instanced mesh.
+props' glows are one instanced mesh (64 at most).
 
 ## Photos (reference only, none shipped)
 
