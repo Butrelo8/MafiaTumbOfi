@@ -55,6 +55,16 @@ build: 58-81). The next brief is `mothership/docs/queue/2026-12-27-mto-game-vari
 - gotchas: a model merge done at once after the start stalled a 4x-throttled page 200-300 ms, which no stepped check shows -> yield with `setTimeout` between stretches and measure with a `longtask` observer.
 - gotchas: a test on the placement table passed while a later filter deleted the placed trees -> assert on the filter's output.
 
+## Second set of models, phone visibility (done, 16:40)
+Briefs `mothership/docs/queue/2026-12-27-mto-game-variety.md` and smolship's 15:50 message (the phone is the main screen:
+our side's buildings right behind the verge). It replaces the village layout above; rules in `docs/juego-mundo.md`. Preview on
+4586 `~/cc-out/mto-juego-preview-mundo-r10d`, stills `~/cc-out/mto-juego/mundo/r10/`. The direction board moved to road 84
+(the old sign view at 311 no longer shows it).
+The billboard now shows the single "Una noche más" (owner's change, via smolship): its game copy is
+`public/juego/portada.webp`, from `~/cc-out/mto-portada/una-noche-mas-512.webp`.
+- gotchas: on a portrait screen a building beyond about 8 m past the white line leaves the frame before it is big enough to read -> pick slots from the 390 camera, and check 1440 after.
+- gotchas: a small thing placed just past a building along the road is hidden by it from a following camera -> put low things before the tall one.
+
 ## State
 Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the local branch `cc/frfrdrone-antes-rebase`
 (`572ee65`), delete it once the merge is in. Latest rounds: world up to `cbaf7ab` (dark dry field, round scrub, brown cut),

@@ -2,7 +2,7 @@
 
 Direction: Astra's (`~/cc-out/director/mto-game-world/turn-1.json`), C on a base of A. This slice is 384 m, repeating:
 open pasture (with the taco trailer), wooded cutting (with the overpass), tyre shop, toll plaza. Dry country (olive and straw), no palms, wide umbrella trees or cane fields (owner,
-2026-12-27). Road furniture is made by code: guardrail, chevrons, the green MEXICO / VERACRUZ board, the overpass (lowest
+2026-12-27). Road furniture is made by code: guardrail, chevrons, the green MEXICO / VERACRUZ board (road 84), the overpass (lowest
 beam 10.6 m, above the 9.6 m camera, so it never hides the road; its shade is a strip painted on the road).
 
 Third round (`~/cc-out/director/mto-game-world/turn-2.json`): rock ledges in three strata, thorn scrub, the bridge's section
@@ -12,7 +12,7 @@ and the board follow its hex values. One override: the yellow chevrons stay (the
 
 - `src/lib/juegoOrilla.ts`: ground height, placement, tree groups, the village (`EDIFICIOS`, `poblado`, `plantasAldea`), tramo
   wrap, the oncoming car. Tests beside it (`juegoAldea.test.ts` for the village).
-- `src/scripts/juego/aldea.ts`: the village as one mesh.
+- `src/scripts/juego/aldea.ts`: the village as one mesh, and the dot-by-dot fade.
 - `src/lib/juegoMallas.ts`: each tramo's mesh (ground, plants, rocks, fence, road furniture).
 - `src/lib/juegoPlaza.ts`: the plaza's shapes made in code, and the booth and arm cut out of `caseta.glb`. Test beside it.
 - `src/scripts/juego/props.ts`: loads `tacos.glb`, `caseta.glb`, `llantera.glb` and `trailer.glb` after the first Jugar, each
@@ -31,18 +31,23 @@ and a planted agave field in rows over the pasture.
 
 ## Village
 
-- Buildings are a list, `EDIFICIOS`: the model's name (`public/juego/<name>.glb`, one vertex-colour material, front +z,
-  lit windows in the alpha), its reach from its middle (up to `ALCANCE_CASA`, 4 m) and, if it throws light, where its lamp
-  is. A new building is one line there.
-- `GRUPOS_CASA` are the level plots (ground repeats every 384 m slice). `poblado()` fills them from a fixed seed for 5 slices
-  (1920 road m) before repeating: which groups stand, which plot is left open, the building, its distance, turn and paint
-  (`tono`, the walls' and doors' hue). Plots no house is on stay as open ground.
-- `plantasAldea()`: the mesquites, bare trees, bushes and agave that change with each pass.
-- Houses, board and these plants are one mesh sorted along the road; only the stretch from 45 m behind to 250 ahead is drawn
-  (`setDrawRange`): one draw call. The night is painted when it is built.
-- It loads after the first Jugar. In that run it shows from 240 m past where the truck was, so nothing appears on screen; later
-  runs have it from the first metre. On a portrait phone the far side is only in view far ahead (its carriageway fills the frame
-  near the truck).
+All of it is in `juegoOrilla.ts`.
+
+- `EDIFICIOS`: each model (`public/juego/<name>.glb`, one vertex-colour material, front +z, lit windows in the alpha), half
+  its width and depth, its lamp if it throws light, and up to what height its paint may change.
+- `LUGARES`: small places (shop with a house and the painted wall, chapel with houses, long house with the old pickup, houses,
+  corn with cows). A low thing stands before the tall one of its mark (negative `dd`), or the driver never sees it.
+- `SITIOS`: two marks a slot. Ours: right behind the guardrail (e 7.4, a fifth larger than life, on level dirt yards), which
+  is what a portrait phone sees. The far side's stand behind its fence (e 11.2).
+- `PASADAS`: which place each slot holds on each of 5 slices (1920 road m); no place is on a side two passes running. The seed
+  turns, nudges and paints them.
+- The first game starts on pass 1; each new game starts a pass further on (`salto` in `props.ts`).
+- `POSTES`: power poles every 32 m on the far side's verge. `plantasAldea()`: the trees and low plants that change with each pass.
+- All of this is one mesh sorted along the road, of which only 45 m behind to 250 ahead is drawn: one draw call. It is built
+  a stretch at a time after the first Jugar (`aldea.ts`) and fills in dot by dot over 40 m of road, as do the shop, the trailer
+  and the billboard (`fundir`). The plaza alone still waits until it has been out of view.
+- The billboard (`ESPECTACULAR`, road 362) is its frame and picture in one mesh; `ARTE` is the only place its cover (`public/juego/portada.webp`, cropped to its own red title)
+  and words are named: now the single "Una noche más".
 
 ## Overpass, hills and tree line
 
@@ -68,7 +73,7 @@ Road metres 324-338 of the slice (`PLAZA`, tramo 3); the overpass moved to the c
 ## Taco trailer
 
 Tramo 0, road 72, 4.1 m past the white line, behind the guardrail on a level dirt pad, turned 0.3 rad to the road
-(`PUESTO`). Once a slice. It first shows on the second time round: it is never made to appear on screen.
+(`PUESTO`). Once a slice. If it arrives when already near, it fills in dot by dot.
 
 Model notes: the night mask (vertex alpha) covers only the awning's edge, the counter's and the wall lamp; the window's
 light is painted in the shader by a box in the model's space (`VENTANA`), with a glow and a pool on the ground.
@@ -76,7 +81,7 @@ light is painted in the shader by a box in the model's space (`VENTANA`), with a
 ## Tyre shop
 
 Tramo 2, road 240, its middle 10 m past the white line on the dirt apron, turned 0.6 rad toward the drivers (`TALLER`). Once a
-slice; it first shows on the second time round, like the trailer. In portrait it is in view from far off and leaves the frame's
+slice; like the trailer, it fills in dot by dot if it arrives when near. In portrait it is in view from far off and leaves the frame's
 right side as it comes near. The sign's name is painted at load, in Archivo, on a strip added under the model's texture: no
 draw call of its own. It replaced the grey shed and the blank board by the road.
 
