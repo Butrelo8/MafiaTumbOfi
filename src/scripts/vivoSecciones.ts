@@ -11,7 +11,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { desplazamientoVerticalPantalla, evaluar, fovVertical, esAngosto, parada, requisitos, solicitudes, type Bounds2D, type Recurso, type V3 } from '../lib/vivoRuta'
+import { aplicarVisibilidadReparto, desplazamientoVerticalPantalla, evaluar, fovVertical, esAngosto, parada, repartoVisible, requisitos, solicitudes, type Bounds2D, type Recurso, type V3 } from '../lib/vivoRuta'
 import { leerHorno, hornearCabina, hornearReparto, hornearExterior, reservarExterior } from '../lib/vivoHorno'
 import { roadside, roadsidePeriod } from './vivoRoadside'
 import { placaWhatsApp } from './placaWhatsApp'
@@ -215,6 +215,12 @@ export async function arrancar() {
   // What the camera shows: the requested view once everything it needs is on screen, else the last complete stop. Readiness is
   // per resource and only moves on a successful attach, so a failed download never advances the rail.
   let fijo = 0, objetivo = 0
+  let mallasReparto: Mesh[] = [], mallasRepartoTecho: Mesh[] = [], repartoVisibleActual: boolean | undefined, repartoDibujado = false
+  const mostrarMallasReparto = (visible: boolean) => {
+    if (repartoVisibleActual === visible) return
+    repartoVisibleActual = visible
+    aplicarVisibilidadReparto(mallasReparto, visible, mallasRepartoTecho)
+  }
   function riel(p: number, listo: boolean) {
     const v = evaluar(listo ? p : fijo, esAngosto())
     if (listo && v.reposo) fijo = v.actual
@@ -451,6 +457,7 @@ export async function arrancar() {
       for (const r of solicitudes(objetivo, estado)) pedir(r)
     }
     riel(objetivo, requisitos(objetivo).every((r) => estado[r] === 'listo' || (r === 'reparto' && sinReparto)))
+    if (mallasReparto.length) mostrarMallasReparto(repartoVisible(actual, reposo, repartoDibujado))
     // the dash sweep is a strip of the cabin view (from outside it painted a tan slab over the windshield's black border), and it
     // waits for the still to finish fading out; frozen (?f, how the stills are shot) it is off
     if (barrido) barrido.uFuerza.value = actual === 0 && !FIJO ? fuerzaTablero * MathUtils.clamp((performance.now() - visibleDesde - FUNDIDO) / FUNDIDO, 0, 1) : 0
@@ -502,6 +509,10 @@ export async function arrancar() {
     const r0 = performance.now()
     if (bloom) bloom.render(); else renderer.render(scene, cam)
     medida.renderMs.push(performance.now() - r0)
+    if (mallasReparto.length && !repartoDibujado) {
+      repartoDibujado = true
+      for (const m of mallasReparto) m.frustumCulled = true
+    }
     medida.calls = bloom ? bloom.medida.calls : renderer.info.render.calls
     medida.tris = bloom ? bloom.medida.tris : renderer.info.render.triangles
     medida.bloom = !!bloom
@@ -567,7 +578,14 @@ export async function arrancar() {
     await listo(reparto.scene)
     luzBanda = iluminarReparto(camion, grupo, SIN_LUCES)
     luzBanda(enBanda) // a cold jump can reach stop 2 before this streamed cast is attached
-    caras.subirCaras(renderer, grupo)
+    mallasReparto = []
+    grupo.traverse((o) => { if ((o as Mesh).isMesh && o.visible) mallasReparto.push(o as Mesh) })
+    mallasRepartoTecho = mallasReparto.filter((m) => ['manager_v5', 'diego_v5', 'hector_v5_decal_estrellas'].includes(m.name))
+    repartoVisibleActual = undefined
+    // the next frame draws every rider, in view or not, before any is hidden: a mesh's first draw uploads its geometry and skins
+    // every vertex for its bounds (~0.4 s on a slow phone), which would otherwise land on the first frame after leaving the roof
+    for (const m of mallasReparto) m.frustumCulled = false
+    caras.subirCaras(renderer, grupo) // upload every rider texture before any hidden mesh is shown
     inicial.grupo.removeFromParent()
     camion.add(grupo)
     mezclas.splice(0, mezclas.length, ...animaciones)
