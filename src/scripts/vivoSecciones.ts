@@ -21,6 +21,7 @@ import { lejosDe } from '../lib/vivoSenales'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../lib/vivoRuedas'
 import { cargarPantallaRelease, preservarPantallaRelease } from '../lib/vivoPantalla'
 import { crearMarcha } from '../lib/vivoMarcha'
+import { derramarTablero } from '../lib/vivoTablero'
 import { crearSondeo, dprTelefono, lento } from '../lib/vivoSondeo'
 import { asentarFranja, crearVidrios, iluminarReparto } from './vivoParabrisas'
 import { apagarCabinaEnCarga } from '../lib/vivoLuces'
@@ -190,6 +191,7 @@ export async function arrancar() {
   const colorFuera = { value: 0 }
   colorSoloDesdeFuera(recuperados, colorFuera) // after ocluirCabina, which replaces the patch instead of chaining it
   reflejarLunas(raiz) // the cab keeps its own pieces of the rear window, drawn over the exterior's
+  if (pantalla) derramarTablero(camion, pantalla) // ticket 47: the displays' light on the dash, after the other patches
   // the strawberry in stop 1's view belongs to the exterior, which streams later: a copy of its own covers until that attaches
   const fresa = (await Promise.race([descargaFresa, esperar(ESPERA_APARECER)]))?.scene.getObjectByName('camion')
   if (fresa) {

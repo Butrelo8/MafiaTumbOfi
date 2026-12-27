@@ -1,7 +1,7 @@
 /** Ticket 47: the G63's one black glass with its two 12.3-inch displays, drawn on a canvas and laid on `g63_pantalla`: the AMG
  * Supersport look (a central rev counter with the speed inside) beside the release on the media display. Drawn from the reference
  * notes of the ticket; no photo, star or AMG mark. Only the dial changes while the page runs: it has its own small texture. */
-import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, Matrix4, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector2, Vector3, Vector4, type Material, type Object3D } from 'three'
 import type { Lectura } from './vivoMarcha'
 
 export interface Datos { portada: CanvasImageSource; titulo: string; banda: string; hora: string }
@@ -300,6 +300,51 @@ export function geometriaTablero(pantalla: Mesh) {
   geometria.setIndex(indices)
   geometria.computeVertexNormals()
   return { geometria, ancho, alto }
+}
+
+/** The displays' own light on the dash at night, drawn inside the trim's shaders: no light, no mesh, no draw call. Just around the
+ * glass the cabin's front light is taken down, and a soft cool spill (red under it, from the ambient strip) is added. `camion`'s
+ * dash materials only, so faces, console and strawberry keep theirs. Call after every other patch is on them and before they
+ * compile. */
+export function derramarTablero(camion: Object3D, pantalla: Mesh) {
+  const g = planoDelCristal(pantalla)
+  // world -> the glass's frame: x from its left edge, y from its bottom, z out of it
+  const enMalla = new Matrix4().makeBasis(g.u, g.v, g.normal)
+    .setPosition(g.u.clone().multiplyScalar(g.u0).addScaledVector(g.v, g.v0).addScaledVector(g.normal, g.fondo)).invert()
+  const uniformes = { uCristal: { value: new Matrix4() }, uCristalTam: { value: new Vector2(g.u1 - g.u0, g.v1 - g.v0) } }
+  const seguir = () => { uniformes.uCristal.value.copy(pantalla.matrixWorld).invert().premultiply(enMalla) }
+  pantalla.updateWorldMatrix(true, false)
+  seguir()
+  pantalla.onBeforeRender = seguir // the glass rides the truck's sway
+  const materiales = new Set<Material>()
+  camion.traverse((o) => {
+    const m = (o as Mesh).material as Material | undefined
+    if (m && !Array.isArray(m) && /^web_(aluminio|carbono|goma|pantalla|piel|plastico)/.test(m.name)) materiales.add(m)
+  })
+  for (const m of materiales) {
+    const antes = m.onBeforeCompile, clave = m.customProgramCacheKey()
+    const apagar = m.name === 'web_pantalla' ? 0.9 : 0.65 // the old panel's rim around the sheet goes almost black
+    m.onBeforeCompile = (s, r) => {
+      antes.call(m, s, r)
+      Object.assign(s.uniforms, uniformes)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uCristal;\nvarying vec3 vCristal;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvCristal = (uCristal * modelMatrix * vec4(transformed, 1.0)).xyz;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uCristalTam;\nvarying vec3 vCristal;')
+        .replace('#include <opaque_fragment>', `{
+    vec2 fuera = max(max(-vCristal.xy, vCristal.xy - uCristalTam), 0.0);
+    float lejos = length(fuera), hondo = smoothstep(-0.2, -0.12, vCristal.z) * (1.0 - smoothstep(0.06, 0.1, vCristal.z));
+    float encima = smoothstep(0.0, 0.02, vCristal.y - uCristalTam.y);
+    // the glow takes the surface's own shading, so creases and edges show in it: light, not paint
+    float forma = 0.35 + min(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) * 7.0, 1.3);
+    outgoingLight *= 1.0 - ${apagar.toFixed(2)} * hondo * (1.0 - smoothstep(0.02, 0.11, lejos));
+    vec3 fria = vec3(0.006, 0.014, 0.038) * exp(-lejos / 0.035) * (1.0 - 0.75 * encima);
+    vec3 roja = vec3(0.04, 0.0015, 0.003) * exp(min(vCristal.y, 0.0) / 0.018) * step(vCristal.y, 0.0) * (1.0 - smoothstep(0.0, 0.05, fuera.x));
+    outgoingLight += hondo * step(0.001, lejos) * forma * (fria + roja);
+  }
+  #include <opaque_fragment>`)
+    }
+    m.customProgramCacheKey = () => `derrame${apagar}` + clave
+  }
 }
 
 /** Adds the glass to the screen mesh. The displays are its emissive light; the black sheet itself only reflects the night. */
