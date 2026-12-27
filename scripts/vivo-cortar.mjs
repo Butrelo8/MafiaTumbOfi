@@ -2,7 +2,9 @@
 // GT=<gltf-transform deps dir> bun scripts/vivo-cortar.mjs [public/vivo] [--cargo-only | --fresa-only]
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { TorusGeometry } from 'three'
+import { pruneGlbNodes } from './prune-glb-nodes.mjs'
 
 const req = createRequire(join(process.env.GT ?? '.', 'node_modules', 'x.js'))
 const { NodeIO } = req('@gltf-transform/core')
@@ -18,11 +20,13 @@ const cargoOnly = process.argv.includes('--cargo-only'), fresaOnly = process.arg
 const abrir = (n) => io.read(join(dir, n + '.glb'))
 const camion = (doc) => doc.getRoot().listNodes().find((n) => n.getName() === 'camion')
 
-async function guardar(doc, n) {
+async function guardar(doc, n, podarNodos = false) {
   // Keep the opaque pass single. The source's WebP atlases are already sized.
   for (const e of doc.getRoot().listExtensionsUsed()) if (/transmission|clearcoat/.test(e.extensionName)) e.dispose()
   await doc.transform(prune(), dedup(), draco({ method: 'edgebreaker', quantizePosition: 14, quantizeNormal: 8 }))
-  await io.write(join(dir, n + '.glb'), doc)
+  const path = join(dir, n + '.glb')
+  await io.write(path, doc)
+  if (podarNodos) writeFileSync(path, pruneGlbNodes(readFileSync(path)))
 }
 
 function cortar(doc, node, incluir) {
@@ -60,7 +64,7 @@ if (!cargoOnly) {
     for (const root of scene.listChildren()) if (root !== carro) root.traverse((n) => n.dispose())
   }
   for (const n of carro.listChildren()) if (n.getName() !== 'vest_fresa') n.traverse((h) => h.dispose())
-  await guardar(doc, 'parada-fresa')
+  await guardar(doc, 'parada-fresa', true)
 }
 if (fresaOnly) process.exit(0)
 
@@ -78,7 +82,7 @@ if (!cargoOnly) {
         n.traverse((h) => h.dispose())
       }
     }
-    await guardar(doc, interior ? 'parada-cabina' : 'parada-carroceria')
+    await guardar(doc, interior ? 'parada-cabina' : 'parada-carroceria', interior)
   }
 }
 
