@@ -117,8 +117,7 @@ Read a branch's handoff with `git show <branch>:<path>`. Merge is the close (way
   ticket 12 starts.
 - The bed props' final list. Plan v2 keeps them as stand-ins the owner may swap.
 - The v3 transition re-render with all four in the cab (plan v2 §0 item 4, "later, not now").
-
-- [A real G63 instrument glass at stop 1](tickets/47-dash-instrument-screen.md): open, owner picks a look; stills ready, not wired.
+- [A real G63 instrument glass at stop 1](tickets/47-dash-instrument-screen.md): open, built on cc/uncdrone (look C), owner OKs the merge.
 
 ## Out of scope
 

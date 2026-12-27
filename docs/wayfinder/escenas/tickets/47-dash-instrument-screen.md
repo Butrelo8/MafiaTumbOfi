@@ -3,7 +3,7 @@ title: A real G63 instrument glass at stop 1
 type: build
 status: open
 assignee:
-gate: owner picks a look
+gate: owner OKs the merge
 blocked_by: []
 closed_as:
 gist:
@@ -23,8 +23,27 @@ contact sheet, realism notes): `~/cc-out/mto-dash-screen/`, outside the repo. Pr
 
 ## Resolution
 
-Stills round (2026-12-26): built, not wired. `src/lib/vivoTablero.ts` draws the glass; the page does not import it.
-`scripts/vivo-tablero-tomas.mjs` drops it into the running scene (Windows GPU) for stills and visibility masks.
+**Built (2026-12-26/27).** The owner picked C ("build the AMG look with C", 2026-12-26). It is on `cc/uncdrone`, not merged.
+
+- `src/lib/vivoTablero.ts` draws the glass in place of the old card; A and B are deleted. The card's mesh stays, unseen, as
+  the framing anchor, still named `pantalla-release`. Album and title come from `catalog.json`; the band name is a literal.
+- Glow: a shader patch on the dash materials (`derramarTablero`), no light and no extra draw call. Strength set by eye.
+- Speed: `src/lib/vivoMarcha.ts`, the road's own speed in km/h drifting a few km/h. Only the dial redraws, at least 254 ms apart as
+  measured, only at stop 1 at rest; canvas draw 0.5 ms and upload 0.4 ms at most. Still with Reduce Motion. Clock fixed
+  at 23:47 so still and scene match.
+- Desktop camera: C's, in `cameras.json` (`19-r3-inside-b-h`/`-v`). Phone camera unchanged.
+- Draw calls at stop 1: 99 at 360 and 390, 108 at 768, 113 at 1440. Phone entry 2,777,965 B (main 2,768,484).
+- Stills `public/prototipo/r3-1-{h,v}.webp` retaken.
+
+**Checks.** `probar-r3.mjs`: every section passed on the Windows GPU (a temporary copy that only changes the browser launch).
+`probar-stop1-flash.mjs`: unmodified under SwiftShader, 6 of 7 sizes passed and 1440x700 hit its 10-minute wait on a loaded
+machine; on the Windows GPU all 7 passed. Shots and recording: `~/cc-out/mto-dash-screen/built/`.
+
+**Needs a real device:** Safari's look and the frame time on an iPhone (the glow adds per-pixel work, not measured there).
+
+### Stills round (before the pick)
+
+`scripts/vivo-tablero-tomas.mjs` dropped each look into the running scene for stills and visibility masks.
 
 **The glass.** Flat, 0.72 x 0.147 m, with a notch cut from its top left where the gauges go. The module lays one rounded
 quad over it (1.5 mm proud) and hides the old card, which stays in place so the page's framing does not change.
@@ -53,11 +72,8 @@ black gaps in the floor beside the console (`stills/B-390-camara-6cm.png`), and 
 **Smallest text on screen (CSS px), 1440 / 390:** A rev numbers 9 / 5; B speedometer numbers 8 / 5.5, digital speed 20 / 14;
 C dial numbers 7.5 / 5, digital speed 23 / 16.
 
-**Still less real than the photos:** the cabin is far brighter and warmer than a real one at night, so the screens do not
-dominate; no screen light on the dash or hood; no leather brow over the glass or metal speaker beside it; dials are flatter
-than the real chrome; no 3D truck on the media screen. 240 km/h as B's top mark is a drawing choice, not measured. No
-rear-middle-seat photo was found, no frame was identified as Progressive, and Sport against Supersport is not verified.
-
-**If B or C is wired:** the desktop camera change goes in `src/lib/vivoRuta.ts` and `cameras.json`; the glass in
-`src/lib/vivoPantalla.ts`. `cc/laggingbit` has uncommitted edits in `vivoRuta.ts` (cast visibility, not the poses); the
-offsets above are against `d824766`.
+**Still less real than the photos (as built):** the cabin is brighter and warmer than a real one at night, so the screens do
+not dominate; the glow on the dash is subtle; no leather brow over the glass or metal speaker beside it; dials are flatter than
+the real chrome. At one end of the desktop sway the "Sport+" header leaves the top edge; at 768 the driver's head covers part
+of the gauge side. 240 km/h and the mode names are drawing choices. No rear-middle-seat photo was found, no frame was
+identified as Progressive, and Sport against Supersport is not verified.
