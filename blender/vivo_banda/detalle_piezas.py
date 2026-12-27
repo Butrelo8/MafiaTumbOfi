@@ -406,7 +406,7 @@ def ojos(mallas, pintura):
             if fino == 1.0:  # seen as stop 2 sees it, no old skin stands in front of the lid
                 p_, _, t_ = rejilla(tapa, fuera)
                 gira = lambda v, piv=np.r_[c, -0.72]: (v - piv) @ MIRADA.T + piv
-                dentro = (np.hypot(*(p_[:, :2] - c).T) < Rm - 0.002) & (p_[:, 1] > linea(p_[:, 0]) + 0.012)
+                dentro = (np.hypot(*(p_[:, :2] - c).T) < Rm - 0.001) & (p_[:, 1] > linea(p_[:, 0]) + 0.012)
                 s_ = gira(p_[dentro])[:, :2]
                 delante = int((M.frente(s_, pos=gira(M.pos[:len(antes)]), tris=de_piel) < M.frente(s_, pos=gira(p_), idx=t_) - 0.0003).sum())
                 print('PARPADO', n, 'lid points with old skin in front', delante)
