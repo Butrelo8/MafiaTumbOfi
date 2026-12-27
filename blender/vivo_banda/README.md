@@ -54,5 +54,6 @@ node R/scripts/vivo-detalle-tomas.mjs <url> <config.json> <out>              # s
 
 `detalle_piezas.py` paints over `sal/`, so a second run needs a fresh `sal/` (or `texturas.py` again). It writes
 `scripts/lib/atlas-detalle.json`, which tells `vivo-caras-normales.mjs` which vertices keep their own normals.
+`sculpt/` and `bake/` are used already processed: if `detalle_malla.py` runs again, rerun `raster.py` and `hornear.py -- hector manager`.
 `parada-brazos.glb` has a size budget (`tests/vivo-caras.test.mjs`): its studs are a single ring, and it is encoded as
 `vivo-cortar.mjs` cuts it. The fabric weave was dropped: it read as a grid.

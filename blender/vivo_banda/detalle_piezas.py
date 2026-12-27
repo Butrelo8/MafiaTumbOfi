@@ -441,7 +441,8 @@ def hector(mallas, pintura):
         nx, ny = d[:, 0], -d[:, 1]
         n = unit(np.c_[nx, ny, -np.sqrt(np.clip(1 - nx * nx - ny * ny, 0.02, 1))])
         cara = np.clip(n @ LAMPARA, 0, 1)
-        tono = 0.2 + 0.55 * cara ** 1.5 + 0.18 * np.clip(-n[:, 1], 0, 1) + 1.1 * cara ** 24
+        # bright, like silver: the phone multiplies this by the skin's dim light, and a darker paint read as a grey wire
+        tono = 0.66 + 0.26 * cara ** 1.5 + 0.12 * np.clip(-n[:, 1], 0, 1) + 0.9 * cara ** 24
         return np.clip(tono[:, None] * np.array([0.96, 0.99, 1.05]), 0, 1)
 
     pintura.pintar('aro', np.array([228, 232, 238]) / 255, metal, 0.22, metal=1.0)
@@ -490,7 +491,8 @@ def hector(mallas, pintura):
                 nor = np.concatenate([unit(rad + eje * 0.25), unit(rad * (0.72 / radio * alto) + eje * 0.7), [eje]])
                 tris = np.concatenate([np.c_[j, s, SEG + j], np.c_[s, SEG + s, SEG + j], np.c_[SEG + j, SEG + s, np.full(SEG, 2 * SEG)]])
             else:
-                p = np.concatenate([c + rad * radio - eje * 0.0006, [c + eje * alto]])
+                # the ring rides above the cloth: sunk into it, only the tip showed, as a triangular shard
+                p = np.concatenate([c + rad * radio + eje * alto * 0.35, [c + eje * alto]])
                 nor = np.concatenate([unit(rad * 0.75 + eje * 0.66), [eje]])
                 tris = np.c_[j, s, np.full(SEG, SEG)]
             cara = np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]])
