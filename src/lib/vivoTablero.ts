@@ -1,16 +1,21 @@
-/** Ticket 47, not wired into the page: the G63's one black glass with its two 12.3-inch displays, drawn on a canvas and laid on
- * `g63_pantalla`. Looks to pick from: 'clasico' (two round dials), 'a-la-vista' (speedometer moved where the camera sees it),
- * 'supersport' (central rev counter). Drawn from the reference notes of the ticket; no photo, star or AMG mark. */
-import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
+/** Ticket 47: the G63's one black glass with its two 12.3-inch displays, drawn on a canvas and laid on `g63_pantalla`: the AMG
+ * Supersport look (a central rev counter with the speed inside) beside the release on the media display. Drawn from the reference
+ * notes of the ticket; no photo, star or AMG mark. Only the dial changes while the page runs: it has its own small texture. */
+import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three'
+import type { Lectura } from './vivoMarcha'
 
-export type Aspecto = 'clasico' | 'a-la-vista' | 'supersport'
-export interface Datos { portada: CanvasImageSource; titulo: string; banda: string; kmh: number; rpm: number; hora: string }
+export interface Datos { portada: CanvasImageSource; titulo: string; banda: string; hora: string }
 
 const LETRA = 'Archivo, system-ui, sans-serif'
 /** The drawing's own units: the glass is ANCHO_M wide, K canvas units per metre. */
 const K = 2852
 /** One 12.3" display, 8:3. */
 const PW = 833, PH = 312
+/** Where the two displays start and where the dial's centre sits, metres from the glass's left edge. The dial is off its real
+ * place, towards the media display, so the camera sees it past the driver. */
+const X_RELOJES = 0.06, X_MEDIA = 0.385, X_ESFERA = 0.318
+/** The dial's radius and its centre's height in its display, canvas units. */
+const R = 138, Y_ESFERA = 168
 const rad = (g: number) => ((g - 90) * Math.PI) / 180 // degrees clockwise from 12 o'clock
 type Ctx = CanvasRenderingContext2D
 
@@ -41,84 +46,6 @@ function linea(c: Ctx, x0: number, y0: number, x1: number, y1: number, ancho: nu
 
 const polar = (x: number, y: number, r: number, g: number) => [x + r * Math.cos(rad(g)), y + r * Math.sin(rad(g))] as const
 
-function carbono() {
-  const t = document.createElement('canvas')
-  t.width = t.height = 8
-  const c = t.getContext('2d')!
-  c.fillStyle = '#17191d'
-  c.fillRect(0, 0, 8, 8)
-  c.fillStyle = '#34373d'
-  c.fillRect(0, 0, 4, 4)
-  c.fillRect(4, 4, 4, 4)
-  return t
-}
-
-interface Esfera { x: number; y: number; r: number; max: number; paso: number; menores: number; valor: number; unidad: string; rojoDesde?: number; grande?: number }
-
-/** A Classic dial: chrome ring, silver-grey face, carbon centre, red needle, about 260 degrees of sweep. */
-function esfera(c: Ctx, e: Esfera) {
-  const { x, y, r } = e, DE = 230, BARRIDO = 260, ang = (v: number) => DE + (BARRIDO * v) / e.max
-  const cara = c.createRadialGradient(x, y, r * 0.55, x, y, r)
-  cara.addColorStop(0, '#0e1014')
-  cara.addColorStop(0.75, '#22262e')
-  cara.addColorStop(1, '#12141a')
-  c.beginPath()
-  c.arc(x, y, r, 0, 7)
-  c.fillStyle = cara
-  c.fill()
-  const brillo = c.createLinearGradient(x - r, y - r, x + r * 0.3, y + r * 0.3)
-  brillo.addColorStop(0, 'rgba(190,200,220,0.20)')
-  brillo.addColorStop(0.55, 'rgba(190,200,220,0.04)')
-  brillo.addColorStop(0.56, 'rgba(0,0,0,0)')
-  c.fillStyle = brillo
-  c.fill()
-  const cromo = c.createLinearGradient(x, y - r, x, y + r)
-  cromo.addColorStop(0, '#f2f4f8')
-  cromo.addColorStop(0.45, '#8d939f')
-  cromo.addColorStop(0.75, '#d5d9e0')
-  cromo.addColorStop(1, '#5b606b')
-  arco(c, x, y, r - 2, 0, 360, 4, cromo)
-  if (e.rojoDesde !== undefined) arco(c, x, y, r - 8, ang(e.rojoDesde), ang(e.max), 6, '#c8161d')
-  const n = Math.round(e.max / e.paso) * e.menores
-  for (let i = 0; i <= n; i++) {
-    const v = (e.max * i) / n, mayor = i % e.menores === 0
-    const [x0, y0] = polar(x, y, r - 6, ang(v)), [x1, y1] = polar(x, y, r - (mayor ? 19 : 12), ang(v))
-    linea(c, x0, y0, x1, y1, mayor ? 3.4 : 1.6, mayor ? '#ffffff' : '#b9bfca')
-    if (mayor) {
-      const [tx, ty] = polar(x, y, r - 34, ang(v))
-      texto(c, String(Math.round(v)), tx, ty, e.grande ?? 18, '#f4f6fa', 600, 'center', true)
-    }
-  }
-  const disco = r * 0.56
-  c.beginPath()
-  c.arc(x, y, disco, 0, 7)
-  c.fillStyle = c.createPattern(carbono(), 'repeat')!
-  c.fill()
-  arco(c, x, y, disco, 0, 360, 2.5, '#787e89')
-  texto(c, e.unidad, x, y - disco * 0.55, 15, '#cfd4dd', 600, 'center', true)
-  aguja(c, x, y, r - 10, ang(e.valor))
-}
-
-function aguja(c: Ctx, x: number, y: number, largo: number, g: number) {
-  const [px, py] = polar(x, y, largo, g), [ax, ay] = polar(x, y, 5, g + 90), [bx, by] = polar(x, y, 5, g - 90)
-  c.save()
-  c.shadowColor = 'rgba(255,30,40,0.85)'
-  c.shadowBlur = 12
-  c.beginPath()
-  c.moveTo(ax, ay)
-  c.lineTo(px, py)
-  c.lineTo(bx, by)
-  c.closePath()
-  c.fillStyle = '#ff2b33'
-  c.fill()
-  c.restore()
-  c.beginPath()
-  c.arc(x, y, 13, 0, 7)
-  c.fillStyle = '#20232a'
-  c.fill()
-  arco(c, x, y, 13, 0, 360, 3, '#c6cbd3')
-}
-
 function barra(c: Ctx, x: number, y: number, ancho: number, lleno: number, rotulo: string) {
   texto(c, rotulo, x - 7, y, 13, '#c9ced8', 600, 'right', true)
   c.strokeStyle = '#8b919d'
@@ -129,79 +56,13 @@ function barra(c: Ctx, x: number, y: number, ancho: number, lleno: number, rotul
   c.fillRect(x + 1.5, y - 3.5, ancho * lleno, 7)
 }
 
-/** The light floor the real cluster draws under its centre column. */
-function piso(c: Ctx, x: number, y: number, ancho: number) {
-  const g = c.createLinearGradient(0, y - 34, 0, y + 6)
-  g.addColorStop(0, 'rgba(150,165,190,0)')
-  g.addColorStop(0.85, 'rgba(176,190,214,0.34)')
-  g.addColorStop(1, 'rgba(150,165,190,0)')
-  c.fillStyle = g
-  c.fillRect(x, y - 34, ancho, 40)
-}
+/** The dial's rev scale: 0..8 over 260 degrees from 230. */
+const angulo = (v: number) => 230 + (260 * v) / 8
 
-function relojes(c: Ctx, d: Datos) {
-  const R = 146, cy = PH / 2 + 2, izq = 168, der = PW - 168, medio = PW / 2
-  esfera(c, { x: izq, y: cy, r: R, max: 320, paso: 40, menores: 4, valor: d.kmh, unidad: 'km/h' })
-  esfera(c, { x: der, y: cy, r: R, max: 8, paso: 1, menores: 5, valor: d.rpm, unidad: 'x1000/min', rojoDesde: 6.6, grande: 22 })
-  texto(c, 'D', izq, cy + 46, 26, '#ffffff', 600)
-  texto(c, 'V8', der, cy + 48, 17, '#d5d9e0', 600, 'center', true)
-  columna(c, d, medio)
-  texto(c, '● ≡D', PW - 26, 292, 15, '#35d46a', 600, 'right')
-}
-
-function columna(c: Ctx, d: Datos, medio: number) {
-  texto(c, '18 °C', medio - 92, 22, 17, '#dfe3ea', 400, 'left')
-  texto(c, d.hora, medio + 92, 22, 17, '#dfe3ea', 400, 'right')
-  linea(c, medio - 96, 40, medio + 96, 40, 1.5, 'rgba(230,236,246,0.7)')
-  texto(c, String(d.kmh), medio - 4, 82, 58, '#ffffff', 600, 'center', true)
-  texto(c, 'km/h', medio + 38, 94, 17, '#dfe3ea', 400, 'left', true)
-  linea(c, medio - 82, 120, medio + 82, 120, 2, '#d3242b')
-  barra(c, medio - 44, 156, 122, 0.18, 'BOOST')
-  barra(c, medio - 44, 192, 122, 0.22, 'PS')
-  barra(c, medio - 44, 216, 122, 0.14, 'Nm')
-  piso(c, medio - 104, 262, 208)
-  texto(c, '24 318 km', medio, 290, 15, '#c9ced8', 400)
-}
-
-function franjaClima(c: Ctx, acento: string) {
-  linea(c, 18, PH - 34, PW - 18, PH - 34, 1, 'rgba(200,210,230,0.28)')
-  texto(c, '21.5 °C', 46, PH - 17, 17, '#cfd5df', 400, 'left')
-  texto(c, 'A/C   AUTO', PW / 2, PH - 17, 15, '#8f98a8', 600)
-  texto(c, '21.5 °C', PW - 46, PH - 17, 17, '#cfd5df', 400, 'right')
-  c.fillStyle = acento
-  c.fillRect(PW / 2 - 24, PH - 5, 48, 3)
-}
-
-/** The media display with the release: what the stop is for. */
-function media(c: Ctx, d: Datos) {
-  const fondo = c.createRadialGradient(PW * 0.62, PH * 0.5, 40, PW * 0.62, PH * 0.5, 460)
-  fondo.addColorStop(0, '#141a26')
-  fondo.addColorStop(1, '#07090d')
-  c.fillStyle = fondo
-  c.fillRect(0, 0, PW, PH)
-  texto(c, d.hora, 24, 20, 17, '#dfe3ea', 400, 'left')
-  texto(c, 'Multimedia', PW / 2, 20, 17, '#aab2c2', 400)
-  texto(c, '4G  ●', PW - 24, 20, 15, '#6fd0e8', 600, 'right')
-  linea(c, 18, 38, PW - 18, 38, 1.2, 'rgba(220,228,244,0.45)')
-  c.drawImage(d.portada, 26, 48, 222, 222)
-  texto(c, d.titulo, 274, 108, 68, '#ffffff', 600, 'left', false, 532)
-  texto(c, d.banda, 274, 168, 44, '#e9edf5', 600, 'left', false, 532)
-  texto(c, 'Sencillo', 274, 214, 22, '#8f98a8', 400, 'left')
-  c.fillStyle = '#323949'
-  c.fillRect(274, 250, 520, 5)
-  c.fillStyle = '#4cb4ff'
-  c.fillRect(274, 250, 196, 5)
-  c.beginPath()
-  c.arc(470, 252.5, 8, 0, 7)
-  c.fillStyle = '#ffffff'
-  c.fill()
-  franjaClima(c, '#4cb4ff')
-}
-
-/** AMG Supersport: one big rev counter with the speed inside, a mode grid and a night map. Faithful: grid, dial, map. Moved (the
- * dial at `x`, where the camera sees it): grid, map, dial. */
-function supersport(c: Ctx, d: Datos, x = PW / 2, ancho = PW) {
-  const y = 168, r = 138, movido = x !== PW / 2
+/** AMG Supersport, the part that never changes: a mode grid, a night map, and the glow and face under the rev counter, which sits
+ * at `x` in a display `ancho` wide. */
+function supersport(c: Ctx, d: Datos, x: number, ancho: number) {
+  const y = Y_ESFERA, r = R
   const lado = c.createLinearGradient(0, 0, ancho, 0)
   lado.addColorStop(0, '#05070c')
   lado.addColorStop(0.3, '#0b1730')
@@ -222,7 +83,7 @@ function supersport(c: Ctx, d: Datos, x = PW / 2, ancho = PW) {
     texto(c, b, cx + 2, cy + 19, 17, '#ffffff', 600, 'left', true)
   })
   // night map with the route
-  const m0 = movido ? 270 : x + r + 8, m1 = movido ? x - r - 10 : ancho - 18, dx = (m0 + m1) / 2 - 690
+  const m0 = 270, m1 = x - r - 10, dx = (m0 + m1) / 2 - 690
   c.save()
   c.beginPath()
   c.rect(m0, 34, m1 - m0, 232)
@@ -250,8 +111,7 @@ function supersport(c: Ctx, d: Datos, x = PW / 2, ancho = PW) {
   c.restore()
   texto(c, d.hora, (m0 + m1) / 2, 20, 17, '#e4e8ef', 400)
   texto(c, 'Autopista  ·  12 km', (m0 + m1) / 2, 284, 15, '#aab6cf', 400)
-  // the rev counter: red glow outside, 0..8 over 260 degrees
-  const DE = 230, ang = (v: number) => DE + (260 * v) / 8
+  // the rev counter: red glow outside
   const nucleo = c.createRadialGradient(x, y, 20, x, y, r)
   nucleo.addColorStop(0, '#05070c')
   nucleo.addColorStop(0.7, '#0c1a38')
@@ -263,24 +123,29 @@ function supersport(c: Ctx, d: Datos, x = PW / 2, ancho = PW) {
   c.save()
   c.shadowColor = '#ff1f2d'
   c.shadowBlur = 24
-  arco(c, x, y, r + 2, ang(0), ang(8), 5, '#ff2835')
+  arco(c, x, y, r + 2, angulo(0), angulo(8), 5, '#ff2835')
   c.restore()
-  arco(c, x, y, r - 8, ang(0), ang(d.rpm), 11, '#eef4ff')
-  arco(c, x, y, r - 8, ang(6.6), ang(8), 11, '#d3242b')
+}
+
+/** What the rev counter reads, drawn over that face, all of it within R of the centre at 0, 0. */
+function esfera(c: Ctx, l: Lectura) {
+  const x = 0, y = 0, r = R
+  arco(c, x, y, r - 8, angulo(0), angulo(l.rpm), 11, '#eef4ff')
+  arco(c, x, y, r - 8, angulo(6.6), angulo(8), 11, '#d3242b')
   for (let i = 0; i <= 40; i++) {
-    const [x0, y0] = polar(x, y, r - 15, ang(i / 5)), [x1, y1] = polar(x, y, r - (i % 5 ? 21 : 27), ang(i / 5))
+    const [x0, y0] = polar(x, y, r - 15, angulo(i / 5)), [x1, y1] = polar(x, y, r - (i % 5 ? 21 : 27), angulo(i / 5))
     linea(c, x0, y0, x1, y1, i % 5 ? 1.5 : 3, i % 5 ? '#8fa6d6' : '#ffffff')
     if (i % 5 === 0) {
-      const [tx, ty] = polar(x, y, r - 42, ang(i / 5))
+      const [tx, ty] = polar(x, y, r - 42, angulo(i / 5))
       texto(c, String(i / 5), tx, ty, 22, i / 5 >= 7 ? '#ff6068' : '#ffffff', 600, 'center', true)
     }
   }
   arco(c, x, y, 72, 0, 360, 2, 'rgba(150,185,255,0.55)')
   texto(c, 'km/h', x, y - 40, 15, '#aab6cf', 400)
-  texto(c, String(d.kmh), x - 3, y - 2, 68, '#ffffff', 600, 'center', true)
+  texto(c, String(l.kmh), x - 3, y - 2, 68, '#ffffff', 600, 'center', true)
   texto(c, 'R  N  D  P', x, y + 40, 17, '#8f9ab2', 600)
   texto(c, 'D', x + 9, y + 40, 19, '#ffc21a', 600)
-  const [ax, ay] = polar(x, y, r - 2, ang(d.rpm)), [bx, by] = polar(x, y, 76, ang(d.rpm))
+  const [ax, ay] = polar(x, y, r - 2, angulo(l.rpm)), [bx, by] = polar(x, y, 76, angulo(l.rpm))
   linea(c, bx, by, ax, ay, 5, '#ff2b33')
   texto(c, 'x1000/min', x, y + 74, 13, '#aab6cf', 400, 'center', true)
 }
@@ -323,39 +188,22 @@ function mediaSupersport(c: Ctx, d: Datos) {
   texto(c, '↩', PW - 42, PH - 31, 20, '#ffffff', 600)
 }
 
-/** 'a-la-vista': what the camera sees of the gauge side starts at its right end, so the speedometer sits there, large, and the rev
- * counter takes the hidden left. */
-function relojesALaVista(c: Ctx, d: Datos, velo: number) {
-  const cy = PH / 2 + 2, cuenta = 150
-  esfera(c, { x: cuenta, y: cy, r: 140, max: 8, paso: 1, menores: 5, valor: d.rpm, unidad: 'x1000/min', rojoDesde: 6.6, grande: 22 })
-  columna(c, d, (cuenta + velo) / 2 - 6)
-  esfera(c, { x: velo, y: cy, r: 153, max: 240, paso: 40, menores: 4, valor: d.kmh, unidad: 'km/h', grande: 24 })
-  // the digital speed in the dial itself, where the carbon disc is
-  c.beginPath()
-  c.arc(velo, cy + 34, 46, 0, 7)
-  c.fillStyle = 'rgba(7,9,13,0.9)'
-  c.fill()
-  texto(c, String(d.kmh), velo - 2, cy + 34, 60, '#ffffff', 600, 'center', true)
-}
-
 function rectRedondo(c: Ctx, x: number, y: number, w: number, h: number, r: number | number[]) {
   c.beginPath()
   c.roundRect(x, y, w, h, r)
 }
 
-export interface Plano { ancho: number; alto: number; x1: number; x2: number; corte: number }
-
-/** Draws the whole glass. `ancho` x `alto` in metres; x1 and x2 are where the gauge and media displays start, `corte` where a
- * moved dial's centre goes, 0 for none (all in metres from the glass's left edge). */
-export function dibujarTablero(canvas: HTMLCanvasElement, aspecto: Aspecto, d: Datos, p: Plano) {
-  const W = p.ancho * K, H = p.alto * K, c = canvas.getContext('2d')!
-  c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0)
+/** Draws the whole glass, `ancho` x `alto` metres, on `canvas`, and the dial on a small canvas of its own that covers `rect` of the
+ * big one (texture coordinates: left, bottom, width, height). `pintar` redraws the small one. */
+export function dibujarTablero(canvas: HTMLCanvasElement, d: Datos, ancho: number, alto: number, lectura: Lectura) {
+  const W = ancho * K, H = alto * K, sx = canvas.width / W, sy = canvas.height / H, c = canvas.getContext('2d')!
+  c.setTransform(sx, 0, 0, sy, 0, 0)
   c.fillStyle = '#030406'
   c.fillRect(0, 0, W, H)
   const y = (H - PH) / 2
-  const pantalla = (x: number, pintar: () => void, ancho = PW) => {
+  const pantalla = (x: number, pintar: () => void, largo = PW) => {
     c.save()
-    rectRedondo(c, x * K, y, ancho, PH, 8)
+    rectRedondo(c, x * K, y, largo, PH, 8)
     c.fillStyle = '#07090d'
     c.fill()
     c.clip()
@@ -363,12 +211,10 @@ export function dibujarTablero(canvas: HTMLCanvasElement, aspecto: Aspecto, d: D
     pintar()
     c.restore()
   }
-  // a moved dial reaches into the gap between the displays, to 6 mm short of the media screen
-  const largo = (p.x2 - 0.006 - p.x1) * K, corte = (p.corte - p.x1) * K
-  if (aspecto === 'a-la-vista') pantalla(p.x1, () => relojesALaVista(c, d, corte), largo)
-  else if (aspecto === 'supersport' && p.corte) pantalla(p.x1, () => supersport(c, d, corte, largo), largo)
-  else pantalla(p.x1, () => (aspecto === 'supersport' ? supersport(c, d) : relojes(c, d)))
-  pantalla(p.x2, () => (aspecto === 'supersport' ? mediaSupersport(c, d) : media(c, d)))
+  // the gauge display reaches into the gap, to 6 mm short of the media display
+  const largo = (X_MEDIA - 0.006 - X_RELOJES) * K
+  pantalla(X_RELOJES, () => supersport(c, d, (X_ESFERA - X_RELOJES) * K, largo), largo)
+  pantalla(X_MEDIA, () => mediaSupersport(c, d))
   // the glass's polished edge, and the ambient strip under it
   c.lineWidth = 3
   c.strokeStyle = 'rgba(190,202,226,0.22)'
@@ -377,8 +223,23 @@ export function dibujarTablero(canvas: HTMLCanvasElement, aspecto: Aspecto, d: D
   c.save()
   c.shadowColor = '#3d63ff'
   c.shadowBlur = 16
-  linea(c, 30, H - 7, W - 80, H - 7, 4, aspecto === 'supersport' ? '#b8202c' : '#3558e8')
+  linea(c, 30, H - 7, W - 80, H - 7, 4, '#b8202c')
   c.restore()
+
+  const cx = X_ESFERA * K, cy = y + Y_ESFERA
+  const x0 = Math.floor((cx - R) * sx), y0 = Math.floor((cy - R) * sy)
+  const w = Math.ceil((cx + R) * sx) - x0, h = Math.ceil((cy + R) * sy) - y0
+  const lienzo = (ancho: number, alto: number) => Object.assign(document.createElement('canvas'), { width: ancho, height: alto })
+  const fondo = lienzo(w, h), viva = lienzo(w, h), v = viva.getContext('2d')!
+  fondo.getContext('2d')!.drawImage(canvas, x0, y0, w, h, 0, 0, w, h)
+  const pintar = (l: Lectura) => {
+    v.setTransform(1, 0, 0, 1, 0, 0)
+    v.drawImage(fondo, 0, 0)
+    v.setTransform(sx, 0, 0, sy, cx * sx - x0, cy * sy - y0)
+    esfera(v, l)
+  }
+  pintar(lectura)
+  return { viva, pintar, rect: [x0 / canvas.width, 1 - (y0 + h) / canvas.height, w / canvas.width, h / canvas.height] as const }
 }
 
 /** The flat glass inside `g63_pantalla` (the mesh also holds a knob off the plane): its normal, axes and extent, in mesh space. */
@@ -442,25 +303,39 @@ export function geometriaTablero(pantalla: Mesh) {
 }
 
 /** Adds the glass to the screen mesh. The displays are its emissive light; the black sheet itself only reflects the night. */
-export function crearTablero(pantalla: Mesh, aspecto: Aspecto, datos: Datos, telefono: boolean, corte = aspecto === 'a-la-vista' ? 0.322 : 0) {
+export function crearTablero(pantalla: Mesh, datos: Datos, telefono: boolean, lectura: Lectura) {
   const { geometria, ancho, alto } = geometriaTablero(pantalla)
   const canvas = document.createElement('canvas')
   canvas.width = telefono ? 1536 : 2048
   canvas.height = Math.round((canvas.width * alto) / ancho)
-  const plano: Plano = { ancho, alto, x1: 0.06, x2: 0.385, corte }
-  dibujarTablero(canvas, aspecto, datos, plano)
-  const textura = new CanvasTexture(canvas)
-  textura.colorSpace = SRGBColorSpace
-  textura.anisotropy = 8
-  const material = new MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: 0.92, roughness: 0.16, metalness: 0, toneMapped: false })
-  const malla = new Mesh(geometria, material)
-  // the cab's lamps would flare on the sheet as white blobs: it reflects the night around it, faintly, not the lamps
+  const dibujo = dibujarTablero(canvas, datos, ancho, alto, lectura)
+  const textura = (lienzo: HTMLCanvasElement) => Object.assign(new CanvasTexture(lienzo), { colorSpace: SRGBColorSpace, anisotropy: 8 })
+  const entera = textura(canvas), viva = textura(dibujo.viva)
+  const material = new MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: entera, emissiveIntensity: 0.92, roughness: 0.16, metalness: 0, toneMapped: false })
   material.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = vec3(0.0);\nreflectedLight.indirectSpecular *= 0.22;')
+    s.uniforms.uEsfera = { value: viva }
+    s.uniforms.uRect = { value: new Vector4(...dibujo.rect) }
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uEsfera;\nuniform vec4 uRect;')
+      // sampled outside any branch, so the mip level is right up to the square's edge
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  vec2 uvE = (vEmissiveMapUv - uRect.xy) / uRect.zw;
+  vec3 esferaE = texture2D(uEsfera, uvE).rgb;
+  vec2 enE = step(vec2(0.0), uvE) * step(uvE, vec2(1.0));
+  totalEmissiveRadiance = mix(totalEmissiveRadiance, emissive * esferaE, enE.x * enE.y);`)
+      // the cab's lamps would flare on the sheet as white blobs: it reflects the night around it, faintly, not the lamps
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = vec3(0.0);\nreflectedLight.indirectSpecular *= 0.22;')
   }
+  const malla = new Mesh(geometria, material)
   malla.name = 'tablero'
   malla.userData.solo = true
   malla.renderOrder = 3
   pantalla.add(malla)
-  return malla
+  return {
+    malla,
+    pintar(l: Lectura) {
+      dibujo.pintar(l)
+      viva.needsUpdate = true
+    },
+  }
 }
