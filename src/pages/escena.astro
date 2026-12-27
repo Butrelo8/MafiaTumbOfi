@@ -44,6 +44,12 @@ const paradas = [
     #acciones a, #acciones button { min-height: 44px; padding: 0 12px; background: var(--panel); color: var(--text); border: 1px solid var(--gold); }
     #acciones a { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
     #acciones a:focus-visible, #acciones button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    /* icon over the word: at 360px there is no width to spare between the title and Contratar. Both states are the same size */
+    #acciones #sonido { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 8px; font-size: 13px; line-height: 16px; }
+    #sonido svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #acciones #sonido[aria-pressed='true'] { background: var(--gold); color: oklch(12% 0 0); }
+    #sonido .ondas, #sonido[aria-pressed='true'] .mudo { display: none; }
+    #sonido[aria-pressed='true'] .ondas { display: inline; }
     /* bottom right, above the tab bar's row: under the header it sat on each stop's "Saltar escena" */
     #creditos { position: fixed; z-index: 2; right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 60px); margin: 0; max-width: 46ch; padding: 2px 6px; border-radius: 4px; background: var(--panel); font-size: 11px; color: var(--muted); text-align: right; }
     #creditos a { color: inherit; }
@@ -124,7 +130,9 @@ const paradas = [
 </head>
 <body>
   <h1>Mafia Tumbada · en vivo</h1>
-  <header id="acciones"><button id="sonido" type="button" aria-pressed="false">Sonido</button><a href={bandSocialUrls.whatsapp} target="_blank" rel="noopener noreferrer">Contratar</a></header>
+  <header id="acciones"><button id="sonido" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3z" /><path class="mudo" d="M16 9.5l5 5M21 9.5l-5 5" /><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12" /></svg>Sonido
+  </button><a href={bandSocialUrls.whatsapp} target="_blank" rel="noopener noreferrer">Contratar</a></header>
   <picture id="respaldo" aria-hidden="true">
     <source media="(min-width: 601px)" srcset="/prototipo/r3-1-h.webp" />
     <img src="/prototipo/r3-1-v.webp" alt="" />
@@ -178,7 +186,7 @@ const paradas = [
   <p id="creditos">Autos low-poly de Quaternius (CC0).</p>
   <script>
     import { trackClicks, trackPageview } from '../lib/clickEvents'
-    import { bocina } from '../scripts/bocina'
+    import { bocina, callar } from '../scripts/bocina'
     import { trasPintar } from '../lib/trasPintar'
     import { placaCue } from '../scripts/placaCue'
     trackPageview(document)
@@ -186,7 +194,11 @@ const paradas = [
     placaCue()
     document.getElementById('sonido')?.addEventListener('click', (e) => {
       const button = e.currentTarget as HTMLButtonElement
-      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
+      const prender = button.getAttribute('aria-pressed') !== 'true'
+      button.setAttribute('aria-pressed', String(prender))
+      // inside the tap, or the browser will not let the audio start
+      if (prender) bocina()
+      else callar()
     })
     document.getElementById('placa-whatsapp')?.addEventListener('click', bocina)
     const sections = [...document.querySelectorAll('main section')]
