@@ -18,6 +18,18 @@ and the board follow its hex values. One override: the yellow chevrons stay (the
 
 The game no longer loads `/vivo/`'s road, pool, treeline or shop pictures; `/escena/` still does.
 
+## Toll plaza (plan, not built)
+
+1. Each lane runs through its own open booth, barrier already up; four islands (both edges and the two lane lines).
+2. Where: road metres 320-348 of the slice (tramo 3), so the overpass at 336 m moves to another tramo. Then the drive loops.
+3. Fair: `crearPista` gives no row of cars in the 48 m of `s` (60 road metres) before the booths, and one coin trail a lane.
+4. `s` and road metres differ (road = 1.25 s); the slice comes back every 307.2 m of `s`. Cars may roll through: same lanes.
+5. Beside the islands (about 0.4 s) a swipe is held and done on the way out; an island never counts as a hit.
+6. Camera is at 9.6 m: any roof or beam over our lanes starts at 10.6 m or higher, or there is none.
+7. Draw calls: 0 more if it is vertex colour, merged into the tramo mesh; 1 more with a texture. No room for over 2.
+8. Model: island with booth as one node (we repeat it), barrier arm up, gantry apart; island at most 0.9 m wide, 12 m long.
+9. Model: booth at most 3 m tall, about 3,000 triangles an island, one material, under 60 KB or it loads after the start.
+
 ## Photos (reference only, none shipped)
 
 Numbers are those of the contact sheet `~/cc-out/mto-juego/mundo/fotos-referencia.jpg` (Astra cites them).
