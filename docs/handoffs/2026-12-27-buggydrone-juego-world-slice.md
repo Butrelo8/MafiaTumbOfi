@@ -43,13 +43,16 @@ draw calls 102 at worst with everything forced on screen (was 108), limit 110. N
 ## Houses, plants, two sides (done, 15:40)
 Briefs `mothership/docs/queue/2026-12-27-mto-game-houses.md` (its 14:50 correction: no palm or wide-tree models) and
 smolship's 15:02 message (the owner wants more variety between the sides and among the houses). Rules in
-`docs/juego-mundo.md`. Stills `~/cc-out/mto-juego/mundo/r9/`, preview on 4586 `~/cc-out/mto-juego-preview-mundo-r9`.
+`docs/juego-mundo.md`. Stills `~/cc-out/mto-juego/mundo/r9/`, preview on 4586 `~/cc-out/mto-juego-preview-mundo-r9b`.
+First load 2,931,070 B; draw calls 102 at worst; longest task after Jugar with the CPU 4x slower 57-85 ms (the previous
+build: 58-81). The next brief is `mothership/docs/queue/2026-12-27-mto-game-variety.md`.
 - Next slice (not started): four more buildings (two-storey, long house, corner shop, chapel) and props (wall, water tower,
   power poles, billboard, corn, cows, old pickup), made by another drone, same single material. Buildings: a line each in
   `EDIFICIOS` (and in the blocked-models pattern of `probar.mjs`). A two-storey or long one may need a larger `ALCANCE_CASA`
   and wider plot spacing; the tests say so.
 - A stray preview server I started by mistake listens on 4590 (kill is denied to me).
 - gotchas: a feature that waits "until it has gone round" on a road that restarts at 0 hid it in every later run -> reset the limit on a new game, and still a second run, not only the first.
+- gotchas: a model merge done at once after the start stalled a 4x-throttled page 200-300 ms, which no stepped check shows -> yield with `setTimeout` between stretches and measure with a `longtask` observer.
 - gotchas: a test on the placement table passed while a later filter deleted the placed trees -> assert on the filter's output.
 
 ## State

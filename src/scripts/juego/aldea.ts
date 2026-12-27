@@ -21,18 +21,24 @@ const modulo = (a: number, n: number) => ((a % n) + n) % n
 /** A lit window or lamp of the village: its place (`d` road metres into the pattern) and where its pool falls. */
 export interface Luz { d: number; en: [number, number, number]; suelo: [number, number, number] }
 
-export function crearAldea(modelos: Partial<Record<string, Object3D>>) {
+/** Built a stretch at a time, handing the page back in between: the road is already going by, and on a phone the whole of it
+ * at once stops the game for over a quarter of a second. */
+export async function crearAldea(modelos: Partial<Record<string, Object3D>>) {
   const pos: number[] = [], col: number[] = [], sitio: number[] = [], luces: Luz[] = [], inicios: number[] = []
   const M = new Matrix4(), giro = new Quaternion(), ARRIBA = new Vector3(0, 1, 0), uno = new Vector3(1, 1, 1)
   const a = new Vector3(), b = new Vector3(), n = new Vector3(), pintura = new Color(), hsl = { h: 0, s: 0, l: 0 }
 
+  // each model's corners, three a face, worked out once
+  const sueltas = new Map(Object.entries(modelos).map(([nombre, raiz]) => {
+    let malla: Mesh | undefined
+    raiz!.traverse((o) => { if (!malla && (o as Mesh).isMesh) malla = o as Mesh })
+    return [nombre, malla!.geometry.index ? malla!.geometry.toNonIndexed() : malla!.geometry]
+  }))
+
   /** One building, `d` metres along the pattern (`casa.d`, or that again past its end). */
   function poner(casa: Casa, d: number) {
-    const raiz = modelos[casa.modelo]
-    if (!raiz) return
-    let malla: Mesh | undefined
-    raiz.traverse((o) => { if (!malla && (o as Mesh).isMesh) malla = o as Mesh })
-    const geo = malla!.geometry.index ? malla!.geometry.toNonIndexed() : malla!.geometry
+    const geo = sueltas.get(casa.modelo)
+    if (!geo) return
     // its front (+z) to the road and to the drivers coming up; the board faces the drivers
     const vuelta = casa.modelo === 'aviso' ? casa.giro : -casa.lado * (Math.PI / 2 - 0.45) + casa.giro
     const x = equis(casa.lado, casa.e), y = altura(casa.lado, casa.e, casa.d) - 0.08
@@ -67,6 +73,8 @@ export function crearAldea(modelos: Partial<Record<string, Object3D>>) {
 
   const casas = poblado(), plantas = plantasAldea()
   for (let d0 = 0; d0 < ALDEA + COLA; d0 += TROZO) {
+    // a timer, not the next frame: the stills' clock holds the frames
+    await new Promise((ok) => setTimeout(ok, 0))
     inicios.push(sitio.length)
     const otra = d0 >= ALDEA ? ALDEA : 0, aqui = (d: number) => d >= d0 - otra && d < d0 - otra + TROZO
     for (const casa of casas) if (aqui(casa.d)) poner(casa, casa.d + otra)

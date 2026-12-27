@@ -124,7 +124,7 @@ export function crearProps(
   for (let i = 0; i < 64; i++) luces.setColorAt(i, new Color())
   luces.count = 0
   let brazos: InstancedMesh | null = null, camion: InstancedMesh | null = null, alto = -1, pedido = false, llegados = 0
-  let aldea: ReturnType<typeof crearAldea> | null = null, recorrido = 0
+  let aldea: Awaited<ReturnType<typeof crearAldea>> | null = null, recorrido = 0
   const tinte = new Color()
   // a house's window and the pool in front of it
   const VENTANA_CASA = foco([0, 0, 0], frente, 1.5, 1.3, '255,176,84', 0.55), PATIO = foco([0, 0, 0], plano, 4.6, 4, '255,160,70', 0.42)
@@ -281,7 +281,7 @@ export function crearProps(
     const todos = await Promise.allSettled(MODELOS.map((m) => cargar(`/juego/${m}.glb`)))
     const modelos = Object.fromEntries(todos.flatMap((r, i) => (r.status === 'fulfilled' ? [[MODELOS[i], r.value.scene]] : [])))
     if (!Object.keys(modelos).length) throw new Error('no village')
-    const a = crearAldea(modelos)
+    const a = await crearAldea(modelos)
     a.mover(recorrido)
     await preparar(a.malla)
     a.llega(recorrido)
