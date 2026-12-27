@@ -20,6 +20,10 @@ Their reference photos: `~/cc-out/mto-juego/conceptos/refs/` (`carretera-letrero
 - Terrain section, ditch, sky and ridges stay as Astra described.
 - Models come from Tripo after the concepts; generation is another drone's job. Spend no credits.
 
+## Now (smolship, 07:28)
+Brief: `/home/black/projects/mothership/docs/queue/2026-12-27-mto-game-tacos-toll.md` (taco trailer + toll plaza). Same worktree;
+preview on 4586. Order: rules and tests, plaza, trailer, checks. Report in 6 lines and stay open.
+
 ## State
 Rebased on `main` (`9fc7efc`) on 2026-12-27 05:00; the old head is kept on the local branch `cc/frfrdrone-antes-rebase`
 (`572ee65`), delete it once the merge is in. Latest rounds: world up to `cbaf7ab` (dark dry field, round scrub, brown cut),
