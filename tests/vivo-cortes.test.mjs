@@ -43,9 +43,22 @@ test('la dona queda redonda, suave y en su posición original', () => {
   const dona = carga.nodes.find((n) => n.name === 'k3_dona.004')
   assert.deepEqual(dona.translation, [1.7200000286102295, 2.1764628887176514, 1.0551999807357788])
   const donaPrimitiva = carga.meshes[dona.mesh].primitives[0]
-  assert.equal(carga.accessors[donaPrimitiva.indices].count / 3, 1152)
+  // finer since 2026-12-27, to give under the net's cords (scripts/vivo-carga.py), with their shade in its vertex colour
+  assert.equal(carga.accessors[donaPrimitiva.indices].count / 3, 10240)
+  assert.ok(donaPrimitiva.attributes.COLOR_0 !== undefined)
   const bounds = carga.accessors[donaPrimitiva.attributes.POSITION]
   for (const [axis, diameter] of [[0, 0.844], [1, 0.244], [2, 0.844]]) {
-    assert.ok(Math.abs(bounds.max[axis] - bounds.min[axis] - diameter) < 0.002)
+    assert.ok(Math.abs(bounds.max[axis] - bounds.min[axis] - diameter) < 0.012) // the dents
   }
+  // the net goes over it, not round it: cords reach above its crest (y 2.298), over its footprint (to z 1.30)
+  const red = carga.meshes[carga.nodes.find((n) => n.name === 'carga_red').mesh].primitives[0]
+  assert.ok(carga.accessors[red.attributes.POSITION].max[2] > 1.29)
+})
+
+test('cada calca de la carga lleva coordenadas: sin ellas no se ve', () => {
+  const carga = glb('parada-carga')
+  const con = carga.nodes.filter((n) => /^k3_/.test(n.name)).flatMap((n) => carga.meshes[n.mesh].primitives
+    .filter((p) => carga.materials[p.material].name === 'calcas_atlas').map((p) => [n.name, p.attributes.TEXCOORD_0 !== undefined]))
+  // one of each of the seven, the two cases carrying two each; the second guitar case has none
+  assert.deepEqual(con.sort(), ['k3_bolsa', 'k3_guitarra_a', 'k3_maleta_a', 'k3_maleta_b', 'k3_mochila'].map((n) => [n, true]))
 })
