@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test'
 import type { BufferGeometry } from 'three'
-import { adornos, altura, BORDE, CALZADA, contrario, CONTRARIA, GALIBO, GRUPOS, inicioTramo, PERIODO, TRAMO, TRAMOS } from './juegoOrilla'
+import { adornos, altura, BLANCA, BORDE, CALZADA, ESPEJO, contrario, CONTRARIA, GALIBO, GRUPOS, inicioTramo, PERIODO, TRAMO, TRAMOS } from './juegoOrilla'
 import { mallasTramo } from './juegoMallas'
 import { xCarril } from './juegoPatrones'
 
-/** Triangles of `g` that reach over a carriageway or the median lower than the overpass clears. */
+/** Triangles of `g` that hang over the lanes or the median lower than the overpass clears, or over a shoulder lower than
+ * 4.8 m, where only the direction board reaches. */
 function sobreLaCalzada(g: BufferGeometry | null) {
   if (!g) return 0
   const p = g.attributes.position
@@ -12,7 +13,9 @@ function sobreLaCalzada(g: BufferGeometry | null) {
   for (let i = 0; i < p.count; i += 3) {
     const xs = [p.getX(i), p.getX(i + 1), p.getX(i + 2)], y = Math.min(p.getY(i), p.getY(i + 1), p.getY(i + 2))
     // a millimetre for Float32
-    if (Math.max(...xs) > CALZADA.izq + 0.001 && Math.min(...xs) < CALZADA.der - 0.001 && y < GALIBO - 0.001) n++
+    const sobre = (a: number, b: number) => Math.max(...xs) > a + 0.001 && Math.min(...xs) < b - 0.001
+    if (sobre(ESPEJO - BLANCA, BLANCA) && y < GALIBO - 0.001) n++
+    else if (sobre(CALZADA.izq, CALZADA.der) && y < 4.8) n++
   }
   return n
 }

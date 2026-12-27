@@ -2,7 +2,7 @@
 // night's light is painted into them) and one of painted surfaces. All made here; nothing downloaded. The tyre shop is a
 // plain grey box of its size until its model exists.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Euler, IcosahedronGeometry, Matrix4, Quaternion, Vector3 } from 'three'
-import { altura, BORDE, enCorte, enPatio, equis, ESPEJO, fuera, GALIBO, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
+import { altura, BORDE, CALZADA, enCorte, enPatio, equis, ESPEJO, fuera, GALIBO, PERIODO, TRAMO, type Adorno } from './juegoOrilla'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
 const ICO = new IcosahedronGeometry(1, 1), CAJA = new BoxGeometry(1, 1, 1).toNonIndexed()
@@ -10,6 +10,17 @@ const ICO = new IcosahedronGeometry(1, 1), CAJA = new BoxGeometry(1, 1, 1).toNon
 const HUECO = 0x4c4c52
 
 type V = [number, number, number]
+/** Three angular rocks: flat bottoms, chipped tops. */
+const PIEDRAS = [0, 1, 2].map((v) => {
+  const g = new IcosahedronGeometry(1, 0), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const q = new Vector3().fromBufferAttribute(p, i)
+    // a corner shared by several faces moves the same way in each
+    q.multiplyScalar(0.68 + 0.62 * ruido(Math.round(q.x * 10), Math.round(q.y * 10), Math.round(q.z * 10) + v * 17))
+    p.setXYZ(i, q.x, Math.max(-0.35, Math.min(0.72, q.y)), q.z)
+  }
+  return g
+})
 /** Smooth noise over the field, repeating with the slice: broad patches without edges. */
 function manchas(e: number, d: number, lado: number) {
   const u = e / 11, v = (((d % PERIODO) + PERIODO) % PERIODO) / 12, i = Math.floor(u), j = Math.floor(v), n = PERIODO / 12
@@ -19,21 +30,21 @@ function manchas(e: number, d: number, lado: number) {
 }
 /** The ground's colour in the strip around `zona` metres out, at the corner `e` out and `d` along. */
 function suelo(lado: number, zona: number, d: number, e: number) {
-  // dry country: olive and straw, never a bright green
-  const c = new Color(zona < 2 ? 0x38321f : zona < 2.6 ? 0x34301b : zona < 4.1 ? 0x1d1a10 : 0x3a351d)
+  // dry country: olive ground and straw patches, a soft bank behind the gravel
+  const c = new Color(zona < 2 ? 0x38321f : zona < 2.6 ? 0x33321f : zona < 4.1 ? 0x25271c : 0x3a4027)
   const mancha = (a: number, b: number) => Math.min(1, Math.max(0, a * b - (b - 1) / 2))
-  if (zona >= 7) c.setHex(0x222213).lerp(new Color(0x41381f), mancha(manchas(e, d, lado), 2.4))
+  if (zona >= 7) c.setHex(0x40462a).lerp(new Color(0x565333), mancha(manchas(e, d, lado), 2.4))
   // bare earth in long streaks on the bank
-  if (zona > 3.8 && zona < 11) c.lerp(new Color(0x4a3420), Math.min(1, Math.max(0, manchas(e * 8 + 40, d, lado) * 5 - 2.6)))
+  if (zona > 3.8 && zona < 11) c.lerp(new Color(0x574033), Math.min(1, Math.max(0, manchas(e * 8 + 40, d, lado) * 5 - 2.6)))
   const corte = Math.min(1, enCorte(lado, d) * 2)
-  // the cut's red earth and its straw lip
-  if (zona > 3.8 && zona < 9) c.lerp(new Color(0x5a2c1c).multiplyScalar(0.7 + 0.5 * ruido(Math.round(d / 2), e)), corte)
-  if (zona >= 9 && zona < 11) c.lerp(new Color(0x4a3f20), corte)
+  // the cut's earth and its scrubby lip
+  if (zona > 3.8 && zona < 9) c.lerp(new Color(0x654235).multiplyScalar(0.8 + 0.35 * ruido(Math.round(d / 2), e)), corte)
+  if (zona >= 9 && zona < 11) c.lerp(new Color(0x474a2a), corte)
   // the shop's dirt apron
   if (zona < 24) c.lerp(new Color(0x2e261b), enPatio(lado, d) * (zona < 2 ? 0.4 : 1))
   return c
 }
-export const ruido = (a: number, b: number, c = 0) => {
+export function ruido(a: number, b: number, c = 0) {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
   return s - Math.floor(s)
 }
@@ -61,6 +72,7 @@ const PASO_Z = 4
 /** Builds one tramo. `gris` paints every face the same grey, for judging shape. */
 export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
   const solido = new Malla(), letrero = new Malla()
+  let sombra: BufferGeometry | null = null
   const color = new Color()
   const d0 = indice * TRAMO
 
@@ -130,8 +142,8 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       for (let z = 0; z < TRAMO; z += PASO_Z) {
         const esquina = (e: number, zz: number) => {
           const d = d0 + zz
-          // the gravel's outer edge is broken, the same for the strips on both its sides
-          const ee = e === CORTES[1] ? e + (ruido(d % PERIODO, lado) - 0.5) * 0.7 : e
+          // the gravel's edge and the ditch's are broken, the same for the strips on both sides of each
+          const ee = e >= CORTES[1] && e <= CORTES[3] ? e + (ruido(d % PERIODO, lado, e) - 0.5) * 0.5 : e
           return { p: new Vector3(equis(lado, ee), altura(lado, ee, d), -zz), e: ee, d }
         }
         const q = [esquina(CORTES[i], z), esquina(CORTES[i + 1], z), esquina(CORTES[i + 1], z + PASO_Z), esquina(CORTES[i], z + PASO_Z)]
@@ -158,7 +170,7 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
     tri([vec([base[0] - (lx / l) * ancho, base[1], base[2] - (lz / l) * ancho]), vec([base[0] + (lx / l) * ancho, base[1], base[2] + (lz / l) * ancho]), vec(punta)], hex, [k0, k0, k1])
   }
   /** Olive and straw. */
-  const SECOS = [0x4a4526, 0x3a3a20, 0x584c29, 0x32361f], HOJAS = [0x2f361c, 0x3b3a1f, 0x272f1a, 0x43401f]
+  const SECOS = [0x40462a, 0x565333, 0x4b5030, 0x34391f], HOJAS = [0x293b29, 0x33402a, 0x2f3a24, 0x3b4028]
 
   for (const o of lista) {
     const { x, medio, alto } = o, z = -o.z, s = o.n, d = d0 + o.z, lado = x > 0 ? 1 : -1, e = fuera(x)
@@ -173,14 +185,17 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
         }
         break
       }
+      // thorn scrub: low, irregular clumps on short crooked stems
       case 'arbusto': {
-        for (let k = 0; k < 3; k++) {
-          const t = k * 2.1 + r(k) * 1.2
-          bola([x + Math.cos(t) * medio * 0.3, y + alto * (0.3 + 0.2 * r(k + 9)), z + Math.sin(t) * medio * 0.3], [medio * 0.5, alto * 0.4, medio * 0.5], verde, s + k, [y, alto * 0.8])
-        }
-        for (let k = 0; k < 12; k++) {
-          const t = k * 0.52 + r(k), h = y + alto * (0.3 + 0.55 * r(k + 20))
-          hoja([x + Math.cos(t) * medio * 0.45, h, z + Math.sin(t) * medio * 0.45], [x + Math.cos(t) * medio * 0.95, h + alto * 0.25 * (r(k + 30) - 0.2), z + Math.sin(t) * medio * 0.95], 0.1, verde, 1, 1.6)
+        for (let k = 0; k < 5; k++) {
+          const t = k * 1.26 + r(k) * 1.4, a = medio * (k ? 0.25 + 0.3 * r(k + 5) : 0), h = alto * (0.3 + 0.45 * r(k + 9))
+          const c: V = [x + Math.cos(t) * a, y + h, z + Math.sin(t) * a]
+          rama([x, y - 0.05, z], c, 0.035, 0.012, 0x3a3026)
+          forma(PIEDRAS[(s + k) % 3], matriz(c, [medio * 0.4, alto * 0.26, medio * 0.4], [0, t, 0]), verde, [y - alto * 0.3, alto])
+          for (let j = 0; j < 3; j++) {
+            const v = t + (j - 1) * 1.3
+            hoja(c, [c[0] + Math.cos(v) * medio * 0.62, c[1] + alto * (0.34 * r(k * 3 + j) - 0.08), c[2] + Math.sin(v) * medio * 0.62], 0.07, verde, 0.9, 1.6)
+          }
         }
         break
       }
@@ -217,14 +232,15 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       case 'agave': {
         for (let k = 0; k < 16; k++) {
           const t = k * 2.4 + r(k), fuerte = k < 6 ? 0.45 : 1
-          hoja([x, y - 0.05, z], [x + Math.cos(t) * medio * fuerte, y + alto * (k < 6 ? 0.95 : 0.3 + 0.35 * r(k + 2)), z + Math.sin(t) * medio * fuerte], medio * 0.14, k % 2 ? 0x3f4c38 : 0x505a40, 0.6, 1.5)
+          hoja([x, y - 0.05, z], [x + Math.cos(t) * medio * fuerte, y + alto * (k < 6 ? 0.95 : 0.3 + 0.35 * r(k + 2)), z + Math.sin(t) * medio * fuerte], medio * 0.14, k % 2 ? 0x405747 : 0x526b58, 0.6, 1.5)
         }
         break
       }
-      // a rock sunk into the slope it lies on; `alto` is its radius
+      // a rock set into the slope it lies on so that it stands out as a ledge, longer along the road than it is tall; `alto` is its radius
       case 'roca': {
-        const m = (altura(lado, e + 0.5, d) - altura(lado, e - 0.5, d)), l = Math.hypot(m, 1), hunde = alto * 0.4
-        bola([x + (lado * m * hunde) / l, y - hunde / l, z], [alto, alto * (0.6 + 0.35 * r(1)), alto * (0.8 + 0.4 * r(2))], [0x7a5438, 0x634836, 0x8a6644, 0x533e31][s % 4], s, [y - alto * 0.5, alto * 1.3])
+        const m = (altura(lado, e + 0.5, d) - altura(lado, e - 0.5, d)), l = Math.hypot(m, 1), hunde = alto * 0.12
+        const donde: V = [x + (lado * m * hunde) / l, y - hunde / l + alto * 0.08, z]
+        forma(PIEDRAS[s % 3], matriz(donde, [alto * (0.95 + 0.2 * r(1)), alto * (0.62 + 0.25 * r(2)), alto * (1.15 + 0.5 * r(3))], [0, r(4) - 0.5, (r(5) - 0.5) * 0.3]), [0x786655, 0x6c5c4c, 0x826f5a][s % 3], [y - alto * 0.55, alto * 1.1])
         break
       }
       case 'monte': {
@@ -257,54 +273,78 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
       }
       case 'km': {
         caja([x, y + 0.5, z], [0.07, 1, 0.07], 0x77766d)
-        tablero([[x - 0.34, y + 0.95, z + 0.04], [x + 0.34, y + 0.95, z + 0.04], [x + 0.34, y + alto, z + 0.04], [x - 0.34, y + alto, z + 0.04]], [0, 0, 0.1875, 1])
+        tablero([[x - 0.34, y + 0.95, z + 0.04], [x + 0.34, y + 0.95, z + 0.04], [x + 0.34, y + alto, z + 0.04], [x - 0.34, y + alto, z + 0.04]], [0, 0.02, 0.15, 0.98])
         break
       }
-      // the green direction sign on one white post
+      // the green board cantilevered over the shoulder from a tall white post, as on the owner's road
       case 'senal': {
-        caja([x, y + 1.9, z - 0.1], [0.2, 4, 0.2], 0xb4b6b4)
-        caja([x, y + 0.05, z - 0.1], [0.6, 0.3, 0.6], 0x6a6a66)
-        const a = y + alto - 0.9, b = y + alto
-        tablero([[x - medio, a, z], [x + medio, a, z], [x + medio, b, z], [x - medio, b, z]], [0.21875, 0.4375, 0.96875, 1])
+        caja([x, (alto + y) / 2, z - 0.2], [0.28, alto - y, 0.28], 0xb9bdb8)
+        caja([x, y + 0.1, z - 0.2], [0.75, 0.35, 0.75], 0x6a6a66)
+        for (const h of [5.3, 6.2]) caja([x - 1.9, h, z - 0.12], [3.8, 0.1, 0.1], 0x8d918e)
+        tablero([[x - 3.95, 5, z], [x - 0.15, 5, z], [x - 0.15, 6.5, z], [x - 3.95, 6.5, z]], [0.1875, 0.02, 0.9375, 0.98])
         break
       }
       // a corrugated beam on posts, with orange reflectors, facing the road
       case 'riel': {
         const largo = o.largo
-        // two ridges and the groove between them: heights and how far each line stands toward the road
-        const perfil: [number, number][] = [[0.44, 0], [0.53, 0.07], [0.61, 0], [0.69, 0.07], [0.78, 0]]
-        const tonos = [0x7d828a, 0x585d65, 0x8a8f96, 0x666b73]
-        for (let k = 0; k < 4; k++) {
+        // the W profile: the height of each fold and how far it stands toward the road
+        const perfil: [number, number][] = [[0.48, 0], [0.55, 0.08], [0.62, 0.01], [0.66, 0.01], [0.715, 0.08], [0.745, 0.08], [0.8, 0]]
+        const tonos = [0x414b50, 0x414b50, 0x293237, 0x707978, 0x98a1a0, 0x707978]
+        for (let k = 0; k < tonos.length; k++) {
           const [a, p] = perfil[k], [b, q] = perfil[k + 1]
           cara([[x - p, a, z + largo], [x - p, a, z - largo], [x - q, b, z - largo], [x - q, b, z + largo]], tonos[k])
         }
-        for (const dz of [-1, 1]) caja([x + 0.06, (0.72 + y) / 2, z + dz], [0.09, 0.72 - y + 0.1, 0.12], 0x55595f)
-        cara([[x - 0.09, 0.57, z + 0.09], [x - 0.09, 0.57, z - 0.09], [x - 0.09, 0.69, z - 0.09], [x - 0.09, 0.69, z + 0.09]], 0xff8a1e)
+        for (const dz of [-1, 1]) caja([x + 0.06, (0.74 + y) / 2, z + dz], [0.09, 0.74 - y + 0.1, 0.12], 0x4a5055)
+        cara([[x - 0.09, 0.59, z + 0.09], [x - 0.09, 0.59, z - 0.09], [x - 0.09, 0.69, z - 0.09], [x - 0.09, 0.69, z + 0.09]], 0xff8a1e)
+        break
+      }
+      // the narrow black and yellow marker where the rail starts and ends
+      case 'tope': {
+        caja([x, (y + 0.5) / 2, z - 0.02], [0.08, 0.5 - y + 0.1, 0.08], 0x4a5055)
+        for (let k = 0; k < 5; k++) cara([[x - medio, 0.5 + k * 0.14, z], [x + medio, 0.5 + k * 0.14, z], [x + medio, 0.64 + k * 0.14, z], [x - medio, 0.64 + k * 0.14, z]], k % 2 ? 0x14120c : 0xb78b27)
         break
       }
       // a yellow board with a black arrowhead, on a post; dimmer than the coins
       case 'chevron': {
         const a = 0.75, b = 1.95, c = (a + b) / 2
         caja([x, (a + y) / 2, z - 0.04], [0.09, a - y + 0.1, 0.09], 0x9a9c98)
-        cara([[x - medio, a, z], [x + medio, a, z], [x + medio, b, z], [x - medio, b, z]], 0xc48f10)
+        cara([[x - medio, a, z], [x + medio, a, z], [x + medio, b, z], [x - medio, b, z]], 0xb78b27)
         for (const s of [-1, 1]) cara([[x - 0.26, c + s * 0.5, z + 0.02], [x + 0.02, c + s * 0.5, z + 0.02], [x + 0.3, c, z + 0.02], [x + 0.02, c, z + 0.02]], 0x14120c)
         break
       }
-      // the overpass: deck and parapet above the camera, piers on land only, earth ramps at its far ends
+      // the overpass, from the lowest beam up: three girders, the slab's lip, a concrete parapet with its painted cap;
+      // T-headed piers on land, earth banks holding its ends; its own shade is painted on the road
       case 'puente': {
-        const centro = ESPEJO / 2, medioTablero = 62, techo = GALIBO + 1.2
-        caja([centro, GALIBO + 0.6, z], [medioTablero * 2, 1.2, 5], 0x5b5d60)
-        for (const dz of [-2.4, 2.4]) caja([centro, techo + 0.45, z + dz], [medioTablero * 2, 0.9, 0.22], 0x74767a)
-        for (const lado of [-1, 1]) {
-          for (const fueraDe of [2.4, 17]) {
-            const px = equis(lado, fueraDe), py = altura(lado, fueraDe, d) - 0.3
-            caja([px, (GALIBO + py) / 2, z], [1.1, GALIBO - py, 3], 0x66686b)
-            caja([px, GALIBO - 0.35, z], [2, 0.7, 4.6], 0x595b5e)
-          }
-          const orilla = centro + lado * medioTablero, pie = orilla + lado * 24
-          for (const dz of [2.6, -2.6]) tri([vec([orilla, -0.6, z + dz]), vec([pie, -0.6, z + dz]), vec([orilla, techo, z + dz])], 0x2a2716, [1, 1, 1])
-          cara([[orilla, techo, z + 2.6], [pie, -0.6, z + 2.6], [pie, -0.6, z - 2.6], [orilla, techo, z - 2.6]], 0x343019)
+        const centro = ESPEJO / 2, medioT = 40, G = GALIBO
+        const FRENTE = 0x555451, HUNDIDO = 0x343639, BAJO = 0x202328
+        /** A block with a flat colour a face; only the faces the camera can see (it looks up at them from in front). */
+        const bloque = (c: V, t: V, frente: number, lados: number, bajo: number) => {
+          const x0 = c[0] - t[0] / 2, x1 = c[0] + t[0] / 2, y0 = c[1] - t[1] / 2, y1 = c[1] + t[1] / 2, z0 = c[2] - t[2] / 2, z1 = c[2] + t[2] / 2
+          cara([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], frente)
+          cara([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], bajo)
+          for (const lx of [x0, x1]) cara([[lx, y0, z0], [lx, y0, z1], [lx, y1, z1], [lx, y1, z0]], lados)
         }
+        for (const dz of [-1.7, 0, 1.7]) bloque([centro, G + 0.325, z + dz], [medioT * 2, 0.65, 0.5], HUNDIDO, HUNDIDO, BAJO)
+        bloque([centro, G + 0.775, z], [medioT * 2, 0.25, 5.6], FRENTE, FRENTE, BAJO)
+        bloque([centro, G + 1.25, z + 2.62], [medioT * 2, 0.7, 0.3], FRENTE, HUNDIDO, BAJO)
+        bloque([centro, G + 1.675, z + 2.65], [medioT * 2, 0.15, 0.4], 0x9b7336, 0x7a5a2a, BAJO)
+        for (const lado of [-1, 1]) {
+          for (const fueraDe of [3.2, 17]) {
+            const px = equis(lado, fueraDe), py = altura(lado, fueraDe, d), cuello = G - 1
+            bloque([px, (cuello + py - 0.3) / 2, z], [1.2, cuello - py + 0.3, 2.6], FRENTE, HUNDIDO, BAJO)
+            // the head, 3.5 m wide on two sloping haunches
+            const zf = z + 1.9, za = z - 1.9
+            cara([[px - 0.6, cuello, zf], [px + 0.6, cuello, zf], [px + 1.75, G - 0.3, zf], [px - 1.75, G - 0.3, zf]], FRENTE)
+            bloque([px, G - 0.15, z], [3.5, 0.3, 3.8], FRENTE, HUNDIDO, BAJO)
+            for (const k of [-1, 1]) cara([[px + k * 0.6, cuello, zf], [px + k * 1.75, G - 0.3, zf], [px + k * 1.75, G - 0.3, za], [px + k * 0.6, cuello, za]], HUNDIDO)
+            // the dark where it meets the ground
+            cara([[px - 1.5, py + 0.04, z + 2.3], [px + 1.5, py + 0.04, z + 2.3], [px + 1.5, py + 0.04, z - 2.3], [px - 1.5, py + 0.04, z - 2.3]], 0x191a13)
+          }
+          const orilla = centro + lado * medioT, pie = orilla + lado * 18, suelo0 = altura(lado, fuera(pie), d) - 0.6, alta = G + 0.6
+          tri([vec([orilla, suelo0 - 1, z + 3]), vec([pie, suelo0, z + 3]), vec([orilla, alta, z + 3])], 0x333a22, [1, 1, 1])
+          cara([[orilla, alta, z + 3], [pie, suelo0, z + 3], [pie, suelo0, z - 3], [orilla, alta, z - 3]], 0x3a4027)
+        }
+        if (!gris) sombra = franjaSombra(z)
         break
       }
       // the tyre shop's mark by the road: a post and a board
@@ -330,5 +370,22 @@ export function mallasTramo(indice: number, lista: Adorno[], gris = false) {
 
   function caja(p: V, s: V, hex: number, giro?: V) { forma(CAJA, matriz(p, s, giro), hex) }
 
-  return { solido: solido.geo()!, letrero: letrero.geo(true) }
+  return { solido: solido.geo()!, letrero: letrero.geo(true), sombra }
+}
+
+/** The overpass's shade across both carriageways at `z`: black, its opacity fading in and out along the road. */
+function franjaSombra(z: number) {
+  const filas: [number, number][] = [[5, 0], [3, 0.4], [1.5, 0.55], [-1.5, 0.55], [-3, 0.4], [-5, 0]]
+  const pos: number[] = [], col: number[] = []
+  for (let k = 0; k < filas.length - 1; k++) {
+    const [za, a] = filas[k], [zb, b] = filas[k + 1]
+    for (const [px, pz, alfa] of [[CALZADA.izq, za, a], [CALZADA.der, za, a], [CALZADA.der, zb, b], [CALZADA.izq, za, a], [CALZADA.der, zb, b], [CALZADA.izq, zb, b]]) {
+      pos.push(px, 0.025, z + pz)
+      col.push(0, 0, 0, alfa)
+    }
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  g.setAttribute('color', new BufferAttribute(new Float32Array(col), 4))
+  return g
 }

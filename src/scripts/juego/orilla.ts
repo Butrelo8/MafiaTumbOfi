@@ -7,24 +7,36 @@ import { mallasTramo } from '../../lib/juegoMallas'
 /** Set when the script is bundled (pages/juego/juego.js.ts): the flat grey view. */
 declare const GRIS: boolean
 
-/** The boards' one picture: the kilometre post on the left, the Veracruz sign beside it. */
+/** The boards' one picture: the kilometre post on the left, the green destination board beside it. */
 function tableros() {
-  const c = Object.assign(document.createElement('canvas'), { width: 512, height: 192 })
+  const c = Object.assign(document.createElement('canvas'), { width: 640, height: 200 })
   const g = c.getContext('2d')!
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.fillStyle = '#1c6b47'; g.fillRect(0, 0, 512, 192)
-  g.strokeStyle = '#e8efe6'; g.lineWidth = 5
-  g.strokeRect(6, 6, 84, 180)
-  g.strokeRect(118, 6, 372, 96)
-  g.fillStyle = '#e8efe6'; g.font = '700 30px system-ui, sans-serif'
-  g.fillText('km', 48, 36)
+  g.fillStyle = '#1c6b47'; g.fillRect(0, 0, 120, 200)
+  g.fillStyle = '#086047'; g.fillRect(120, 0, 520, 200)
+  g.strokeStyle = '#d4dfd1'; g.lineWidth = 5
+  g.strokeRect(6, 10, 84, 180)
+  g.beginPath(); g.roundRect(128, 8, 464, 184, 16); g.stroke()
+  g.fillStyle = '#d4dfd1'; g.font = '700 30px system-ui, sans-serif'
+  g.fillText('km', 48, 40)
   g.font = '800 52px system-ui, sans-serif'
-  ;['2', '4', '0'].forEach((d, i) => g.fillText(d, 48, 78 + i * 42))
-  g.fillText('VERACRUZ', 274, 56, 270)
+  ;['2', '4', '0'].forEach((d, i) => g.fillText(d, 48, 82 + i * 42))
+  g.font = '800 58px system-ui, sans-serif'
+  g.fillText('MEXICO', 282, 66, 270)
+  g.fillText('VERACRUZ', 282, 136, 270)
+  // the arrow straight on
   g.beginPath()
-  for (const [i, [x, y]] of [[420, 46], [446, 46], [446, 30], [474, 54], [446, 78], [446, 62], [420, 62]].entries()) g[i ? 'lineTo' : 'moveTo'](x, y)
+  for (const [i, [x, y]] of [[456, 40], [488, 84], [468, 84], [468, 160], [444, 160], [444, 84], [424, 84]].entries()) g[i ? 'lineTo' : 'moveTo'](x, y)
   g.fill()
+  // the federal highway's shield
+  g.beginPath()
+  g.moveTo(510, 62); g.lineTo(574, 62); g.lineTo(574, 108); g.quadraticCurveTo(570, 138, 542, 148); g.quadraticCurveTo(514, 138, 510, 108)
+  g.closePath(); g.fill()
+  g.fillStyle = '#15201b'; g.font = '700 13px system-ui, sans-serif'
+  g.fillText('MEXICO', 542, 76)
+  g.font = '800 34px system-ui, sans-serif'
+  g.fillText('180', 542, 108, 56)
   return Object.assign(new CanvasTexture(c), { colorSpace: SRGBColorSpace, anisotropy: 8 })
 }
 
@@ -32,11 +44,14 @@ export function crearOrilla() {
   const grupo = new Group()
   const solido = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false, fog: !GRIS })
   const letrero = new MeshBasicMaterial({ map: tableros(), vertexColors: true, side: DoubleSide, toneMapped: false })
+  const sombra = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
   const tramos = Array.from({ length: TRAMOS }, (_, i) => {
     const t = new Group()
     const m = mallasTramo(i, adornos(i), GRIS)
     t.add(new Mesh(m.solido, solido))
     if (m.letrero) t.add(new Mesh(m.letrero, letrero))
+    // drawn before the headlamps' pool, so the pool still shows on the darkened road
+    if (m.sombra) t.add(new Mesh(m.sombra, sombra))
     grupo.add(t)
     return t
   })

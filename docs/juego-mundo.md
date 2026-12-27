@@ -3,8 +3,11 @@
 Direction: Astra's (`~/cc-out/director/mto-game-world/turn-1.json`), C on a base of A. This slice is 384 m, repeating:
 open pasture, wooded cutting, tyre shop, and a last stretch still to be a toll plaza. The shop is a grey box until its model
 exists (concept art first, then Tripo). Dry country (olive and straw), no palms, wide umbrella trees or cane fields (owner,
-2026-12-27). Road furniture is made by code: guardrail, chevrons, the Veracruz sign, the overpass (underside 10.6 m, above the
-9.6 m camera, so it never hides the road).
+2026-12-27). Road furniture is made by code: guardrail, chevrons, the green MEXICO / VERACRUZ board, the overpass (lowest
+beam 10.6 m, above the 9.6 m camera, so it never hides the road; its shade is a strip painted on the road).
+
+Third round (`~/cc-out/director/mto-game-world/turn-2.json`): rock ledges in three strata, thorn scrub, the bridge's section
+and the board follow its hex values. One override: the yellow chevrons stay (they are in the owner's photo).
 
 ## Code
 
