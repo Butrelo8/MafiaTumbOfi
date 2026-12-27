@@ -1,13 +1,15 @@
 # /juego/: the world beside the road
 
 Direction: Astra's (`~/cc-out/director/mto-game-world/turn-1.json`), C on a base of A. This slice is 384 m, repeating:
-open pasture, wooded cutting, tyre shop, and a last stretch still to be a toll plaza. Trees and the shop are grey boxes until
-their models exist (concept art first, then Tripo). No palms, wide umbrella trees or cane fields (owner, 2026-12-27).
+open pasture, wooded cutting, tyre shop, and a last stretch still to be a toll plaza. The shop is a grey box until its model
+exists (concept art first, then Tripo). Dry country (olive and straw), no palms, wide umbrella trees or cane fields (owner,
+2026-12-27). Road furniture is made by code: guardrail, chevrons, the Veracruz sign, the overpass (underside 10.6 m, above the
+9.6 m camera, so it never hides the road).
 
 ## Code
 
 - `src/lib/juegoOrilla.ts`: ground height, placement, tree groups, tramo wrap, the oncoming car. Test beside it.
-- `src/lib/juegoMallas.ts`: each tramo's mesh (ground, grass, fence, placeholders).
+- `src/lib/juegoMallas.ts`: each tramo's mesh (ground, plants, rocks, fence, road furniture, the shop's box).
 - `src/scripts/juego/camino.ts` (road and headlight pool), `cielo.ts` (sky, ridges, haze), `orilla.ts`.
 - `scripts/juego/tomas.mjs`: the same moment on any build. `variantes.mjs`: the flat grey view.
 
@@ -27,8 +29,8 @@ Night, street or road, Veracruz (6; the brief asked for 8, and no more were foun
 | 04 | Corner shop, Tlapacoyan | `28820833@N03/5439740866` | CC BY-NC-ND |
 | 05 | Churro stall, Tlapacoyan | `28820833@N03/5422087837` | CC BY-NC-ND |
 | 12 | Street and lamps, Coatzacoalcos | `49642095@N04/6274049967` | CC BY-NC-SA |
-| 18 | Lit street, Xalapa | `24633296@N05/5704360300` | CC BY |
+| 18 | Lit street, Xalapa | `12519225@N03/15549206805` | CC BY-NC-SA |
 
 Daytime, used only for land shape and plants: 07, 09 (`58157206@N02/23748254306`, `/23406427739`, San Andrés Tuxtla road,
 CC BY-SA), 08 (`58157206@N02/23146218534`, Montepío road, CC BY-SA). Night, Veracruz, not a road: 10, 11 (Cumbres de Maltrata,
-`51699823@N00/342802677`, CC BY-NC-ND). The rest of the sheet (03, 06, 13-17) is off subject or not Veracruz.
+`51699823@N00/342802677`, `/346102144`, CC BY-NC-ND). The rest of the sheet (03, 06, 13-17) is off subject or not Veracruz.

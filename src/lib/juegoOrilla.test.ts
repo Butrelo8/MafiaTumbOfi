@@ -1,15 +1,19 @@
 import { expect, test } from 'bun:test'
 import type { BufferGeometry } from 'three'
-import { adornos, altura, BORDE, CALZADA, contrario, CONTRARIA, GRUPOS, inicioTramo, PERIODO, TRAMO, TRAMOS } from './juegoOrilla'
+import { adornos, altura, BORDE, CALZADA, contrario, CONTRARIA, GALIBO, GRUPOS, inicioTramo, PERIODO, TRAMO, TRAMOS } from './juegoOrilla'
 import { mallasTramo } from './juegoMallas'
 import { xCarril } from './juegoPatrones'
 
-/** Vertices of `g` that stand over a carriageway or the median. */
+/** Triangles of `g` that reach over a carriageway or the median lower than the overpass clears. */
 function sobreLaCalzada(g: BufferGeometry | null) {
   if (!g) return 0
   const p = g.attributes.position
   let n = 0
-  for (let i = 0; i < p.count; i++) if (p.getX(i) > CALZADA.izq + 0.001 && p.getX(i) < CALZADA.der - 0.001) n++ // a millimetre for Float32
+  for (let i = 0; i < p.count; i += 3) {
+    const xs = [p.getX(i), p.getX(i + 1), p.getX(i + 2)], y = Math.min(p.getY(i), p.getY(i + 1), p.getY(i + 2))
+    // a millimetre for Float32
+    if (Math.max(...xs) > CALZADA.izq + 0.001 && Math.min(...xs) < CALZADA.der - 0.001 && y < GALIBO - 0.001) n++
+  }
   return n
 }
 
@@ -63,6 +67,10 @@ test('trees stand in groups of three to seven, one alone at most, with open fiel
     // centres apart by the two groups' reach (11 m each) and at least 30 m of field
     en.forEach((d, k) => expect((en[(k + 1) % en.length] - d + PERIODO) % PERIODO).toBeGreaterThanOrEqual(52))
   }
+})
+
+test('the overpass clears the camera', () => {
+  expect(GALIBO).toBeGreaterThan(9.6) // the camera's height in scripts/juego/escena.ts
 })
 
 test('over a long run the tramos cover everything on screen, once', () => {

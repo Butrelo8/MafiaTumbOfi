@@ -57,7 +57,11 @@ export function altura(lado: number, e: number, d: number) {
   return y * (1 - enPatio(lado, d) * (1 - paso(24, 34, e)))
 }
 
-export type Clase = 'mata' | 'arbusto' | 'poste' | 'cerca' | 'km' | 'arbol' | 'monte' | 'llantera' | 'aviso'
+export type Clase = 'mata' | 'arbusto' | 'agave' | 'roca' | 'poste' | 'riel' | 'chevron' | 'senal' | 'km' | 'cerca' | 'arbol' | 'monte' | 'puente' | 'llantera' | 'aviso'
+/** The overpass clears the camera (9.6 m up in escena.ts), so its deck always draws above the road and the truck. */
+export const GALIBO = 10.6
+/** The guardrail runs along our right shoulder over the pasture, from the last metres of the slice before it. */
+export const conRiel = (d: number) => modulo(d, PERIODO) < TRAMO || modulo(d, PERIODO) >= PERIODO - 32
 /** `medio` and `largo` are the half sizes of what it may cover, across the road and along it; `z` is from the tramo's start. */
 export interface Adorno { clase: Clase; x: number; z: number; medio: number; largo: number; alto: number; n: number }
 
@@ -72,16 +76,16 @@ function azar(semilla: number) {
 }
 
 /** Where the trees stand: [side, metres out from the white line, metres into the tramo, the tall one's height, how many].
- * Each stand is one tall tree with lower ones around it; between stands on a side lies open field. */
+ * Each stand is one taller scrub tree with lower ones around it; between stands on a side lies open field. */
 export const GRUPOS: [number, number, number, number, number][][] = [
   // pasture: low on the right, two stands on the left
-  [[-1, 14, 24, 10, 5], [-1, 15, 80, 7.5, 3]],
+  [[-1, 14, 24, 5, 5], [-1, 15, 80, 4, 3]],
   // cutting: stands on top of the bank, cut against the sky
-  [[1, 14, 22, 8.5, 4], [1, 15, 78, 9, 3]],
+  [[1, 14, 22, 4.5, 4], [1, 15, 78, 4.5, 3]],
   // the shop: a stand across the road from it, one far behind it
-  [[-1, 15, 34, 10, 4], [1, 33, 66, 9, 3]],
+  [[-1, 15, 34, 5, 4], [1, 33, 66, 4.5, 3]],
   // the last stretch: one tree alone on the right, a stand on the left
-  [[1, 19, 66, 9, 1], [-1, 25, 16, 8, 3]],
+  [[1, 19, 66, 4.5, 1], [-1, 25, 16, 4, 3]],
 ]
 /** The pieces of one tramo. */
 export function adornos(i: number): Adorno[] {
@@ -92,7 +96,7 @@ export function adornos(i: number): Adorno[] {
   const d0 = i * TRAMO
 
   for (const lado of [-1, 1]) {
-    for (let z = 6; z < TRAMO; z += 12) poner('poste', lado, 1.75, z, 0.12, 1)
+    for (let z = 6; z < TRAMO; z += 12) if (lado < 0 || !conRiel(d0 + z)) poner('poste', lado, 1.75, z, 0.12, 1)
     // the fence: on top of the bank in the cutting, none across the shop's apron
     for (let z = 0; z < TRAMO; z += 3) {
       const d = d0 + z + 1.5
@@ -112,6 +116,15 @@ export function adornos(i: number): Adorno[] {
       const z = entre(0, TRAMO), e = entre(8, 26)
       if (enPatio(lado, d0 + z) < 0.3) poner('mata', lado, e, z, entre(0.3, 0.6), entre(0.3, 0.75))
     }
+    // low scrub in small clumps near the road, bare ground between them
+    for (let k = 0; k < 7; k++) {
+      const z0 = (k + entre(0.2, 0.8)) * (TRAMO / 7), e0 = entre(8.4, 17)
+      for (let j = 0; j < 5; j++) {
+        const z = Math.min(TRAMO, Math.max(0, z0 + entre(-3.5, 3.5))), e = e0 + entre(-1.6, 1.6), d = d0 + z
+        if (enPatio(lado, d) > 0.3 || (enCorte(lado, d) > 0.3 && e < 11)) continue
+        poner(j === 4 ? 'agave' : 'arbusto', lado, e, z, entre(0.55, 1.3), entre(0.6, 1.4))
+      }
+    }
     // the uneven treeline far out
     poner('monte', lado, 50, TRAMO / 2, 4, 6, TRAMO / 2)
     poner('monte', lado, 84, TRAMO / 2, 4, 9, TRAMO / 2)
@@ -123,13 +136,40 @@ export function adornos(i: number): Adorno[] {
       const vuelta = (k / (n - 1)) * 2 * Math.PI + entre(-0.4, 0.4), h = alto * entre(0.5, 0.75)
       poner('arbol', lado, e + Math.cos(vuelta) * entre(3, 6), z + Math.sin(vuelta) * entre(6, 11), h * 0.55, h)
     }
-    for (let k = 0; k < n * 2; k++) poner('arbusto', lado, e + entre(-6, 6), z + entre(-11, 11), entre(0.6, 1.3), entre(0.7, 1.4))
+    for (let k = 0; k < n * 2; k++) poner(k % 3 ? 'arbusto' : 'agave', lado, e + entre(-6, 6), z + entre(-11, 11), entre(0.6, 1.3), entre(0.7, 1.4))
   }
   if (i === LLANTERA) {
     poner('llantera', 1, 16.5, 48, 5.6, 3.8, 6)
     poner('aviso', 1, 3.4, 36, 0.8, 2.6, 0.8)
   }
-  if (i === PRADERA) poner('km', 1, 2.3, 40, 0.35, 2.3, 0.1)
+  if (i === PRADERA) {
+    poner('km', 1, 2.3, 56, 0.35, 2.3, 0.1)
+    poner('senal', 1, 3.4, 30, 1.6, 4.6, 0.1)
+  }
+  // the guardrail, 4 m a piece
+  for (let z = 2; z < TRAMO; z += 4) if (conRiel(d0 + z)) poner('riel', 1, 1.75, z, 0.1, 0.8, 2)
+  // chevrons where the hill cut begins
+  for (let d = 80; d <= 128; d += 8) if (d >= d0 && d < d0 + TRAMO) poner('chevron', 1, 3, d - d0, 0.45, 2, 0.1)
+  if (i === CORTE) {
+    // the cut's face: rocks of many sizes sunk into it, loose stones at its foot, low plants along its top
+    for (let k = 0; k < 110; k++) {
+      const z = entre(12, 92), r = 0.18 + 0.95 * entre(0, 1) ** 2.5
+      if (enCorte(1, d0 + z) > 0.4) poner('roca', 1, entre(4.6, 9.2), z, r * 1.4, r)
+    }
+    for (let k = 0; k < 130; k++) {
+      const z = entre(14, 90)
+      if (enCorte(1, d0 + z) > 0.3) poner('roca', 1, entre(2.1, 4.8), z, 0.5, entre(0.08, 0.34))
+    }
+    for (let k = 0; k < 70; k++) {
+      const z = entre(8, 94), e = entre(8.8, 13.5), que = k % 7
+      if (enCorte(1, d0 + z) < 0.4) continue
+      if (que === 0) poner('agave', 1, e, z, entre(0.6, 1), entre(0.7, 1.1))
+      else if (que === 1) poner('arbusto', 1, e, z, entre(0.6, 1.1), entre(0.6, 1.2))
+      else poner('mata', 1, e, z, entre(0.4, 0.7), entre(0.5, 1))
+    }
+  }
+  // the overpass, anchored at its right pier
+  if (i === TRAMOS - 1) poner('puente', 1, 2.4, 48, 0.7, GALIBO, 3)
   return lista
 }
 
