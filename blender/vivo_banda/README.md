@@ -31,7 +31,7 @@ Those unfitted bakes predate the detail repair below, which reorders Héctor's a
 
 ## Detail repair: Héctor's jacket and lip ring, the manager's eyes (2026-12-27, shipped)
 
-Work folder (now `E:\tmp\mto-detalle-2\run4`): a copy of these scripts' `sculpt/ atlas0/ bake/` (with `D` in `comun.py` pointing at
+Work folder (now `E:\tmp\mto-detalle-2\run7`): a copy of these scripts' `sculpt/ atlas0/ bake/` (with `D` in `comun.py` pointing at
 the sculpts), an empty `atlas/`, `sal/` with all four riders' maps, and `hoy/` with the **unrepaired** `reparto*.glb`,
 `parada-brazos.glb` and both `cabina-horno*.bin` (`git show fa80236^:public/vivo/<file>`). `R` is the repo. In order:
 

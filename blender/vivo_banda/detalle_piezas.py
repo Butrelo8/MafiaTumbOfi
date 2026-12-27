@@ -21,6 +21,10 @@ MALLAS = {'manager': [('reparto', 'manager_v5'), ('parada-brazos', 'manager_v5_c
           'hector': [('reparto', 'hector_v5'), ('parada-brazos', 'hector_v5'), ('parada-brazos', 'hector_v5_cuerpo')]}
 BLOQUES = {'manager': dict(piel0=104, piel1=88, ojo=64, pupila=32, brillo=32, raya=32), 'hector': dict(boton=64, aro=64)}
 LAMPARA = np.array([-0.25, 0.62, -0.75]); LAMPARA /= np.linalg.norm(LAMPARA)
+# the way stop 2's camera looks at the manager, in bind space (from below, from the viewer's right): a turn about y, then about x
+_g, _c = -0.389, -0.275
+MIRADA = (np.array([[1, 0, 0], [0, np.cos(_c), -np.sin(_c)], [0, np.sin(_c), np.cos(_c)]])
+          @ np.array([[np.cos(_g), 0, np.sin(_g)], [0, 1, 0], [-np.sin(_g), 0, np.cos(_g)]]))
 # the ring: where it enters (the mouth line) and leaves (under the lower lip), front view, metres
 BOCA_ARRIBA, BOCA_ABAJO = np.array([2.0945, 1.5268]), np.array([2.0945, 1.5108])
 ARO_R, ARO_r, ARO_GIRO = 0.0095, 0.0022, np.radians(48)
@@ -66,9 +70,10 @@ class Malla:
         self.pos[k] = datos[i[k], 3:6]
         if normales: self.nor[k] = datos[i[k], 6:9]
 
-    def frente(self, q, radio=0.02, pos=None, tris=None):
+    def frente(self, q, radio=0.02, pos=None, tris=None, idx=None):
         """The front-most z of the surface at each (x, y) of q, nan where there is none."""
-        T = (self.pos if pos is None else pos)[self.idx if tris is None else self.idx[tris]]
+        idx = self.idx if idx is None else idx
+        T = (self.pos if pos is None else pos)[idx if tris is None else idx[tris]]
         lo, hi = q.min(0) - radio, q.max(0) + radio
         k = (T[:, :, 0].max(1) > lo[0]) & (T[:, :, 0].min(1) < hi[0]) & (T[:, :, 1].max(1) > lo[1]) & (T[:, :, 1].min(1) < hi[1]) & (T[:, :, 2].min(1) < -0.6)
         a, b, c = T[k, 0], T[k, 1], T[k, 2]
@@ -362,27 +367,50 @@ def ojos(mallas, pintura):
             abajo = linea(x); arriba = np.maximum(c[1] + np.sqrt(np.maximum(Rm ** 2 - (x - c[0]) ** 2, 0)), abajo)
             t = np.linspace(0, 1, NC(18))[:, None]
             Y = abajo + (arriba - abajo) * t; X = np.broadcast_to(x, Y.shape)
+            # the skin the lid comes down onto, as one smooth height field: where the brow or dark paint leaves a hole it is filled
+            # from beside it. Asked point by point, yes or no, the lid's border jumped in and out of the face (a nick under the brow)
+            H, m_ = 0.0008, Rm + 0.004
+            lado = int(2 * m_ / H) + 1
+            G = c - m_ + H * np.stack(np.meshgrid(np.arange(lado), np.arange(lado)), -1).reshape(-1, 2)
+            g = M.frente(G, pos=antes, tris=de_piel)
+            hueco = ~(g <= M.frente(G, pos=antes) + 0.003)  # nothing there, or only skin behind something else
+            _, (iy, ix) = ndimage.distance_transform_edt(hueco.reshape(lado, lado), return_indices=True)
+            suelo = ndimage.gaussian_filter(g.reshape(lado, lado)[iy, ix], 3)
             def meter(p):
                 """Past the outline the lid goes down: at the sides it rolls in toward the ball, over the forehead it comes down onto
                 the face and lies on it, its border just under."""
                 q = p.reshape(-1, 3)
                 rho = np.hypot(q[:, 0] - c[0], q[:, 1] - c[1])
                 rueda = q[:, 2] + 0.016 * suave(Ro + 0.0012, Rm, rho) ** 1.5
-                piel = M.frente(q[:, :2], pos=antes, tris=de_piel)
-                hay = np.isfinite(piel) & (piel < o[2] - 0.012)
-                piel = np.where(hay, piel - 0.0013 + 0.0036 * suave(Rm - 0.0016, Rm, rho), rueda)
+                piel = ndimage.map_coordinates(suelo, ((q[:, :2] - c + m_) / H).T[::-1], order=1, mode='nearest')
+                hay = suave(o[2] + 0.012, o[2] - 0.004, piel)  # none of it where the face has gone back behind the ball
+                piel = piel - 0.0013 + 0.0036 * suave(Rm - 0.0016, Rm, rho)
                 piel = q[:, 2] + (piel - q[:, 2]) * suave(Ro - 0.001, Ro + 0.0032, rho)
                 arriba_ = suave(c[1] + 0.012, c[1] + 0.032, q[:, 1]) * hay
                 q[:, 2] = rueda + (piel - rueda) * arriba_
                 return p
             tapa = meter(esfera(X, Y, Rl))
-            # none of the old face shows through it: under the lid the old skin goes back, easing off at the lid's border
+            if fino == 1.0:  # no nick: asked point by point the lid folded by 16-29 mm between neighbours, on the smooth field by 8
+                alto = tapa[..., 1] > c[1] + 0.012
+                pliegue = max(np.abs(np.diff(tapa[..., 2], 2, axis=0))[alto[1:-1]].max(), np.abs(np.diff(tapa[..., 2], 2))[alto[:, 1:-1]].max())
+                print('PARPADO', n, 'sharpest fold', round(float(pliegue) * 1000, 1), 'mm')
+                assert pliegue < 0.012, 'the lid jumps in depth: a nick'
+            # none of the old face shows through it: under the lid the old skin goes back, to just past the outline. The flank under the
+            # brow lies level with the ball's centre, and the camera sees it: left in place it stood out of the lid as a spur
             q = M.pos[:len(antes)]
             rho_ = np.hypot(*(q[:, :2] - c).T)
-            k = np.flatnonzero((rho_ < Rm) & (q[:, 1] > linea(q[:, 0])) & (q[:, 2] < o[2] - 0.004) & (cv.max(1) > 0.35)
+            k = np.flatnonzero((rho_ < Rm + 0.0006) & (q[:, 1] > linea(q[:, 0])) & (q[:, 2] < o[2] + 0.006) & (cv.max(1) > 0.35)
                                & (np.linalg.norm(antes - on, axis=1) > Rn + 0.004))
-            w = suave(Rm - 0.001, Rm - 0.0028, rho_[k]) * suave(0, 0.002, q[k, 1] - linea(q[k, 0]))
-            q[k, 2] += w * np.maximum(meter(esfera(q[k, 0], q[k, 1], Rl))[:, 2] + 0.0015 - q[k, 2], 0)
+            w = suave(Rm + 0.0006, Rm - 0.0006, rho_[k]) * suave(0, 0.002, q[k, 1] - linea(q[k, 0]))
+            q[k, 2] += w * np.maximum(meter(esfera(q[k, 0], q[k, 1], Rl))[:, 2] + 0.0025 - q[k, 2], 0)
+            if fino == 1.0:  # seen as stop 2 sees it, no old skin stands in front of the lid
+                p_, _, t_ = rejilla(tapa, fuera)
+                gira = lambda v, piv=np.r_[c, -0.72]: (v - piv) @ MIRADA.T + piv
+                dentro = (np.hypot(*(p_[:, :2] - c).T) < Rm - 0.002) & (p_[:, 1] > linea(p_[:, 0]) + 0.012)
+                s_ = gira(p_[dentro])[:, :2]
+                delante = int((M.frente(s_, pos=gira(M.pos[:len(antes)]), tris=de_piel) < M.frente(s_, pos=gira(p_), idx=t_) - 0.0003).sum())
+                print('PARPADO', n, 'lid points with old skin in front', delante)
+                assert not delante, 'the old face shows through the lid'
             poner(tapa, f'piel{n}', lambda p: st_de(e, p), False, cerrada=False)
             # its edge: a short bevel in skin, then the lid line turning in to the ball
             canto = []
