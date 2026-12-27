@@ -5,10 +5,10 @@
 //   WSLENV=PW:CHROME node scripts/vivo-tablero-tomas.mjs http://127.0.0.1:4741/escena/ <out_dir> [widths] [video]
 // Under WSL it re-runs itself in Windows node. Per width: at rest, both ends of the sway, both sides of the cut to stop 2, stop 2
 // and the way back; draw calls, the opening offset and what one redraw of the dial costs. `video` also records 12 s of stop 1
-// at 390 (<out_dir>/stop1-390.webm).
+// at 390 (<out_dir>/stop1-390.mp4, from the browser's own screencast).
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 
@@ -19,6 +19,9 @@ mkdirSync(out, { recursive: true })
 if (process.platform !== 'win32') {
   const win = (p) => execFileSync('wslpath', ['-w', resolve(p)]).toString().trim()
   execFileSync('node.exe', [win(fileURLToPath(import.meta.url)), url, win(out), anchos, video ?? ''], { stdio: 'inherit' })
+  if (video) execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-i', join(out, 'cuadros.txt'), '-vf', 'fps=30,format=yuv420p', join(out, 'stop1-390.mp4')], { stdio: 'inherit' })
+  if (video) rmSync(join(out, 'cuadros'), { recursive: true })
+  if (video) rmSync(join(out, 'cuadros.txt'))
   process.exit(0)
 }
 
@@ -117,15 +120,24 @@ for (const w of anchos.split(',').map(Number)) {
 }
 
 if (video) {
-  const ctx = await browser.newContext({ ...SIZES[390], recordVideo: { dir: out, size: { width: 390, height: 844 } } })
+  mkdirSync(join(out, 'cuadros'), { recursive: true })
+  const ctx = await browser.newContext(SIZES[390])
   const page = await ctx.newPage()
   await page.goto(url, { waitUntil: 'load' })
   await page.waitForFunction(listo, null, { timeout: 180000 })
+  const cdp = await ctx.newCDPSession(page), cuadros = []
+  cdp.on('Page.screencastFrame', (f) => {
+    const nombre = `cuadros/${String(cuadros.length).padStart(5, '0')}.jpg`
+    writeFileSync(join(out, nombre), Buffer.from(f.data, 'base64'))
+    cuadros.push({ nombre, t: f.metadata.timestamp })
+    cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
+  })
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 780, maxHeight: 1688 })
   await page.waitForTimeout(12000)
-  const grabado = page.video()
+  await cdp.send('Page.stopScreencast')
   await ctx.close()
-  await grabado.saveAs(join(out, 'stop1-390.webm'))
-  await grabado.delete()
+  writeFileSync(join(out, 'cuadros.txt'), cuadros.slice(0, -1).map((c, i) => `file '${c.nombre}'\nduration ${(cuadros[i + 1].t - c.t).toFixed(4)}`).join('\n'))
+  console.log(`video: ${cuadros.length} frames`)
 }
 await browser.close()
 writeFileSync(join(out, 'informe.json'), JSON.stringify({ informe, errores }))
