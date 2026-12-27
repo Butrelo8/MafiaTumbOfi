@@ -111,10 +111,10 @@ export const PASADAS: { der: string[]; izq: (string | null)[] }[] = [
   { der: ['capilla', 'larga'], izq: [null, 'casas', 'campo'] },
   { der: ['casas', 'campo'], izq: ['tienda', null, 'capilla'] },
 ]
-/** The billboard, once a slice on our side, larger than life and close in so that a phone reads it, and what it shows: the
- * one place to swap its art. The cover carries its own title; `recorte` is the square of it shown [left, top, side], in
+/** The billboard, once a slice on our side, larger than life and close in so that a phone reads it, its legs `baja` model
+ * metres shorter so that a wide screen's low top edge does not cut it, and what it shows: the one place to swap its art. The cover carries its own title; `recorte` is the square of it shown [left, top, side], in
  * parts of the whole. */
-export const ESPECTACULAR = { d: 362, e: 5.6, vuelta: -0.2, escala: 1.25 }
+export const ESPECTACULAR = { d: 362, e: 5.6, vuelta: -0.2, escala: 1.25, baja: 1.2 }
 export const ARTE = { portada: '/juego/portada.webp', recorte: [0.19, 0.03, 0.62], banda: ['MAFIA', 'TUMBADA'], aviso: 'YA DISPONIBLE' }
 /** The line of power poles, on the far side's verge: metres out and apart. */
 export const POSTES = { lado: -1 as const, e: 5, cada: 32, desde: 16 }

@@ -281,6 +281,8 @@ export function crearProps(
       uvs.set([u, (16 + v * 256) / 272], (n + j) * 2)
       colores.set([luz, luz, luz], (n + j) * 3)
     }
+    // the legs give up `baja` and all above the walkway (3.5 and up) comes down whole, the feet left on the ground
+    for (let i = 1; i < pos.length; i += 3) pos[i] -= ESPECTACULAR.baja * Math.min(1, pos[i] / 3.5)
     const geo = new BufferGeometry()
     geo.setAttribute('position', new BufferAttribute(pos, 3))
     geo.setAttribute('uv', new BufferAttribute(uvs, 2))
@@ -293,7 +295,7 @@ export function crearProps(
     const en = (ex: number, ey: number, ez: number) => new Vector3(ex, ey, ez).applyMatrix4(obra.matrix).toArray()
     const grupo = new Group()
     grupo.add(obra)
-    return plantar(grupo, ESPECTACULAR.d, 3, [-2, 0, 2].map((ex) => foco(en(ex, 7.45, 0.95), frente, 1.3, 1, '255,226,170', 0.6)))
+    return plantar(grupo, ESPECTACULAR.d, 3, [-2, 0, 2].map((ex) => foco(en(ex, 7.45 - ESPECTACULAR.baja, 0.95), frente, 1.3, 1, '255,226,170', 0.6)))
   }
 
   /** The trailer truck: one mesh, its wheels turned in the shader as the cars' are, its lamps' mask giving its own light. */
