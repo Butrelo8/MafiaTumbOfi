@@ -54,3 +54,11 @@ test('la dona queda redonda, suave y en su posición original', () => {
   const red = carga.meshes[carga.nodes.find((n) => n.name === 'carga_red').mesh].primitives[0]
   assert.ok(carga.accessors[red.attributes.POSITION].max[2] > 1.29)
 })
+
+test('cada calca de la carga lleva coordenadas: sin ellas no se ve', () => {
+  const carga = glb('parada-carga')
+  const con = carga.nodes.filter((n) => /^k3_/.test(n.name)).flatMap((n) => carga.meshes[n.mesh].primitives
+    .filter((p) => carga.materials[p.material].name === 'calcas_atlas').map((p) => [n.name, p.attributes.TEXCOORD_0 !== undefined]))
+  // one of each of the seven, the two cases carrying two each; the second guitar case has none
+  assert.deepEqual(con.sort(), ['k3_bolsa', 'k3_guitarra_a', 'k3_maleta_a', 'k3_maleta_b', 'k3_mochila'].map((n) => [n, true]))
+})

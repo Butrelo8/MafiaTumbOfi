@@ -3,8 +3,8 @@
 // vertex. None of the spliced parts is baked (they are lit live).
 // GT=<gltf-transform deps dir> bun scripts/vivo-injertar-malla.mjs <dir with injerto.json> public/vivo/parada-carga.glb [more.glb]
 //
-// injerto.json: {partes: [{nodo, material?, nuevo?, datos, mapas?: {base, orm}, sin?: ['normalTexture'], rugosidad?}]}. `nodo` is a node name prefix,
-// `nuevo` a glTF material: the node's primitive of that name, added when the node does not have it yet;
+// injerto.json: {partes: [{nodo, material?, nuevo?, datos, mapas?: {base, orm}, sin?: ['normalTexture'], rugosidad?, quitar?}]}. `nodo` is a node name prefix,
+// `nuevo` a glTF material: the node's primitive of that name, added when the node does not have it yet; `quitar` takes it out instead;
 // `datos` the prefix of <datos>.{POSITION,NORMAL}.f32, .idx.u32 and, if the mesh has them, .TEXCOORD_0.f32 and .COLOR_0.f32 (node coordinates). A part whose node is not in a GLB is skipped.
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -64,6 +64,10 @@ for (const destino of destinos) {
     if (!nodo) continue
     const material_ = parte.material ?? parte.nuevo?.name
     let prim = json.meshes[nodo.mesh].primitives.find((q) => !material_ || json.materials[q.material].name === material_)
+    if (parte.quitar) {
+      if (prim) { json.meshes[nodo.mesh].primitives.splice(json.meshes[nodo.mesh].primitives.indexOf(prim), 1); puestas++ }
+      continue
+    }
     if (!prim && parte.nuevo) {
       json.meshes[nodo.mesh].primitives.push(prim = { material: json.materials.push(parte.nuevo) - 1, mode: 4, attributes: {}, extensions: { [DRACO]: { attributes: {} } } })
       if (parte.nuevo.extensions) json.extensionsUsed = [...new Set([...json.extensionsUsed, ...Object.keys(parte.nuevo.extensions)])]
