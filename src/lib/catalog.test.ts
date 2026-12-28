@@ -17,7 +17,7 @@ describe('loadCatalog', () => {
     })
 
     expect(catalog.releases).toHaveLength(snapshot.releases.length)
-    expect(catalog.releases[0].cover).toBe(snapshot.releases[0].cover)
+    expect(catalog.releases.slice(0, 3).map(({ title }) => title)).toEqual(['UNA NOCHE MÁS', 'POR EL BLOC', 'PUTIFRESA'])
   })
 
   test('uses Spotify releases when YouTube rejects', async () => {
@@ -61,6 +61,24 @@ describe('loadCatalog', () => {
     })
 
     expect(catalog.releases).toEqual([mappedAlbum])
+  })
+
+  test('orders Spotify releases newest first, including partial release dates', async () => {
+    let calls = 0
+    const catalog = await loadCatalog({
+      ...spotifyOptions,
+      fetch: async () => {
+        calls += 1
+        if (calls === 1) return response({ access_token: 'token' })
+        if (calls === 2) return response({ items: [
+          { ...album, name: 'Older', release_date: '2025-03-21', release_date_precision: 'day' },
+          { ...album, name: 'Newest', release_date: '2025-06', release_date_precision: 'month' },
+        ] })
+        return new Response('<feed></feed>')
+      },
+    })
+
+    expect(catalog.releases.map(({ title }) => title)).toEqual(['Newest', 'Older'])
   })
 
   test('pairs each YouTube video ID with its title in actual RSS field order', async () => {

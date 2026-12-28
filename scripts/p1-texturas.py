@@ -6,7 +6,7 @@ plate, and the gantry title rows cut from public/vivo/letreros.png. Spanish copy
 Fonts: tmp/fuentes (Saira, Saira Condensed 800: OFL; the screen truck's lettering already uses Saira Condensed 800). Saira has no
 arrow glyphs (↗ drew a box), so the copy carries none.
 """
-import os, sys
+import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 REPO, OUT = sys.argv[1], sys.argv[2]
@@ -14,14 +14,15 @@ os.makedirs(OUT, exist_ok=True)
 F = lambda n, s: ImageFont.truetype(os.path.join(REPO, "tmp", "fuentes", n), s)
 COND, S6, S4 = "saira-condensed-latin-800-normal.ttf", "saira-latin-600-normal.ttf", "saira-latin-400-normal.ttf"
 ORO, BLANCO, NEGRO = (232, 178, 64), (245, 242, 235), (10, 10, 12)
+lanzamiento = json.load(open(os.path.join(REPO, "src", "data", "catalog.json"), encoding="utf-8"))["releases"][0]
 
-# ---- stop 1: dash screen, 3:1 (utileria's radio2-a screen is 0.36 x 0.12 m). Latest single from catalog.json: PUTIFRESA.
+# ---- stop 1: dash screen, 3:1 (utileria's radio2-a screen is 0.36 x 0.12 m). Latest single from catalog.json.
 w, h = 1200, 400
 im = Image.new("RGB", (w, h), (8, 9, 12))
 d = ImageDraw.Draw(im)
-portada = Image.open(os.path.join(REPO, "public", "music", "putifresa.webp")).convert("RGB").resize((320, 320), Image.LANCZOS)
+portada = Image.open(os.path.join(REPO, "public", lanzamiento["cover"].lstrip("/"))).convert("RGB").resize((320, 320), Image.LANCZOS)
 im.paste(portada, (40, 40))
-d.text((400, 70), "PUTIFRESA", font=F(COND, 96), fill=BLANCO)
+d.text((400, 70), lanzamiento["title"], font=F(COND, 96), fill=BLANCO)
 d.text((402, 180), "Single · Mafia Tumbada", font=F(S4, 40), fill=(170, 170, 175))
 d.rounded_rectangle((400, 268, 640, 340), 6, fill=ORO)
 d.text((520, 304), "ESCUCHAR", font=F(S6, 34), fill=NEGRO, anchor="mm")

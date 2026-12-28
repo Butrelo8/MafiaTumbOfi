@@ -76,7 +76,20 @@ async function loadSpotify(fetcher: typeof fetch, options: LoadCatalogOptions): 
   const data = await albumsResponse.json()
   if (!Array.isArray(data?.items)) throw new Error('Spotify albums malformed')
 
-  return data.items.map(mapAlbum).filter((item): item is ShelfItem => item !== null)
+  return data.items
+    .map((album: unknown, index: number) => ({ album, index, date: releaseDate(album) }))
+    .sort((a: { index: number; date: string }, b: { index: number; date: string }) => b.date.localeCompare(a.date) || a.index - b.index)
+    .map(({ album }: { album: unknown }) => mapAlbum(album))
+    .filter((item: ShelfItem | null): item is ShelfItem => item !== null)
+}
+
+function releaseDate(album: unknown): string {
+  if (!album || typeof album !== 'object') return ''
+  const value = album as Record<string, unknown>
+  if (typeof value.release_date !== 'string') return ''
+  if (value.release_date_precision === 'year' && /^\d{4}$/.test(value.release_date)) return `${value.release_date}-01-01`
+  if (value.release_date_precision === 'month' && /^\d{4}-\d{2}$/.test(value.release_date)) return `${value.release_date}-01`
+  return value.release_date
 }
 
 function mapAlbum(album: unknown): ShelfItem | null {
