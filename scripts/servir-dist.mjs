@@ -18,7 +18,7 @@ createServer((req, res) => {
   let f = join(raiz, ruta)
   if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html')
   if (!existsSync(f)) { res.writeHead(404).end('no'); return }
-  const ext = extname(f), tam = statSync(f).size
+  const ext = extname(f), info = statSync(f), tam = info.size
   const cab = { 'content-type': TIPOS[ext] || 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=0, must-revalidate' }
   const rango = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '')
   if (rango) {
@@ -26,8 +26,13 @@ createServer((req, res) => {
     res.writeHead(206, { ...cab, 'content-range': `bytes ${a}-${b}/${tam}`, 'content-length': b - a + 1 })
     createReadStream(f, { start: a, end: b }).pipe(res)
   } else if (TEXTO.has(ext) && /\bbr\b/.test(req.headers['accept-encoding'] || '')) {
-    if (!cache.has(f)) cache.set(f, brotliCompressSync(readFileSync(f)))
-    const cuerpo = cache.get(f)
+    const cacheKey = `${f}\0${info.mtimeMs}\0${tam}`
+    if (!cache.has(cacheKey)) {
+      const prefijo = `${f}\0`
+      for (const clave of cache.keys()) if (clave.startsWith(prefijo)) cache.delete(clave)
+      cache.set(cacheKey, brotliCompressSync(readFileSync(f)))
+    }
+    const cuerpo = cache.get(cacheKey)
     res.writeHead(200, { ...cab, 'content-encoding': 'br', 'content-length': cuerpo.length }).end(cuerpo)
   } else {
     res.writeHead(200, { ...cab, 'content-length': tam })
