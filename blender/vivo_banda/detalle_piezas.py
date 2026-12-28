@@ -490,25 +490,34 @@ def abrir_ojo(M, e, n, antes, de_piel, es_piel, cuello, pintura, st_de, poner, d
     H, m_ = 0.0008, e['Ro'] + 0.016
     lado = int(2 * m_ / H) + 1
     G = c - m_ + H * np.stack(np.meshgrid(np.arange(lado), np.arange(lado)), -1).reshape(-1, 2)
-    g = M.frente(G, pos=antes, tris=de_piel, zlim=zcut + 0.3)
+    sin_nariz = ~((np.hypot(*(antes[:, :2] - nariz_c).T) < 0.048) & (antes[:, 2] < o[2] - R + 0.012))
+    g = M.frente(G, pos=antes, tris=de_piel & sin_nariz[M.idx].all(1), zlim=zcut + 0.3)
     hueco = ~np.isfinite(g)
     _, (iy, ix) = ndimage.distance_transform_edt(hueco.reshape(lado, lado), return_indices=True)
     suelo = ndimage.gaussian_filter(g.reshape(lado, lado)[iy, ix], 4)
     filas = []
-    for dr, alto in ((-0.0012, -0.0008), (-0.0004, 0.0008), (0.0008, 0.0016), (0.0022, 0.0014), (0.0034, 0.0004)):
+    for dr, alto in ((-0.0012, -0.0008), (-0.0004, 0.0004), (0.0007, 0.0009)):
         q = c + (r + dr)[:, None] * rumbo
         filas.append(esfera(q[:, 0], q[:, 1], R + alto))
-    q = c + (r + 0.0075)[:, None] * rumbo
-    piel_z = ndimage.map_coordinates(suelo, ((q - c + m_) / H).T[::-1], order=1, mode='nearest')
-    bola_z = esfera(q[:, 0], q[:, 1], R)[:, 2]
-    fin = np.c_[q, np.clip(piel_z + 0.0012, bola_z - 0.001, bola_z + 0.018)]
-    medio = (filas[-1] + fin) / 2
-    medio[:, 2] = np.minimum(medio[:, 2], (filas[-1][:, 2] + fin[:, 2]) / 2)
-    filas += [medio, fin]
+    # then it lies down on the skin and slips just under it: a rim that dived through the skin drew a hard line, like a bag
+    for dr, sobre in ((0.0024, None), (0.0042, -0.0003), (0.0056, 0.0009)):
+        q = c + (r + dr)[:, None] * rumbo
+        piel_z = ndimage.map_coordinates(suelo, ((q - c + m_) / H).T[::-1], order=1, mode='nearest')
+        bola_z = esfera(q[:, 0], q[:, 1], R)[:, 2]
+        if sobre is None:  # half way from the ball's edge to the skin
+            z = (filas[-1][:, 2] + np.clip(piel_z, bola_z - 0.008, bola_z + 0.018)) / 2
+        else:
+            z = np.clip(piel_z + sobre, bola_z - 0.012, bola_z + 0.018)
+        filas.append(np.c_[q, z])
     P3 = np.stack(filas)
+    # and it stays behind whatever of the frame it passes under
+    atras = antes[delante]
+    cerca_de = cKDTree(atras[:, :2]).query_ball_point(P3[..., :2].reshape(-1, 2), 0.004)
+    tope = np.array([atras[i, 2].max() + 0.0018 if i else -np.inf for i in cerca_de]).reshape(P3.shape[:2])
+    P3[..., 2] = np.maximum(P3[..., 2], tope)
     p, nor, tris = rejilla(P3, lambda p: unit((p - o) * [1, 1, 1.6]), True)
     nor_antes = normales_suaves(M, antes)
-    fuera = np.repeat([0, 0, 0, 0, 0.25, 0.7, 1.0], len(th))[:, None]  # towards its edge the rim shades as the skin under it
+    fuera = np.repeat([0, 0, 0, 0.4, 0.85, 1.0], len(th))[:, None]  # towards its edge the rim shades as the skin under it
     nor = unit(nor * (1 - fuera) + nor_antes[piel_v[cKDTree(antes[piel_v]).query(p)[1]]] * fuera)
     pegar(p, nor, tris, f'piel{n}', st_de(e, p), piel_v)
 

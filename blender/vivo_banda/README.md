@@ -61,8 +61,10 @@ are always built, after his ring and studs, on the same mesh.
 
 **Héctor is the wide-open rider** (`ojos()` with an outline, `abrir_ojo()`): no upper lid. `ojos_abiertos()` fits the ball as a
 sphere on the surface inside each lens (R 69 mm, 0.45 mm rms; a fit on all white texels takes the frame for eyeball and lands
-the ball 24 mm in front of the glasses), takes the old eye's outline and pupil, and turns the grey on the cheek to skin. The
-pupil sits 6 mm lower than the old paint so the whole circle is inside the eye. In place of the lid's two checks: the ball stays
+the ball 24 mm in front of the glasses), takes the old eye's outline and pupil, turns the grey on the cheek to skin, and
+repaints the old pupil left on the frame's top bar. The outline is 4.5 mm wider on the outer side, where the old white wraps
+round the flank. The pupil sits 3.5 mm lower than the old paint so the whole circle is inside the eye. The rim lies down on the
+skin (the nose left out of that skin) and stays behind the frame. In place of the lid's two checks: the ball and rim stay
 behind every point of the glasses, and nothing of the old face shows in front of it from the directions stop 2's camera sees him
 (`VISTAS`, read from the page: the manager's view is the wrong one for him); ball, skin and glasses are all on the head bone.
 His ball is matter than the others (roughness 0.42), or it doubles the highlight with the sky.

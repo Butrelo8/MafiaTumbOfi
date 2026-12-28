@@ -372,7 +372,9 @@ def ojos_abiertos(q):
         lejos = np.where(np.isfinite(lejos), lejos, np.nanmedian(lejos))
         base = np.stack([f(n * ang) for n in range(9) for f in (np.cos, np.sin) if not (n == 0 and f is np.sin)], 1)
         coef = np.linalg.lstsq(base, lejos, rcond=None)[0]
-        borde = base @ coef
+        # outward the old white wraps back round the flank, past what a radius seen from the front holds: the camera sees that side
+        afuera = np.cos(ang) * (1 if x0 == max(l[0] for l in LENTES[q]) else -1)
+        borde = base @ coef + 0.0045 * np.clip(afuera, 0, 1) ** 4
         # pupil: the dark on the ball; the frame's bar and the lid cut its top, so its circle comes from its width and bottom
         pup = bola & oscuro & (r < 0.045) & (p[:, 1] > c[1] - 0.02)
         ux0, ux1 = np.quantile(p[pup, 0], [0.01, 0.99]); ur = float(ux1 - ux0) / 2; ux = float(ux0 + ux1) / 2
@@ -406,6 +408,15 @@ def ojos_abiertos(q):
     for f in fits:
         lado_ = np.abs(p[:, 0] - f['c'][0]) <= np.abs(p[:, 0] - sum(g['c'][0] for g in fits if g is not f))
         nuevo[mancha & lado_] = campo(p[muestra & lado_, :2], col[muestra & lado_])(p[mancha & lado_, :2])
+    # the old pupil ran up onto the frame's top bar and the walls under it: black scraps over the new one
+    claro = mx[ys, xs] > 0.55
+    for f in fits:
+        ux, _, ur = f['pupila']; cima = f['tapa'][2]
+        d = np.linalg.norm(p - f['o'], axis=1)
+        arriba = (np.abs(p[:, 0] - ux) < ur + 0.012) & (p[:, 1] > cima - 0.012) & (p[:, 1] < cima + 0.012)
+        resto = arriba & (d > f['R'] + 0.0012) & ~claro & ~piel
+        nuevo[resto] = np.median(col[arriba & (d > f['R'] + 0.003) & claro], axis=0)
+        print(q, 'dark texels on the top bar repainted', int(resto.sum()))
     a[ys, xs] = nuevo
     print(q, 'grey texels on the cheeks turned to skin', int(mancha.sum()))
     zcut = max(f['o'][2] for f in fits) + 0.02
