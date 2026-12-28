@@ -9,6 +9,7 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -334,7 +335,89 @@ def ojos_rider(q):
     guardar(q, a, C, np.abs(a - antes).max(-1) > 0.004, rug)
 
 
+# A wide-open eye (no upper lid) behind glasses. The bulging ball is fitted as a sphere on what shows inside each lens (x0, x1, y0,
+# y1, bind space): a fit on every white texel takes the frame for eyeball and lands the ball through the glasses.
+LENTES = {'hector': ((2.160, 2.250, 1.600, 1.648), (1.995, 2.086, 1.600, 1.648))}
+
+
+def ojos_abiertos(q):
+    """Fits for detalle_piezas.py's open eye (sphere, outline, pupil), and the grey that the eye and frame left on the cheek."""
+    P, K, C = abrir(q)[:3]
+    a = np.asarray(Image.open(f'atlas/{q}.png').convert('RGB'), np.float64) / 255  # over what hector() painted
+    antes = a.copy()
+    mx, mn = a.max(-1), a.min(-1)
+    sat = (mx - mn) / np.maximum(mx, 1e-6)
+    cabeza = C & (K == 1) & (P[..., 2] < -0.9)
+    ys, xs = np.nonzero(cabeza)
+    p, col = P[ys, xs], a[ys, xs]
+    piel = (col[:, 0] == mx[ys, xs]) & (mx[ys, xs] > 0.35) & (sat[ys, xs] > 0.25)
+    oscuro = mx[ys, xs] < 0.3
+    fits, fuera_ojos, marco = [], np.ones(len(p), bool), np.zeros(len(p), bool)
+    for x0, x1, y0, y1 in LENTES[q]:
+        m = np.flatnonzero((p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > y0) & (p[:, 1] < y1) & (p[:, 2] < -0.96))[::7]
+        res = lambda v: v[2] - np.sqrt(np.maximum(v[3] ** 2 - (p[m, 0] - v[0]) ** 2 - (p[m, 1] - v[1]) ** 2, 1e-8)) - p[m, 2]
+        v = least_squares(res, [(x0 + x1) / 2, (y0 + y1) / 2, -0.95, 0.06], loss='soft_l1', f_scale=0.001).x
+        o, R = v[:3], float(v[3])
+        rms = float(np.sqrt(np.mean(res(v)[np.abs(res(v)) < 0.002] ** 2)))
+        assert rms < 0.001, f'{q}: the eye is not a sphere'
+        d = np.linalg.norm(p - o, axis=1)
+        bola = np.abs(d - R) < 0.0018
+        c = np.array([(x0 + x1) / 2, (y0 + y1) / 2 + 0.006])
+        r = np.hypot(*(p[:, :2] - c).T); t = np.arctan2(p[:, 1] - c[1], p[:, 0] - c[0])
+        k = bola & ~piel & (r < 0.075)
+        # the outline: the farthest eye paint in each direction, smoothed to a few harmonics
+        ang = np.linspace(-np.pi, np.pi, 90, endpoint=False) + np.pi / 90
+        i = ((t + np.pi) / (2 * np.pi) * 90).astype(int) % 90
+        lejos = np.array([np.quantile(r[k & (i == n)], 0.98) if (k & (i == n)).sum() > 5 else np.nan for n in range(90)])
+        lejos = np.where(np.isfinite(lejos), lejos, np.nanmedian(lejos))
+        base = np.stack([f(n * ang) for n in range(9) for f in (np.cos, np.sin) if not (n == 0 and f is np.sin)], 1)
+        coef = np.linalg.lstsq(base, lejos, rcond=None)[0]
+        borde = base @ coef
+        # pupil: the dark on the ball; the frame's bar and the lid cut its top, so its circle comes from its width and bottom
+        pup = bola & oscuro & (r < 0.045) & (p[:, 1] > c[1] - 0.02)
+        ux0, ux1 = np.quantile(p[pup, 0], [0.01, 0.99]); ur = float(ux1 - ux0) / 2; ux = float(ux0 + ux1) / 2
+        uy = float(np.quantile(p[pup, 1], 0.005)) + ur
+        cima = float(c[1] + np.interp(np.arctan2(1, (ux - c[0]) / 0.03), ang, borde))
+        uy_nueva = min(uy, cima - ur + 0.0005)  # all of it inside the eye, so it is a whole circle
+        fits.append(dict(o=o.tolist(), R=R, c=c.tolist(), borde=borde.tolist(), Ro=float(borde.max()), tapa=[0.0, 0.0, cima],
+                         pupila=[ux, uy_nueva, ur]))
+        print('%s open eye: sphere (%.4f, %.4f, %.4f) R %.4f rms %.2f mm, outline %.4f..%.4f, pupil (%.4f, %.4f, r %.4f) lowered %.1f mm'
+              % (q, *o, R, rms * 1000, borde.min(), borde.max(), ux, uy_nueva, ur, (uy - uy_nueva) * 1000))
+        fuera_ojos &= r > np.interp(t, ang, borde, period=2 * np.pi) + 0.001
+        marco |= (r < 0.085) & (d > R + 0.0025)
+    # the grey left on the skin round the eyes: texels on the skin's own surface that are not skin colour (the frame stands well
+    # in front of it, and keeps its paint)
+    H = 0.003
+    celda = np.round(p[:, :2] / H).astype(int); base_c = celda.min(0); celda -= base_c
+    lado = celda.max(0) + 1
+    z = np.full(lado, np.nan)
+    orden = np.flatnonzero(piel)[np.argsort(-p[piel, 2])]
+    z[celda[orden, 0], celda[orden, 1]] = p[orden, 2]
+    _, (ix, iy) = ndimage.distance_transform_edt(~np.isfinite(z), return_indices=True)
+    suelo = ndimage.median_filter(z[ix, iy], 5)
+    en_piel = np.abs(p[:, 2] - suelo[celda[:, 0], celda[:, 1]]) < 0.003
+    centro = np.mean([f['c'] for f in fits], axis=0)
+    cerca = np.zeros(len(p), bool)
+    for f in fits:
+        cerca |= np.hypot(*(p[:, :2] - f['c']).T) < f['Ro'] + 0.028
+    mancha = cerca & en_piel & fuera_ojos & ~marco & ~piel & (p[:, 1] < centro[1] - 0.01) & (mx[ys, xs] > 0.3)
+    muestra = cerca & piel & fuera_ojos & (p[:, 1] < centro[1] - 0.01)
+    nuevo = col.copy()
+    for f in fits:
+        lado_ = np.abs(p[:, 0] - f['c'][0]) <= np.abs(p[:, 0] - sum(g['c'][0] for g in fits if g is not f))
+        nuevo[mancha & lado_] = campo(p[muestra & lado_, :2], col[muestra & lado_])(p[mancha & lado_, :2])
+    a[ys, xs] = nuevo
+    print(q, 'grey texels on the cheeks turned to skin', int(mancha.sum()))
+    zcut = max(f['o'][2] for f in fits) + 0.02
+    json.dump(dict(zcut=zcut, ojos=fits), open(f'sculpt/ojos-{q}.json', 'w'))
+    rug = np.asarray(Image.open(f'sculpt/{q}-pintado.png'), np.float64) / 255
+    toca = np.abs(a - antes).max(-1) > 0.004
+    rug[toca] = 0.56
+    guardar(q, a, C, toca, rug)
+
+
 hector()
 manager()
+ojos_abiertos('hector')
 for q in (sys.argv[1:] or list(EYE_PIXELS)):
     ojos_rider(q)

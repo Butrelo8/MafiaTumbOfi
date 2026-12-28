@@ -24,7 +24,7 @@ MALLAS = {'manager': [('reparto', 'manager_v5'), ('parada-brazos', 'manager_v5_c
           'alejandro': [('reparto', 'alejandro_v5'), ('parada-brazos', 'alejandro_v5_cuerpo')]}
 OJOS_MALLAS = {'manager': MALLAS['manager'], 'diego': MALLAS['diego'], 'alejandro': MALLAS['alejandro']}
 OJO_BLOQUES = dict(piel0=104, piel1=88, ojo=64, pupila=32, brillo=32, raya=32)
-BLOQUES = {'manager': dict(OJO_BLOQUES), 'hector': dict(boton=64, aro=64),
+BLOQUES = {'manager': dict(OJO_BLOQUES), 'hector': dict(boton=64, aro=64, **OJO_BLOQUES),
            'diego': dict(OJO_BLOQUES), 'alejandro': dict(OJO_BLOQUES)}
 LAMPARA = np.array([-0.25, 0.62, -0.75]); LAMPARA /= np.linalg.norm(LAMPARA)
 # the way stop 2's camera looks at the manager, in bind space (from below, from the viewer's right): a turn about y, then about x
@@ -438,6 +438,115 @@ def ojos_manager(mallas, pintura):
         M.guardar()
 
 
+# the directions, in Héctor's bind space, the camera sees his eyes from (read from the page at stop 2, the same at 390 and 1440),
+# and straight ahead
+VISTAS = {'hector': ((-0.565, -0.201, -0.8), (0.0, 0.0, -1.0), (-0.35, -0.1, -0.93))}
+ANG = np.linspace(-np.pi, np.pi, 90, endpoint=False) + np.pi / 90  # as detalle_pintar.py: the outline's angles
+
+
+def contorno(e, angulo):
+    return np.interp(angulo, ANG, e['borde'], period=2 * np.pi)
+
+
+def abrir_ojo(M, e, n, antes, de_piel, es_piel, cuello, pintura, st_de, poner, disco, esfera, zcut):
+    """A wide-open eye behind glasses: a clean ball on the old dome's own sphere, pupil, highlight and a thin soft rim of skin round
+    its outline. No upper lid. The glasses are not touched."""
+    o, R, c = np.array(e['o']), e['R'], np.array(e['c'])
+    ux, uy, ur = e['pupila']
+    nariz_c = np.array([2.1215, 1.60])
+    peso = (M.weights * (M.joints == M.cabeza)).sum(1)
+    d = np.linalg.norm(antes - o, axis=1)
+    rho = np.hypot(*(antes[:, :2] - c).T)
+    r_v = contorno(e, np.arctan2(antes[:, 1] - c[1], antes[:, 0] - c[0]))
+    cerca = (rho < r_v + 0.01) & (antes[:, 2] < o[2] - 0.02)
+    # one bone carries the ball, the skin and the glasses round it, so no pose of the clips changes what is in front of what
+    assert (peso[cerca] > 0.99).all(), 'the eye region is not all head'
+    delante = cerca & (d >= R + 0.0025)  # in front of the ball: the glasses (and the nose)
+    domo = np.flatnonzero((rho < r_v) & (np.abs(d - R) < 0.0022) & (antes[:, 2] < o[2] - 0.02) & ~es_piel)
+    assert len(domo) > 50, 'no old eye to take the light from'
+    piel_v = cuello[es_piel[cuello]]
+    primera = len(M.partes)
+
+    def cabeza_(p):
+        j = np.zeros((len(p), 4), np.uint8); j[:, 0] = M.cabeza
+        w = np.zeros((len(p), 4)); w[:, 0] = 1
+        return j, w
+
+    def pegar(p, nor, tris, bloque, st, donantes):
+        M.pegar(p, nor, pintura.uv(bloque, st), tris, *cabeza_(p), luz_cercana(M, p, nor, donantes, 0.04))
+
+    th = np.linspace(-np.pi, np.pi, 96, endpoint=False)
+    rumbo, r = np.c_[np.cos(th), np.sin(th)], contorno(e, th)
+    s = np.linspace(0.001, 1, 18)[:, None]
+    q = c + (s * (r + 0.0012))[..., None] * rumbo
+    p, nor, tris = rejilla(esfera(q[..., 0], q[..., 1], R), lambda p: unit(p - o), True)
+    pegar(p, nor, tris, 'ojo', st_de(e, p), domo)
+    for radio, cx, cy, alto, anillos, lados, bloque in ((ur, ux, uy, 0.0007, 6, 56, 'pupila'),
+                                                        (0.0036, ux + 0.0062, uy - 0.0048, 0.0014, 3, 20, 'brillo')):
+        p, nor, tris = rejilla(disco(cx, cy, radio, R + alto, anillos, lados), lambda p: unit(p - o), True)
+        pegar(p, nor, tris, bloque, np.full((len(p), 2), 0.5), domo)
+
+    # the rim: a low roll over the ball's edge, then down under the skin round it
+    H, m_ = 0.0008, e['Ro'] + 0.016
+    lado = int(2 * m_ / H) + 1
+    G = c - m_ + H * np.stack(np.meshgrid(np.arange(lado), np.arange(lado)), -1).reshape(-1, 2)
+    g = M.frente(G, pos=antes, tris=de_piel, zlim=zcut + 0.3)
+    hueco = ~np.isfinite(g)
+    _, (iy, ix) = ndimage.distance_transform_edt(hueco.reshape(lado, lado), return_indices=True)
+    suelo = ndimage.gaussian_filter(g.reshape(lado, lado)[iy, ix], 4)
+    filas = []
+    for dr, alto in ((-0.0012, -0.0008), (-0.0004, 0.0008), (0.0008, 0.0016), (0.0022, 0.0014), (0.0034, 0.0004)):
+        q = c + (r + dr)[:, None] * rumbo
+        filas.append(esfera(q[:, 0], q[:, 1], R + alto))
+    q = c + (r + 0.0075)[:, None] * rumbo
+    piel_z = ndimage.map_coordinates(suelo, ((q - c + m_) / H).T[::-1], order=1, mode='nearest')
+    bola_z = esfera(q[:, 0], q[:, 1], R)[:, 2]
+    fin = np.c_[q, np.clip(piel_z + 0.0012, bola_z - 0.001, bola_z + 0.018)]
+    medio = (filas[-1] + fin) / 2
+    medio[:, 2] = np.minimum(medio[:, 2], (filas[-1][:, 2] + fin[:, 2]) / 2)
+    filas += [medio, fin]
+    P3 = np.stack(filas)
+    p, nor, tris = rejilla(P3, lambda p: unit((p - o) * [1, 1, 1.6]), True)
+    nor_antes = normales_suaves(M, antes)
+    fuera = np.repeat([0, 0, 0, 0, 0.25, 0.7, 1.0], len(th))[:, None]  # towards its edge the rim shades as the skin under it
+    nor = unit(nor * (1 - fuera) + nor_antes[piel_v[cKDTree(antes[piel_v]).query(p)[1]]] * fuera)
+    pegar(p, nor, tris, f'piel{n}', st_de(e, p), piel_v)
+
+    # the old eye goes back behind the new ball; what stands in front of it (the glasses) stays where it was
+    v = M.pos - o; dv = np.linalg.norm(v, axis=1)
+    rho_ = np.hypot(*(M.pos[:, :2] - c).T)
+    rr = contorno(e, np.arctan2(M.pos[:, 1] - c[1], M.pos[:, 0] - c[0]))
+    k = (peso > 0.5) & (M.pos[:, 2] < o[2] - 0.02) & (rho_ < rr + 0.004) & (dv < R + 0.0022) & (dv > R - 0.02)
+    w = suave(rr[k] + 0.004, rr[k] + 0.001, rho_[k])
+    M.pos[k] = o + unit(v[k]) * (dv[k] * (1 - w) + np.minimum(dv[k], R - 0.006) * w)[:, None]
+    assert np.array_equal(M.pos[delante], antes[delante]), 'the glasses moved'
+
+    # in place of the lid's checks: the ball never through the glasses, and nothing old in front of the ball as the camera sees it
+    nuevas = M.partes[primera:]
+    base = sum(len(x[0]) for x in M.partes[:primera]) + M.n0
+    P_n = np.concatenate([x[0] for x in nuevas]); T_n = np.concatenate([x[3] for x in nuevas]) - base
+    F = antes[delante]
+    z_n = M.frente(F[:, :2], pos=P_n, idx=T_n, zlim=0)
+    hondo = z_n - F[:, 2]
+    print('OJO ABIERTO', n, 'points in front of the ball', len(F), 'closest clearance %.1f mm' % (np.nanmin(hondo) * 1000))
+    assert not (hondo < 0.001).any(), 'the ball goes through the glasses'
+    t = np.linspace(-np.pi, np.pi, 180, endpoint=False)
+    s = np.sqrt(np.linspace(0.002, 1, 40))[:, None]
+    q = (c + (s * (contorno(e, t) - 0.0015))[..., None] * np.c_[np.cos(t), np.sin(t)]).reshape(-1, 2)
+    bola = esfera(q[:, 0], q[:, 1], R)
+    cara = es_piel | (d < R + 0.0022)  # not the glasses
+    # nor the nose, which stands well in front of the ball and rightly covers its inner corner from the camera's side
+    cara &= ~((np.hypot(*(antes[:, :2] - nariz_c).T) < 0.048) & (antes[:, 2] < o[2] - R + 0.012))
+    viejos = M.idx[cara[M.idx].all(1)]
+    for vista in VISTAS['hector']:
+        w_ = -unit(np.array(vista)); u_ = unit(np.cross([0, 1, 0], w_)); gira = lambda a: a @ np.stack([u_, np.cross(w_, u_), w_]).T
+        s_ = gira(bola)
+        z_v = M.frente(s_[:, :2], pos=gira(M.pos), idx=viejos, zlim=np.inf)
+        mal = z_v < s_[:, 2] - 0.0003
+        print('OJO ABIERTO', n, 'view', vista, 'ball points with old face in front', int(mal.sum()), 'of', len(mal))
+        assert not mal.any(), 'the old face shows in front of the eye'
+
+
 def ojos(q, mallas, pintura):
     E = json.load(open(f'sculpt/ojos-{q}.json'))['ojos']
     zcut = json.load(open(f'sculpt/ojos-{q}.json'))['zcut']
@@ -471,14 +580,17 @@ def ojos(q, mallas, pintura):
         def f(st):
             d = (st - 0.5) * 2 * W0
             bajo = np.polyval([np.mean([e['tapa'][0] for e in E]), 0, np.mean([e['tapa'][2] for e in E])], d[:, 0]) - (E[0]['c'][1] + d[:, 1])
-            dentro = E[0]['Ro'] - np.hypot(d[:, 0], d[:, 1])
+            radio = contorno(E[0], np.arctan2(d[:, 1], d[:, 0])) if 'borde' in E[0] else E[0]['Ro']
+            dentro = radio - np.hypot(d[:, 0], d[:, 1])
             sombra = (1 - 0.3 * np.clip(1 - bajo / 0.014, 0, 1)) * (1 - 0.14 * np.clip(1 - dentro / 0.012, 0, 1))
             tinte = 1 - np.clip(1 - dentro / 0.012, 0, 1)[:, None] * np.array([0.0, 0.035, 0.05])
             return tono * sombra[:, None] * tinte
         return f
 
-    pintura.pintar('ojo', ojo_blanco(blanco), ojo_blanco(np.minimum(1, blanco_m * 1.02)), 0.12)
-    pintura.pintar('pupila', pupila, pupila, 0.06)
+    # the open ball is big and faces the sky: as glossy as the others it mirrors the street and doubles the highlight
+    brillante = 'borde' not in E[0]
+    pintura.pintar('ojo', ojo_blanco(blanco), ojo_blanco(np.minimum(1, blanco_m * 1.02)), 0.12 if brillante else 0.42)
+    pintura.pintar('pupila', pupila, pupila, 0.06 if brillante else 0.42)
     pintura.pintar('brillo', np.array([1.0, 1.0, 1.0]), np.array([1.0, 1.0, 1.0]), 0.06)
     raya = None
     for e in E:
@@ -502,11 +614,13 @@ def ojos(q, mallas, pintura):
             raya_m = arr[1](np.array([[0.0, 0.01]]))[0] * np.array([0.5, 0.42, 0.4])
             pintura.pintar('raya', raya, raya_m, 0.62)
 
+    abierto = 'borde' in E[0]  # rider option: a wide-open eye with no upper lid (detalle_pintar.py's ojos_abiertos)
     for M, fino in zip(mallas, (1.0, 0.3 if q == 'diego' else 0.1)):
         NC = lambda n: max(6 if q == 'alejandro' and fino < 0.2 else 8, int(round(n * fino)))
         tex = np.array(Image.open(f'sal/{q}-color.png').convert('RGB'), np.float32) / 255
         parche = Path(f'sculpt/{q}-parche.bin')
-        if parche.exists(): M.parche(np.fromfile(parche, np.float32).reshape(-1, 9).astype(float), normales=False)
+        # Héctor's was applied by hector(), which builds on the same mesh before this
+        if parche.exists() and not abierto: M.parche(np.fromfile(parche, np.float32).reshape(-1, 9).astype(float), normales=False)
         antes = M.pos.copy()
         nor_antes = normales_suaves(M, antes)
         ij = (M.uv % 1 * tex.shape[0]).astype(int)
@@ -520,6 +634,7 @@ def ojos(q, mallas, pintura):
                                 & (M.pos[:, 1] > ymin - 0.025) & (M.pos[:, 1] < ymax + 0.025))
         assert len(cuello) > 20, f'{q}: no head weights around the eyes'
         for e in E:
+            if abierto: continue
             o, R, c, Ro = np.array(e['o']), e['R'], np.array(e['c']), e['Ro']
             v = M.pos - o; d = np.linalg.norm(v, axis=1)
             rho = np.hypot(*(M.pos[:, :2] - c).T)
@@ -565,6 +680,9 @@ def ojos(q, mallas, pintura):
                 rr = np.linspace(radio * 0.001, radio, anillos)
                 return esfera(cx + rr[:, None] * np.cos(t), cy + rr[:, None] * np.sin(t), r)
 
+            if abierto:
+                abrir_ojo(M, e, n, antes, de_piel, es_piel, cuello, pintura, st_de, poner, disco, esfera, zcut)
+                continue
             poner(disco(c[0], c[1], Ro + 0.003, R, NC(20), NC(72)), 'ojo', lambda p: st_de(e, p), True)
             poner(disco(ux, uy, ur, R + 0.0007, NC(6), NC(56)), 'pupila', None, True)
             poner(disco(ux + 0.0062, uy - 0.0048, 0.0036, R + 0.0014, 3, NC(20)), 'brillo', None, True)
@@ -820,7 +938,10 @@ def sin_aro_viejo(pintura):
 pm, ph = Pintura('manager'), Pintura('hector')
 ojos_manager([Malla(*m) for m in MALLAS['manager']], pm)
 sin_aro_viejo(ph)
-hector([Malla(*m) for m in MALLAS['hector']], ph)
+h = [Malla(*m) for m in MALLAS['hector']]
+hector(h, ph)
+# his eyes only on the full cast, on the same mesh as the ring and studs: the opening's file has no room under its size cap
+ojos('hector', h[:1], ph)
 seleccion = sys.argv[1:] or ['diego', 'alejandro']
 for q in seleccion:
     p = Pintura(q)

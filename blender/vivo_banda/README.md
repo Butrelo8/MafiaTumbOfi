@@ -55,9 +55,21 @@ node R/scripts/vivo-detalle-tomas.mjs <url> <config.json> <out>              # s
 `detalle_piezas.py` paints over `sal/`, so a second run needs a fresh `sal/` (or `texturas.py` again). It writes
 `scripts/lib/atlas-detalle.json`, which tells `vivo-caras-normales.mjs` which vertices keep their own normals. Diego and Alejandro's
 sphere, pupil, highlight and lid use their own fits from `detalle_pintar.py`; both pass the fold and old-skin pose assertions.
-Héctor's eyes remain as shipped because the new fit did not pass the old-skin pose assertion after three attempts; his ring and
-studs still use this chain. The cumulative Alejandro run uses `detalle_pintar.py diego alejandro`,
-`texturas.py hector manager diego alejandro`, `detalle_piezas.py diego alejandro`, and `intactos hoy . out ninguno`.
+The cumulative run (work folder `E:\tmp\mto-ojos-hector`, its `todo.sh`) uses `detalle_pintar.py diego alejandro`,
+`texturas.py hector manager diego alejandro`, `detalle_piezas.py diego alejandro`, and `intactos hoy . out ninguno`. Héctor's eyes
+are always built, after his ring and studs, on the same mesh.
+
+**Héctor is the wide-open rider** (`ojos()` with an outline, `abrir_ojo()`): no upper lid. `ojos_abiertos()` fits the ball as a
+sphere on the surface inside each lens (R 69 mm, 0.45 mm rms; a fit on all white texels takes the frame for eyeball and lands
+the ball 24 mm in front of the glasses), takes the old eye's outline and pupil, and turns the grey on the cheek to skin. The
+pupil sits 6 mm lower than the old paint so the whole circle is inside the eye. In place of the lid's two checks: the ball stays
+behind every point of the glasses, and nothing of the old face shows in front of it from the directions stop 2's camera sees him
+(`VISTAS`, read from the page: the manager's view is the wrong one for him); ball, skin and glasses are all on the head bone.
+His ball is matter than the others (roughness 0.42), or it doubles the highlight with the sky.
+
+**Do not copy the chain's `parada-brazos.glb` or `cabina-horno-p.bin`** over the shipped ones: only the full cast has Héctor's
+eyes. The chain's opening file differs in his picture alone and is 990,352 B, over the 990,000 cap. Copy `reparto*.glb` and
+`cabina-horno-reparto-p.bin`.
 `sculpt/` and `bake/` are used already processed: if `detalle_malla.py` runs again, rerun `raster.py` and `hornear.py -- hector manager`.
 `parada-brazos.glb` has a size budget (`tests/vivo-caras.test.mjs`): its studs are a single ring, and it is encoded as
 `vivo-cortar.mjs` cuts it. The simplified body uses reduced tessellation to stay below that cap. The fabric weave was dropped: it
