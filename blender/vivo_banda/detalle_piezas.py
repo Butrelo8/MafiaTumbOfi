@@ -11,6 +11,7 @@
 # (scripts/lib/atlas-detalle.json lists them). Run texturas.py again before a second run: it paints over sal/.
 import json
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -18,8 +19,13 @@ from scipy.spatial import cKDTree
 
 S = 2048
 MALLAS = {'manager': [('reparto', 'manager_v5'), ('parada-brazos', 'manager_v5_cuerpo')],
-          'hector': [('reparto', 'hector_v5'), ('parada-brazos', 'hector_v5'), ('parada-brazos', 'hector_v5_cuerpo')]}
-BLOQUES = {'manager': dict(piel0=104, piel1=88, ojo=64, pupila=32, brillo=32, raya=32), 'hector': dict(boton=64, aro=64)}
+          'hector': [('reparto', 'hector_v5'), ('parada-brazos', 'hector_v5'), ('parada-brazos', 'hector_v5_cuerpo')],
+          'diego': [('reparto', 'diego_v5'), ('parada-brazos', 'diego_v5_cuerpo')],
+          'alejandro': [('reparto', 'alejandro_v5'), ('parada-brazos', 'alejandro_v5_cuerpo')]}
+OJOS_MALLAS = {'manager': MALLAS['manager'], 'diego': MALLAS['diego'], 'alejandro': MALLAS['alejandro']}
+OJO_BLOQUES = dict(piel0=104, piel1=88, ojo=64, pupila=32, brillo=32, raya=32)
+BLOQUES = {'manager': dict(OJO_BLOQUES), 'hector': dict(boton=64, aro=64),
+           'diego': dict(OJO_BLOQUES), 'alejandro': dict(OJO_BLOQUES)}
 LAMPARA = np.array([-0.25, 0.62, -0.75]); LAMPARA /= np.linalg.norm(LAMPARA)
 # the way stop 2's camera looks at the manager, in bind space (from below, from the viewer's right): a turn about y, then about x
 _g, _c = -0.389, -0.275
@@ -70,12 +76,12 @@ class Malla:
         self.pos[k] = datos[i[k], 3:6]
         if normales: self.nor[k] = datos[i[k], 6:9]
 
-    def frente(self, q, radio=0.02, pos=None, tris=None, idx=None):
+    def frente(self, q, radio=0.02, pos=None, tris=None, idx=None, zlim=-0.6):
         """The front-most z of the surface at each (x, y) of q, nan where there is none."""
         idx = self.idx if idx is None else idx
         T = (self.pos if pos is None else pos)[idx if tris is None else idx[tris]]
         lo, hi = q.min(0) - radio, q.max(0) + radio
-        k = (T[:, :, 0].max(1) > lo[0]) & (T[:, :, 0].min(1) < hi[0]) & (T[:, :, 1].max(1) > lo[1]) & (T[:, :, 1].min(1) < hi[1]) & (T[:, :, 2].min(1) < -0.6)
+        k = (T[:, :, 0].max(1) > lo[0]) & (T[:, :, 0].min(1) < hi[0]) & (T[:, :, 1].max(1) > lo[1]) & (T[:, :, 1].min(1) < hi[1]) & (T[:, :, 2].min(1) < zlim)
         a, b, c = T[k, 0], T[k, 1], T[k, 2]
         den = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])
         den = np.where(np.abs(den) < 1e-14, np.nan, den)
@@ -166,12 +172,12 @@ def campo(xy, color):
 
 
 # ---- the manager's eyes
-def proyeccion(P, C, color, movil, piel, campos):
+def proyeccion(P, C, color, movil, piel, campos, caja=None, zcut=-0.68):
     """The face's own skin as seen from the front, on a grid: what a new piece of skin paints itself with, so no border shows.
     Where the front-most texel there is not skin (eyeball, brow, nose), the fitted field `campos` stands in."""
     H = 0.0006
-    x0, y0, nx, ny = 1.14, 1.50, int(0.38 / H), int(0.24 / H)
-    k = np.flatnonzero(C.ravel() & (P[..., 2].ravel() < -0.68))
+    x0, y0, nx, ny = (1.14, 1.50, int(0.38 / H), int(0.24 / H)) if caja is None else caja
+    k = np.flatnonzero(C.ravel() & (P[..., 2].ravel() < zcut))
     p = P.reshape(-1, 3)[k]
     i, j = ((p[:, 0] - x0) / H).astype(int), ((p[:, 1] - y0) / H).astype(int)
     m = (i >= 0) & (i < nx) & (j >= 0) & (j < ny)
@@ -219,8 +225,8 @@ def normales_suaves(M, pos, pasos=12):
 NARIZ = np.array([1.3325, 1.580])
 
 
-def esfera_nariz(M):
-    r = np.hypot(*(M.pos[:, :2] - NARIZ).T)
+def esfera_nariz(M, centro=NARIZ):
+    r = np.hypot(*(M.pos[:, :2] - np.asarray(centro)).T)
     k = (r < 0.028) & (M.pos[:, 2] < M.pos[r < 0.012, 2].min() + 0.025)
     p = M.pos[k]
     sol = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p ** 2).sum(1), rcond=None)[0]
@@ -228,7 +234,7 @@ def esfera_nariz(M):
     return o, float(np.sqrt(sol[3] + o @ o))
 
 
-def ojos(mallas, pintura):
+def ojos_manager(mallas, pintura):
     E = json.load(open('sculpt/ojos.json'))
     z = np.load('sculpt/manager-texel.npz'); P, K, C = z['P'], z['K'], z['C']
     color, movil = pintura.m['color'].copy(), pintura.m['movil'].copy()
@@ -432,6 +438,214 @@ def ojos(mallas, pintura):
         M.guardar()
 
 
+def ojos(q, mallas, pintura):
+    E = json.load(open(f'sculpt/ojos-{q}.json'))['ojos']
+    zcut = json.load(open(f'sculpt/ojos-{q}.json'))['zcut']
+    nariz = np.mean([e['c'] for e in E], axis=0); nariz[1] -= 0.033
+    on, Rn = esfera_nariz(mallas[0], nariz)
+    z = np.load(f'sculpt/{q}-texel.npz'); P, K, C = z['P'], z['K'], z['C']
+    color, movil = pintura.m['color'].copy(), pintura.m['movil'].copy()
+    mx, mn = color.max(-1), color.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-6)
+    piel = C & (K == 1) & (color[..., 0] == mx) & (mx > 0.35) & (sat > 0.25) & (P[..., 2] < zcut)
+    W = max(0.072, max(e['Ro'] for e in E) + 0.02)
+    st_de = lambda e, p: (p[:, :2] - e['c']) / (2 * W) + 0.5
+
+    def muestras(e, desde, hasta, arriba):
+        r = np.hypot(P[..., 0] - e['c'][0], P[..., 1] - e['c'][1])
+        lado = P[..., 1] > e['c'][1] + 0.008 if arriba else P[..., 1] < e['c'][1] - 0.004
+        k = piel & lado & (r > e['Ro'] + desde) & (r < e['Ro'] + hasta)
+        xy = P[k][:, :2] - e['c']
+        return campo(xy, color[k]), campo(xy, movil[k]), int(k.sum())
+
+    blanco_ref = C & (K == 1) & (P[..., 2] < zcut) & (mx > 0.6) & (sat < 0.15)
+    blanco_ref &= np.hypot(P[..., 0] - E[0]['c'][0], P[..., 1] - E[0]['c'][1]) < E[0]['Ro'] * 0.65
+    assert blanco_ref.sum() > 20, f'{q}: no white eye samples'
+    blanco = np.median(color[blanco_ref], axis=0); blanco_m = np.median(movil[blanco_ref], axis=0)
+    negro_ref = C & (K == 1) & (P[..., 2] < zcut) & (mx <= 0.22)
+    negro_ref &= np.hypot(P[..., 0] - E[0]['pupila'][0], P[..., 1] - E[0]['pupila'][1]) < E[0]['pupila'][2] * 0.6
+    assert negro_ref.sum() > 10, f'{q}: no pupil samples'
+    pupila = np.median(color[negro_ref], axis=0)
+    W0 = W
+
+    def ojo_blanco(tono):
+        def f(st):
+            d = (st - 0.5) * 2 * W0
+            bajo = np.polyval([np.mean([e['tapa'][0] for e in E]), 0, np.mean([e['tapa'][2] for e in E])], d[:, 0]) - (E[0]['c'][1] + d[:, 1])
+            dentro = E[0]['Ro'] - np.hypot(d[:, 0], d[:, 1])
+            sombra = (1 - 0.3 * np.clip(1 - bajo / 0.014, 0, 1)) * (1 - 0.14 * np.clip(1 - dentro / 0.012, 0, 1))
+            tinte = 1 - np.clip(1 - dentro / 0.012, 0, 1)[:, None] * np.array([0.0, 0.035, 0.05])
+            return tono * sombra[:, None] * tinte
+        return f
+
+    pintura.pintar('ojo', ojo_blanco(blanco), ojo_blanco(np.minimum(1, blanco_m * 1.02)), 0.12)
+    pintura.pintar('pupila', pupila, pupila, 0.06)
+    pintura.pintar('brillo', np.array([1.0, 1.0, 1.0]), np.array([1.0, 1.0, 1.0]), 0.06)
+    raya = None
+    for e in E:
+        arr, abj = muestras(e, 0.004, 0.02, True), muestras(e, 0.004, 0.018, False)
+        assert arr[2] > 20 and abj[2] > 20, f'{q}: no skin around the eye'
+
+        def campo_f(cual, arr=arr, abj=abj, e=e):
+            def f(p):
+                d = p - e['c']
+                w = suave(-0.012, 0.02, d[:, 1])[:, None]
+                return abj[cual](d) * (1 - w) + arr[cual](d) * w
+            return f
+        caja = (e['c'][0] - W, e['c'][1] - W, int(2 * W / 0.0006), int(2 * W / 0.0006))
+        leer = proyeccion(P, C & (P[..., 2] < zcut), color, movil, piel, (campo_f(0), campo_f(1)), caja=caja, zcut=zcut)
+        piel_f = lambda cual, e=e, leer=leer: lambda st: leer(cual, e['c'] + (st - 0.5) * 2 * W)
+        rho = np.hypot(P[..., 0] - e['c'][0], P[..., 1] - e['c'][1])
+        ao = float(np.median(pintura.m['orm'][..., 0][piel & (rho > e['Ro'] + 0.004) & (rho < e['Ro'] + 0.018)]))
+        pintura.pintar(f'piel{E.index(e)}', piel_f(0), piel_f(1), 0.66, ao=ao)
+        if raya is None:
+            raya = arr[0](np.array([[0.0, 0.01]]))[0] * np.array([0.5, 0.42, 0.4])
+            raya_m = arr[1](np.array([[0.0, 0.01]]))[0] * np.array([0.5, 0.42, 0.4])
+            pintura.pintar('raya', raya, raya_m, 0.62)
+
+    for M, fino in zip(mallas, (1.0, 0.3 if q == 'diego' else 0.1)):
+        NC = lambda n: max(6 if q == 'alejandro' and fino < 0.2 else 8, int(round(n * fino)))
+        tex = np.array(Image.open(f'sal/{q}-color.png').convert('RGB'), np.float32) / 255
+        parche = Path(f'sculpt/{q}-parche.bin')
+        if parche.exists(): M.parche(np.fromfile(parche, np.float32).reshape(-1, 9).astype(float), normales=False)
+        antes = M.pos.copy()
+        nor_antes = normales_suaves(M, antes)
+        ij = (M.uv % 1 * tex.shape[0]).astype(int)
+        cv = tex[ij[:, 1], ij[:, 0]]
+        es_piel = (cv[:, 0] == cv.max(1)) & (cv.max(1) > 0.35) & (cv.max(1) - cv.min(1) > 0.25 * cv.max(1))
+        de_piel = es_piel[M.idx].all(1)
+        xmin, xmax = min(e['c'][0] - e['Ro'] for e in E), max(e['c'][0] + e['Ro'] for e in E)
+        ymin, ymax = min(e['c'][1] - e['Ro'] for e in E), max(e['c'][1] + e['Ro'] for e in E)
+        cabeza = (M.joints == M.cabeza).any(1)
+        cuello = np.flatnonzero(cabeza & (M.pos[:, 2] < zcut + 0.12) & (M.pos[:, 0] > xmin - 0.025) & (M.pos[:, 0] < xmax + 0.025)
+                                & (M.pos[:, 1] > ymin - 0.025) & (M.pos[:, 1] < ymax + 0.025))
+        assert len(cuello) > 20, f'{q}: no head weights around the eyes'
+        for e in E:
+            o, R, c, Ro = np.array(e['o']), e['R'], np.array(e['c']), e['Ro']
+            v = M.pos - o; d = np.linalg.norm(v, axis=1)
+            rho = np.hypot(*(M.pos[:, :2] - c).T)
+            k = (M.pos[:, 2] < o[2] - 0.01) & (d < R + 0.008) & (rho < Ro + 0.0015)
+            w = suave(Ro + 0.0015, Ro - 0.003, rho[k])
+            nd = d[k] * (1 - w) + np.minimum(d[k], R - 0.007) * w
+            M.pos[k] = o + unit(v[k]) * nd[:, None]
+
+        for n, e in enumerate(E):
+            o, R, c, Ro = np.array(e['o']), e['R'], np.array(e['c']), e['Ro']
+            a_t, b_t, c_t = e['tapa']
+            linea = lambda x: a_t * (x - c[0]) ** 2 + b_t * (x - c[0]) + c_t
+            ux, uy, ur = e['pupila']
+            Rm, Rl = Ro + 0.0065, R + 0.0046
+            extension = 6 * min(1.0, Rl / Rm)
+            esfera = lambda x, y, r: np.stack([x, y, o[2] - np.sqrt(np.maximum(r * r - (x - o[0]) ** 2 - (y - o[1]) ** 2, 0))
+                                              + extension * np.maximum(np.hypot(x - o[0], y - o[1]) - r, 0)], -1)
+            fuera = lambda p, o=o: unit(p - o)
+            anillo_v = cuello[np.abs(np.hypot(*(M.pos[cuello, :2] - c).T) - Ro - 0.008) < 0.006]
+            assert len(anillo_v) > 3, f'{q}: no weights at the eye rim'
+            todos = np.bincount(M.joints[anillo_v].ravel(), M.weights[anillo_v].ravel(), minlength=256)
+            mejores = np.argsort(todos)[::-1][:4]
+            pj, pw = mejores.astype(np.uint8), todos[mejores] / todos[mejores].sum()
+
+            def poner(P3, bloque, st, rigida, afuera=fuera, cerrada=True):
+                p, nor, tris = rejilla(P3, afuera, cerrada)
+                if not rigida:
+                    bajo_ = cuello[es_piel[cuello]]
+                    w_ = suave(Ro + 0.0008, Ro + 0.0055, np.hypot(*(p[:, :2] - c).T))[:, None]
+                    nor = unit(nor * (1 - w_) + nor_antes[bajo_[cKDTree(antes[bajo_]).query(p)[1]]] * w_)
+                    v_ = p - on; d_ = np.linalg.norm(v_, axis=1)
+                    k_ = (d_ < Rn + 0.0025) & (p[:, 2] < on[2])
+                    p[k_] = on + v_[k_] * (np.minimum(d_[k_], Rn - 0.0015) / np.maximum(d_[k_], 1e-12))[:, None]
+                if rigida: j, w = np.tile(pj, (len(p), 1)), np.tile(pw, (len(p), 1))
+                else:
+                    cerca = cuello[cKDTree(M.pos[cuello]).query(p)[1]]
+                    j, w = M.joints[cerca], M.weights[cerca]
+                M.pegar(p, nor, pintura.uv(bloque, st(p) if st else np.full((len(p), 2), 0.5)), tris, j, w,
+                        luz_cercana(M, p, nor, cuello, 0.04))
+
+            def disco(cx, cy, radio, r, anillos, sectores):
+                t = np.linspace(0, 2 * np.pi, sectores, endpoint=False)
+                rr = np.linspace(radio * 0.001, radio, anillos)
+                return esfera(cx + rr[:, None] * np.cos(t), cy + rr[:, None] * np.sin(t), r)
+
+            poner(disco(c[0], c[1], Ro + 0.003, R, NC(20), NC(72)), 'ojo', lambda p: st_de(e, p), True)
+            poner(disco(ux, uy, ur, R + 0.0007, NC(6), NC(56)), 'pupila', None, True)
+            poner(disco(ux + 0.0062, uy - 0.0048, 0.0036, R + 0.0014, 3, NC(20)), 'brillo', None, True)
+
+            xx = np.linspace(c[0] - Rm, c[0] + Rm, 400)
+            cabe = linea(xx) < c[1] + np.sqrt(np.maximum(Rm ** 2 - (xx - c[0]) ** 2, 0))
+            x0, x1 = xx[cabe][0], xx[cabe][-1]
+            x = x0 + (x1 - x0) * (1 - np.cos(np.linspace(0, np.pi, NC(64)))) / 2
+            abajo = linea(x); arriba = np.maximum(c[1] + np.sqrt(np.maximum(Rm ** 2 - (x - c[0]) ** 2, 0)), abajo)
+            t = np.linspace(0, 1, NC(18))[:, None]
+            Y = abajo + (arriba - abajo) * t; X = np.broadcast_to(x, Y.shape)
+            H, m_ = 0.0008, Rm + 0.004
+            asiento = max(0.012, 2 * (Rm - Rl))
+            lado = int(2 * m_ / H) + 1
+            G = c - m_ + H * np.stack(np.meshgrid(np.arange(lado), np.arange(lado)), -1).reshape(-1, 2)
+            g = M.frente(G, pos=antes, tris=de_piel, zlim=zcut + 0.3)
+            frente = M.frente(G, pos=antes, zlim=zcut + 0.3)
+            assert np.isfinite(g).any(), f'{q}: no face surface under the lid'
+            hueco = ~(g <= frente + 0.003)
+            _, (iy, ix) = ndimage.distance_transform_edt(hueco.reshape(lado, lado), return_indices=True)
+            suelo = ndimage.gaussian_filter(g.reshape(lado, lado)[iy, ix], 10)
+
+            def meter(p):
+                q0 = p.reshape(-1, 3)
+                rho0 = np.hypot(q0[:, 0] - c[0], q0[:, 1] - c[1])
+                rueda = q0[:, 2] + 0.016 * suave(Ro + 0.0012, Rm, rho0) ** 1.5
+                skin = ndimage.map_coordinates(suelo, ((q0[:, :2] - c + m_) / H).T[::-1], order=1, mode='nearest')
+                hay = suave(o[2] + 0.012, o[2] - 0.004, skin)
+                skin = skin - 0.0013 + 0.0036 * suave(Rm - 0.0016, Rm, rho0)
+                skin = q0[:, 2] + (skin - q0[:, 2]) * suave(Ro - asiento, Ro + 0.0032, rho0)
+                arriba_ = suave(c[1] + 0.012, c[1] + 0.032, q0[:, 1]) * hay
+                q0[:, 2] = rueda + (skin - rueda) * arriba_
+                return p
+
+            tapa = meter(esfera(X, Y, Rl))
+            tapa[..., 2] -= 0.002
+            if fino == 1.0:
+                alto = tapa[..., 1] > c[1] + 0.012
+                pliegue = max(np.abs(np.diff(tapa[..., 2], 2, axis=0))[alto[1:-1]].max(), np.abs(np.diff(tapa[..., 2], 2))[alto[:, 1:-1]].max())
+                print('PARPADO', q, n, 'sharpest fold', round(float(pliegue) * 1000, 1), 'mm')
+                assert pliegue < 0.012, f'{q}: the lid jumps in depth'
+            q0 = M.pos[:len(antes)]
+            rho0 = np.hypot(*(q0[:, :2] - c).T)
+            borde = max(0.012, Rm - Rl)
+            bajo_linea = q0[:, 1] - linea(q0[:, 0])
+            k = np.flatnonzero((rho0 < Rm + borde) & (bajo_linea > -borde) & es_piel)
+            w = suave(Rm + borde, Rm - 0.0006, rho0[k]) * suave(-borde, 0.002, bajo_linea[k])
+            q0[k, 2] += w * np.maximum(meter(esfera(q0[k, 0], q0[k, 1], Rl))[:, 2] + 0.012 - q0[k, 2], 0)
+            if fino == 1.0:
+                p_, _, t_ = rejilla(tapa, fuera)
+                piv = np.r_[c, o[2]]
+                gira = lambda v, piv=piv: (v - piv) @ MIRADA.T + piv
+                dentro = (np.hypot(*(p_[:, :2] - c).T) < Rm - 0.001) & (p_[:, 1] > linea(p_[:, 0]) + 0.012)
+                s_ = gira(p_[dentro])[:, :2]
+                viejo = M.frente(s_, pos=gira(M.pos[:len(antes)]), tris=de_piel, zlim=zcut + 0.3)
+                nuevo = M.frente(s_, pos=gira(p_), idx=t_, zlim=zcut + 0.3)
+                bad = viejo < nuevo - 0.0005
+                delante = int(bad.sum())
+                print('PARPADO', q, n, 'lid points with old skin in front', delante)
+                assert not delante, f'{q}: the old face shows through the lid'
+            poner(tapa, f'piel{n}', lambda p: st_de(e, p), False, cerrada=False)
+            canto = []
+            for dy, r in ((0.0, Rl), (-0.0009, Rl - 0.0007), (-0.0014, Rl - 0.0018), (-0.001, R + 0.0004)):
+                p_canto = meter(esfera(x, abajo + dy, r)); p_canto[..., 2] -= 0.002
+                canto.append(p_canto)
+            sobre = lambda p: unit(np.c_[np.zeros(len(p)), -np.ones(len(p)) * 0.8, (p[:, 2] - o[2]) / R])
+            poner(np.stack(canto[:3]), f'piel{n}', lambda p: st_de(e, p), False, afuera=sobre, cerrada=False)
+            poner(np.stack(canto[2:]), 'raya', None, False, afuera=sobre, cerrada=False)
+
+            sube = np.arcsin(np.clip((linea(c[0] + Ro) - c[1]) / Ro, -1, 1)), np.arcsin(np.clip((linea(c[0] - Ro) - c[1]) / Ro, -1, 1))
+            th = np.linspace(np.pi - sube[1] - 0.25, 2 * np.pi + sube[0] + 0.25, NC(80))
+            filas = []
+            for dr, r in ((-0.0012, R - 0.0006), (-0.0008, R + 0.0009), (0.0006, R + 0.0017), (0.0022, R + 0.0017), (0.0036, R + 0.0008),
+                          (0.0044, R - 0.0012), (0.0042, R - 0.006)):
+                xy = c + (Ro + dr) * np.c_[np.cos(th), np.sin(th)]
+                filas.append(esfera(xy[:, 0], xy[:, 1], r))
+            poner(np.stack(filas), f'piel{n}', lambda p: st_de(e, p), False,
+                  afuera=lambda p: unit((p - o) * [1, 1, 1.6]), cerrada=False)
+        M.guardar()
+
+
 # ---- Héctor: studs and ring
 def desapilar(M, original):
     """The reduction fused the old ring into the face, so pressed flat it left two and three layers fighting over the same place.
@@ -601,11 +815,17 @@ def sin_aro_viejo(pintura):
 
 
 pm, ph = Pintura('manager'), Pintura('hector')
-ojos([Malla(*m) for m in MALLAS['manager']], pm)
+ojos_manager([Malla(*m) for m in MALLAS['manager']], pm)
 sin_aro_viejo(ph)
 hector([Malla(*m) for m in MALLAS['hector']], ph)
+seleccion = sys.argv[1:] or ['diego', 'alejandro']
+for q in seleccion:
+    p = Pintura(q)
+    ojos(q, [Malla(*m) for m in OJOS_MALLAS[q]], p)
+    p.guardar()
 pm.guardar(); ph.guardar()
 aro_viejo = json.load(open('sculpt/anillo.json'))
 (Path(__file__).resolve().parents[2] / 'scripts/lib/atlas-detalle.json').write_text(json.dumps(dict(
-    bloques={q: {n: [x / S, y / S, l / S] for n, (x, y, l) in p.bloques.items()} for q, p in (('manager', pm), ('hector', ph))},
+    bloques={q: {n: [x / S, y / S, l / S] for n, (x, y, l) in p.bloques.items()}
+             for q, p in [('manager', pm), ('hector', ph)] + [(q, Pintura(q)) for q in seleccion]},
     liso={'hector': [*aro_viejo['centro'][:2], aro_viejo['radio']]})) + '\n')

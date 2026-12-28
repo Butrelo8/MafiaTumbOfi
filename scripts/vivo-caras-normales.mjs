@@ -22,7 +22,8 @@ const ANILLOS = [1, 1, 1, 1, 0.66, 0.33] // weight of the new normal on the skin
 // What blender/vivo_banda/detalle_piezas.py built keeps its own normals: the pieces (eyes, studs, ring), found by their paint blocks,
 // and the spot where Héctor's old ring was, a circle seen from the front; by rider
 const PIEZAS = JSON.parse(readFileSync(new URL('./lib/atlas-detalle.json', import.meta.url)))
-const RIGS = { tripo_material_9f49df00: 'hector', tripo_material_581aaecb: 'manager' }
+const RIGS = { tripo_material_06f9ab9f: 'alejandro', tripo_material_0bb1d129: 'diego',
+  tripo_material_9f49df00: 'hector', tripo_material_581aaecb: 'manager' }
 /** 1 where the vertex keeps its own normal (softly 0 at the rim of the circle). */
 function propia(prim) {
   const quien = RIGS[prim.getMaterial().getName().slice(0, 23)], bloques = Object.values(PIEZAS.bloques[quien] ?? {}), liso = PIEZAS.liso[quien]
