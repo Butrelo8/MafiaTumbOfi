@@ -643,6 +643,9 @@ def ojos(q, mallas, pintura):
                 filas.append(esfera(xy[:, 0], xy[:, 1], r))
             poner(np.stack(filas), f'piel{n}', lambda p: st_de(e, p), False,
                   afuera=lambda p: unit((p - o) * [1, 1, 1.6]), cerrada=False)
+        # where the old vertices pushed back under the eyes were: the desktop's skin normals are read there, or the push shades as a dent
+        hundidos = np.flatnonzero(np.abs(M.pos - antes).max(1) > 1e-6)
+        np.c_[M.pos[hundidos], antes[hundidos]].astype(np.float32).tofile(f'{M.base}.hundidos.bin')
         M.guardar()
 
 

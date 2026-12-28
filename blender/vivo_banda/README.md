@@ -46,7 +46,7 @@ mkdir -p out && cp hoy/* out/
 GT=<deps> bun R/scripts/vivo-detalle-hornear.mjs meter hoy . out            # into the GLBs; phone light moved to the new order
 GT=<deps> bun R/scripts/vivo-banda-empaquetar.mjs <basisu> sal out
 GT=<deps> bun R/scripts/vivo-detalle-hornear.mjs intactos hoy . out alejandro # Alejandro keeps his shipped pictures
-GT=<deps> bun R/scripts/vivo-caras-normales.mjs out
+GT=<deps> bun R/scripts/vivo-caras-normales.mjs out mallas    # without `mallas`, skin pushed back under an eye shades as a dent
 GT=<deps> bun R/scripts/vivo-cuerpo-horno.mjs out
 cp out/{reparto*.glb,parada-brazos.glb,cabina-horno-p.bin,cabina-horno-reparto-p.bin} R/public/vivo/
 node R/scripts/vivo-detalle-tomas.mjs <url> <config.json> <out>              # stills, variant files swapped in by URL

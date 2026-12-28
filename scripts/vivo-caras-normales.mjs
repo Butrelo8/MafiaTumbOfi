@@ -2,11 +2,13 @@
 // bright grit where an eyelid meets the eye. On skin, and a few vertices round it (eye and brow edges), the normals become the ones
 // scripts/lib/normales-filtradas.mjs gets from the geometry itself; cap, hair and clothes keep the shipped ones. No vertex moves.
 // Only the two desktop files: phones draw the cast unlit, and their baked light is keyed to reparto.glb's exact vertices.
-//   GT=<dir with @gltf-transform, draco3dgltf, sharp> bun scripts/vivo-caras-normales.mjs [public/vivo]
+//   GT=<dir with @gltf-transform, draco3dgltf, sharp> bun scripts/vivo-caras-normales.mjs [public/vivo] [<work folder>/mallas]
 // Run it again after scripts/vivo-banda-empaquetar.mjs, which copies the phone file's geometry back over these two.
+// With `mallas` (detalle_piezas.py's output), skin that was pushed back under a rebuilt eye is shaded as where it was: without it
+// the push shows as a dent on the cheeks, temples and the bridge of the nose.
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { normalesFiltradas } from './lib/normales-filtradas.mjs'
 
 const req = createRequire(join(process.env.GT ?? '.', 'node_modules', 'x.js'))
@@ -36,6 +38,38 @@ function propia(prim) {
     const [x, y, r] = liso
     return p[2] < -0.9 ? Math.min(1, Math.max(0, (r + 0.008 - Math.hypot(p[0] - x, p[1] - y)) / 0.006)) : 0
   })
+}
+
+const mallas = process.argv[3]
+/** `pos` with the vertices that were pushed back under the eyes where they were before (rows: new position, old position). */
+function sinHundir(pos, material, suya) {
+  const archivo = mallas && join(mallas, `reparto-${RIGS[material.slice(0, 23)]}_v5.hundidos.bin`)
+  if (!archivo || !existsSync(archivo)) return pos
+  const b = readFileSync(archivo), filas = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
+  const celda = (x, y, z) => `${x},${y},${z}`, rejilla = new Map()
+  for (let f = 0; f < filas.length; f += 6) {
+    const k = celda(...[0, 1, 2].map((q) => Math.round(filas[f + q] * 1000)))
+    if (!rejilla.has(k)) rejilla.set(k, [])
+    rejilla.get(k).push(f)
+  }
+  const sal = pos.slice()
+  let n = 0
+  for (let i = 0; i < suya.length; i++) {
+    if (suya[i] === 1) continue
+    const c = [0, 1, 2].map((q) => Math.round(pos[i * 3 + q] * 1000))
+    let mejor = -1, d = 3e-4 // the files quantise positions to about 0.1 mm
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+      for (const f of rejilla.get(celda(c[0] + x, c[1] + y, c[2] + z)) ?? []) {
+        const dist = Math.hypot(pos[i * 3] - filas[f], pos[i * 3 + 1] - filas[f + 1], pos[i * 3 + 2] - filas[f + 2])
+        if (dist < d) { d = dist; mejor = f }
+      }
+    }
+    if (mejor < 0) continue
+    sal.set(filas.subarray(mejor + 3, mejor + 6), i * 3)
+    n++
+  }
+  console.log(material.slice(0, 23), `${n} vertices shaded from before the push`)
+  return sal
 }
 
 /** 1 where the colour atlas is skin under the vertex (the test of blender/vivo_banda/texturas.py). */
@@ -87,7 +121,7 @@ for (const nombre of ['reparto-escritorio.glb', 'reparto-ktx2.glb']) {
       for (let i = 0; i < n; i++) pos.set(posicion.getElement(i, t), i * 3)
       const idx = Uint32Array.from(prim.getIndices().getArray())
       if (!nuevas.has(material)) {
-        const suya = propia(prim), w = alcance(pos, idx, await piel(prim)).map((x, i) => x * (1 - suya[i])), filtrada = normalesFiltradas(pos, idx), sal = new Float32Array(n * 3)
+        const suya = propia(prim), w = alcance(pos, idx, await piel(prim)).map((x, i) => x * (1 - suya[i])), filtrada = normalesFiltradas(sinHundir(pos, material, suya), idx), sal = new Float32Array(n * 3)
         for (let i = 0; i < n; i++) {
           normal.getElement(i, t)
           const v = [0, 1, 2].map((q) => t[q] + (filtrada[i * 3 + q] - t[q]) * w[i]), l = Math.hypot(...v) || 1
