@@ -90,6 +90,12 @@ export function plazaGeo() {
     const a = x - ANCHO_ISLA / 2, b = x + ANCHO_ISLA / 2
     // concrete with a yellow kerb, and a pointed nose striped black and yellow
     bloque(a, b, 0, alto0, -1.2, -LARGO, 0x8a6c1e, 0x6e561a, 0x45433e)
+    // the top poured in slabs, each its own shade, a dark joint between them
+    for (let k = 0, z = -1.2; z > -LARGO + 0.01; k++, z -= 1.6) {
+      const fin = Math.max(-LARGO, z - 1.52), tono = [0x4d4a43, 0x3b3933, 0x55514a, 0x423d34][(k * 3 + Math.round(x + 9)) % 4]
+      cara([[a + 0.1, alto0 + 0.008, z], [b - 0.1, alto0 + 0.008, z], [b - 0.1, alto0 + 0.008, fin], [a + 0.1, alto0 + 0.008, fin]], tono)
+      cara([[a + 0.1, alto0 + 0.008, fin], [b - 0.1, alto0 + 0.008, fin], [b - 0.1, alto0 + 0.008, Math.max(-LARGO, z - 1.6)], [a + 0.1, alto0 + 0.008, Math.max(-LARGO, z - 1.6)]], 0x1d1b17)
+    }
     for (const lado of [a, b - 0.1]) cara([[lado, alto0 + 0.005, -1.2], [lado + 0.1, alto0 + 0.005, -1.2], [lado + 0.1, alto0 + 0.005, -LARGO], [lado, alto0 + 0.005, -LARGO]], 0x8a6c1e)
     for (let k = 0; k < 4; k++) {
       const z = -k * 0.3, ancho = (j: number) => (ANCHO_ISLA / 2) * (0.35 + 0.65 * (j / 4))
@@ -102,7 +108,11 @@ export function plazaGeo() {
   for (const x of ISLAS.slice(0, 3)) {
     const z = CASETA_Z
     bloque(x - 0.34, x + 0.34, alto0, 2.5, z + 0.8, z - 0.8, 0x4a463c, 0x3c3930, 0x3c3930)
-    bloque(x - 0.46, x + 0.46, 2.55, 2.75, z + 1.05, z - 1.05, 0x8d897d, 0x6c695f, 0x5a5850)
+    // white with a red edge, a tar patch and the cooler's box on it
+    bloque(x - 0.46, x + 0.46, 2.55, 2.75, z + 1.05, z - 1.05, 0x8c2c22, 0x6b231c, 0x9d978a)
+    cara([[x - 0.36, 2.756, z + 0.9], [x + 0.36, 2.756, z + 0.9], [x + 0.36, 2.756, z - 0.9], [x - 0.36, 2.756, z - 0.9]], 0x6e695e)
+    cara([[x - 0.3, 2.76, z + 0.75], [x + 0.08, 2.76, z + 0.6], [x + 0.2, 2.76, z + 0.05], [x - 0.24, 2.76, z + 0.2]], 0x423f38)
+    bloque(x - 0.2, x + 0.22, 2.75, 3.02, z - 0.25, z - 0.75, 0xb9b4a6, 0x8a857a, 0x77736a)
   }
   // two red columns on the outer islands
   for (const x of [ISLAS[0], ISLAS[3] + 0.2]) bloque(x - 0.12, x + 0.12, 0.2, TECHO.bajo, -6.9, -7.1, 0x7e2a22, 0x56201c, 0x56201c)
@@ -110,6 +120,11 @@ export function plazaGeo() {
   const { izq, der, bajo, alto, z0, z1 } = TECHO
   bloque(izq, der, bajo, alto, z0, z1, 0x6c6a64, 0x45443f, 0x4a4238)
   cara([[izq, bajo + 0.18, z0 + 0.01], [der, bajo + 0.18, z0 + 0.01], [der, bajo + 0.46, z0 + 0.01], [izq, bajo + 0.46, z0 + 0.01]], 0x8c2c22)
+  // seen from below as the truck goes under: steel beams across, a purlin over each island
+  const viga = (x0: number, x1: number, za: number, zb: number, alto: number, hex: number) =>
+    cara([[x0, alto, za], [x1, alto, za], [x1, alto, zb], [x0, alto, zb]], hex)
+  for (let z = z0 - 0.15; z > z1 + 0.4; z -= 1.2) viga(izq, der, z, z - 0.28, bajo - 0.005, 0x26221d)
+  for (const x of ISLAS) viga(x - 0.1, x + 0.1, z0, z1, bajo - 0.008, 0x342f28)
   for (let carril = 0; carril < 3; carril++) {
     const x = 1.72 + xCarril(carril as 0 | 1 | 2)
     // two lamps a lane under the roof, and the lane's green light on the fascia

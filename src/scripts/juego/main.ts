@@ -1,5 +1,5 @@
 // /juego/: the run, the controls and the screens. The rules are in lib/juegoPatrones.ts, the picture in ./escena.ts.
-import { alcanza, ANCHO_CARRIL, choca, crearPista, ENTRA, LIBRE, mover, PUNTOS, rapidez, SALE, volante, VUELTA, xCarril, type Carril, type Cosa } from '../../lib/juegoPatrones'
+import { alcanza, ANCHO_CARRIL, CAMION, choca, crearPista, ENTRA, LIBRE, mover, PUNTOS, rapidez, relDe, SALE, volante, VUELTA, xCarril, type Carril, type Cosa } from '../../lib/juegoPatrones'
 import { esperaCarril, porPasar } from '../../lib/juegoSonido'
 import { crearEscena } from './escena'
 import { crearSonido } from './sonido'
@@ -38,7 +38,8 @@ function reiniciar() {
   cosas = []
   reten.olvidar()
   juntado.moneda = juntado.fresa = juntado.alien = 0
-  siguiente = crearPista((Math.random() * 2 ** 32) >>> 0)
+  // no truck on the road until its model can be drawn
+  siguiente = crearPista((Math.random() * 2 ** 32) >>> 0, () => escena.hayCamion())
   llenar()
   marcador()
 }
@@ -87,13 +88,14 @@ function avanzar(dt: number) {
   llenar()
   let quedan = 0
   for (const c of cosas) {
-    const rel = c.d - s, dx = xCarril(c.carril) - x
-    if (c.tipo === 'coche') {
-      if (fase === 'jugando' && choca(rel, dx)) chocar()
-      // one pass a row, for the cars beside the lane the truck is taking
-      else if (fase === 'jugando' && c.d > pasada && c.carril !== carril && porPasar(rel, v, sonido.picoPase())) {
+    const rel = relDe(c, s), dx = xCarril(c.carril) - x, camion = c.tipo === 'camion'
+    if (c.tipo === 'coche' || c.tipo === 'camion') {
+      if (fase === 'jugando' && choca(rel, dx, camion)) chocar()
+      // one pass a row, for the cars beside the lane the truck is taking; the trailer truck's comes as its tail does
+      else if (fase === 'jugando' && c.d > pasada && c.carril !== carril
+        && (camion ? porPasar(rel - CAMION.largo / 2 + 2.2, v * (1 + CAMION.deriva), sonido.picoPase()) : porPasar(rel, v, sonido.picoPase()))) {
         pasada = c.d
-        sonido.pase(cosas.filter((o) => o.tipo === 'coche' && o.d === c.d && o.carril !== carril).length)
+        sonido.pase(cosas.filter((o) => o.tipo === c.tipo && o.d === c.d && o.carril !== carril).length)
       }
     } else if (fase === 'jugando' && alcanza(rel, dx)) {
       juntado[c.tipo]++
@@ -103,7 +105,7 @@ function avanzar(dt: number) {
       marcador()
       continue
     }
-    if (rel > -16) cosas[quedan++] = c
+    if (rel > (camion ? -30 : -16)) cosas[quedan++] = c
   }
   cosas.length = quedan
 }
@@ -192,7 +194,7 @@ crearEscena(lienzo, reducido).then((e) => {
   antes = performance.now()
   requestAnimationFrame(cuadro)
   // for the drive script (scripts/juego/probar.mjs)
-  Object.assign(window, { __juego: { estado: () => ({ fase, s, x, carril, puntos, record, cosas }), tiempos, medida: e.medida, props: e.propsListos, plaza: { ENTRA, SALE, LIBRE, VUELTA } } })
+  Object.assign(window, { __juego: { estado: () => ({ fase, s, x, carril, puntos, record, cosas }), tiempos, medida: e.medida, props: e.propsListos, plaza: { ENTRA, SALE, LIBRE, VUELTA }, rel: (c: Cosa) => relDe(c, s) } })
 }).catch((e) => {
   console.error('[juego]', e)
   jugar.textContent = 'No se pudo cargar'

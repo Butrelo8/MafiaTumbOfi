@@ -42,7 +42,10 @@ async function avanzar({ meta, preferido, vuelta }) {
       if (preferido === null || e.carril === preferido) break
       tope += vuelta
     }
-    const ocupado = (c, hasta) => e.cosas.some((o) => o.tipo === 'coche' && o.carril === c && o.d - e.s > -5 && o.d - e.s < hasta)
+    // the trailer truck is long: it takes its lane from further off and for longer (older builds have no truck and no `rel`)
+    const rel = (o) => j.rel?.(o) ?? o.d - e.s
+    const ocupado = (c, hasta) => e.cosas.some((o) => (o.tipo === 'coche' || o.tipo === 'camion') && o.carril === c
+      && rel(o) > (o.tipo === 'camion' ? -12 : -5) && rel(o) < hasta + (o.tipo === 'camion' ? 10 : 0))
     const libres = [0, 1, 2].filter((c) => !ocupado(c, 34)).sort((a, b) => Math.abs(a - (preferido ?? e.carril)) - Math.abs(b - (preferido ?? e.carril)))
     const objetivo = libres[0] ?? e.carril, paso = e.carril + Math.sign(objetivo - e.carril)
     if (paso !== e.carril && !ocupado(paso, 12) && i % 14 === 0) dispatchEvent(new KeyboardEvent('keydown', { key: paso < e.carril ? 'ArrowLeft' : 'ArrowRight' }))

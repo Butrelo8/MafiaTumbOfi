@@ -63,14 +63,29 @@ export const mover = (x: number, carril: Carril, dt: number) => {
   return x + Math.max(-paso, Math.min(paso, falta))
 }
 
+/** The trailer truck (trailer.glb): always in the right lane, and slower than the cars, so that it comes at the player
+ * `1 + deriva` times as fast as they do. Its `d` is where it would be `s` metres driven when the two are level. */
+export const CAMION = {
+  largo: 16.03, deriva: 0.15, carril: 2 as const,
+  /** As `LARGO_CHOQUE` and `ANCHO_CHOQUE`, for its length and its 2.64 m. */
+  choque: (16.03 + TROCA.frente + TROCA.cola) / 2 - 0.35, ancho: 2.25,
+}
+/** Metres from the player's origin to a thing's middle. */
+export const relDe = (c: { d: number; tipo: Tipo }, s: number) => (c.tipo === 'camion' ? (c.d - s) * (1 + CAMION.deriva) : c.d - s)
+/** Where the road's next trailer truck may not be: its way past would take it through the plaza's booths. */
+const juntoCaseta = (d: number) => modulo(d - (LIBRE.desde - 42), VUELTA) < LIBRE.hasta - LIBRE.desde + 58
+/** Metres of `d` past its own that the truck's model covers while it is on screen: no car of its lane there. */
+const ESTELA = 42
+
 /** Half the two lengths, a little forgiving. */
 export const LARGO_CHOQUE = (LARGO_COCHE + TROCA.frente + TROCA.cola) / 2 - 0.35
 export const ANCHO_CHOQUE = 1.9
-export const choca = (rel: number, dx: number) => Math.abs(rel - CENTRO) < LARGO_CHOQUE && Math.abs(dx) < ANCHO_CHOQUE
+export const choca = (rel: number, dx: number, camion = false) =>
+  Math.abs(rel - CENTRO) < (camion ? CAMION.choque : LARGO_CHOQUE) && Math.abs(dx) < (camion ? CAMION.ancho : ANCHO_CHOQUE)
 export const alcanza = (rel: number, dx: number) => Math.abs(rel - CENTRO) < 2.9 && Math.abs(dx) < 1.6
 
 export const PUNTOS = { moneda: 10, fresa: 50, alien: 100 }
-export type Tipo = 'coche' | keyof typeof PUNTOS
+export type Tipo = 'coche' | 'camion' | keyof typeof PUNTOS
 export interface Cosa { d: number; carril: Carril; tipo: Tipo; modelo: number; color: number }
 
 function azar(semilla: number) {
@@ -84,24 +99,45 @@ function azar(semilla: number) {
 }
 
 /** Each call gives the next row: one or two cars side by side (never three), and maybe a line of coins up a lane that is
- * free at that row. */
-export function crearPista(semilla: number) {
+ * free at that row. Now and then the row is the trailer truck, once `hayCamion` says its model is there; the rows beside
+ * it hold one car at most, out of its lane, and the next one waits until it can be passed. */
+export function crearPista(semilla: number, hayCamion: () => boolean = () => true) {
   const r = azar(semilla), entero = (n: number) => Math.floor(r() * n)
-  let fila = 0
+  // its own draws, so that where the trucks come does not change the cars
+  const rc = azar(semilla ^ 0x5bd1e995)
+  let fila = 0, camion = 340 + rc() * 60, desde = 0, hasta = 0
   return (): Cosa[] => {
     const antes = fila
     // the first row leaves three seconds; later the slack over the least distance shrinks
     fila = antes ? antes + separacion(rapidez(antes + 40)) + r() * rapidez(antes) * Math.max(0.15, 0.8 - antes / 1500) : 55
+    // past the truck: far enough that whoever passed it can still take any lane
+    if (antes < hasta) fila = Math.max(fila, desde + CAMION.choque + separacion(rapidez(antes + 40)))
     if (enLibre(fila)) fila = trasLibre(fila) // the toll plaza's stretch holds no cars
-    const libre = entero(3) as Carril
+    const esCamion = fila >= camion && fila >= hasta && hayCamion() && !juntoCaseta(fila + 4.5)
+    if (esCamion) {
+      desde = fila + 4.5 // its `d`: the hit box then starts about where a car's would at `fila`
+      hasta = desde + ESTELA
+      camion = desde + 420 + rc() * 300
+    }
+    const junto = fila < hasta
+    let libre = entero(3) as Carril
     const otros = ([0, 1, 2] as Carril[]).filter((c) => c !== libre)
-    const coches = r() < Math.min(0.6, 0.15 + antes / 1500) ? otros : [otros[entero(2)]]
+    let coches = r() < Math.min(0.6, 0.15 + antes / 1500) ? otros : [otros[entero(2)]]
+    if (junto) {
+      // the truck has the right lane: one car at most beside it, and the free lane is never the truck's (a row whose one
+      // car was to be in that lane puts it beside the free lane instead)
+      const uno = coches.find((c) => c !== CAMION.carril) ?? ((1 - libre) as Carril)
+      coches = esCamion ? [] : [uno]
+      libre = (1 - uno) as Carril
+    }
     const cosas: Cosa[] = coches.map((carril) => ({ d: fila, carril, tipo: 'coche', modelo: entero(3), color: entero(5) }))
     if (r() < 0.7) {
-      const desde = Math.max(antes ? antes + LARGO_COCHE : 12, fila + 2 - (2 + entero(5)) * 3.2)
-      for (let d = fila + 2; d >= desde; d -= 3.2) cosas.push({ d, carril: libre, tipo: 'moneda', modelo: 0, color: 0 })
-      if (r() < 0.16) cosas[coches.length].tipo = r() < 0.7 ? 'fresa' : 'alien' // the line's far end
+      const atras = Math.max(antes ? antes + LARGO_COCHE : 12, fila + 2 - (2 + entero(5)) * 3.2)
+      for (let d = fila + 2; d >= atras; d -= 3.2) cosas.push({ d, carril: libre, tipo: 'moneda', modelo: 0, color: 0 })
+      if (cosas.length > coches.length && r() < 0.16) cosas[coches.length].tipo = r() < 0.7 ? 'fresa' : 'alien' // the line's far end
     }
-    return cosas.filter((c) => c.tipo === 'coche' || !enLibre(c.d))
+    if (esCamion) cosas.unshift({ d: desde, carril: CAMION.carril, tipo: 'camion', modelo: 0, color: 0 })
+    // no pickup in the plaza's stretch, nor in the truck's lane where its model reaches (a line can run back into either)
+    return cosas.filter((c) => c.tipo === 'coche' || c.tipo === 'camion' || (!enLibre(c.d) && !(c.carril === CAMION.carril && c.d < hasta)))
   }
 }

@@ -1,16 +1,24 @@
-// The roadside's two modelled things, loaded once the game starts and never in the first load: the taco trailer behind the
-// guardrail and the toll plaza. The road has neither until they arrive, and each shows first where it cannot be seen.
-// Their night is painted here as the rest of the roadside's is: an unlit texture times a light worked out once per vertex.
+// The models that come once the game starts and are never in the first load: the taco trailer behind the guardrail, the
+// toll plaza, the tyre shop, the village beyond the fence and the trailer truck in the traffic. Each arrives by itself, the road does without the ones
+// that never do, and what stands by the road shows first where it cannot be seen. The roadside's night is painted here as
+// the rest of it is: an unlit texture times a light worked out once per vertex.
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
-  PlaneGeometry, Quaternion, Vector3, type Camera, type Object3D, type Scene, type Texture, type WebGLRenderer,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type Camera, type Object3D,
+  type Scene, type Texture, type WebGLRenderer,
 } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { crearAldea, fundir, MODELOS, venido } from './aldea'
+import { marcarEje, rodar } from './ruedas'
 import { alzada } from '../../lib/juegoPatrones'
-import { altura, ATRAS, equis, ISLAS, PERIODO, PLAZA, PUESTO } from '../../lib/juegoOrilla'
+import { altura, ATRAS, equis, ISLAS, PERIODO, PLAZA, PUESTO, TALLER, ARTE, ESPECTACULAR } from '../../lib/juegoOrilla'
 import { BRAZO, partesCaseta, plazaGeo, POSTE_Z, CASETA_Z, TECHO } from '../../lib/juegoPlaza'
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
-const LUZ = { transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false, fog: false, side: DoubleSide }
+const LUZ = { transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false, fog: false, side: DoubleSide, forceSinglePass: true }
+/** The shop's model: the front of its blue sign, and the bulb hanging in each bay. */
+const CARTEL = { x: [-1.8, 2.78], y: [4.94, 5.74], z: 1.99 }
+const FOCOS = [new Vector3(-1.91, 3.04, 1.5), new Vector3(2.11, 3.02, 1.48)]
 /** The taco trailer's serving window, in its model's metres. */
 const VENTANA = { x: [-0.93, 1.05], y: [1.45, 2.35], z: [-1.9, -0.45] }
 
@@ -45,7 +53,48 @@ function material(map: Texture | null, clave: string, luz: string) {
   return mat
 }
 
+/** The shop's texture with a strip under it where the sign's name is painted, and its mesh made to match: the old
+ * coordinates moved up, and one face laid over the blue board for the name. */
+function rotulado(m: Mesh) {
+  const vieja = (m.material as MeshBasicMaterial).map!, img = vieja.image as ImageBitmap
+  const FRANJA = 90, k = img.height / (img.height + FRANJA)
+  const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height + FRANJA })
+  const g = c.getContext('2d')!
+  g.drawImage(img, 0, 0)
+  g.fillStyle = '#3f87d9'
+  g.fillRect(0, img.height, img.width, FRANJA)
+  g.fillStyle = '#f7f4ea'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = '600 68px Archivo, system-ui, sans-serif'
+  g.letterSpacing = '7px'
+  g.fillText('LLANTERA', img.width / 2 + 3, img.height + FRANJA / 2 + 3, img.width - 20)
+  const mapa = Object.assign(new CanvasTexture(c), { flipY: false, colorSpace: SRGBColorSpace, anisotropy: 8 })
+
+  const de = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry
+  const p = de.attributes.position, uv = de.attributes.uv, col = de.attributes.color, n = p.count
+  const pos = new Float32Array((n + 6) * 3), uvs = new Float32Array((n + 6) * 2), colores = new Float32Array((n + 6) * 4)
+  for (let i = 0; i < n; i++) {
+    pos.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3)
+    uvs.set([uv.getX(i), uv.getY(i) * k], i * 2)
+    colores.set([1, 1, 1, col.itemSize === 4 ? col.getW(i) : 0], i * 4)
+  }
+  const { x: [x0, x1], y: [y0, y1], z } = CARTEL
+  const esquinas = [[x0, y0, 0, 1], [x1, y0, 1, 1], [x1, y1, 1, k], [x0, y1, 0, k]]
+  for (const [j, i] of [0, 1, 2, 0, 2, 3].entries()) {
+    const [x, y, u, v] = esquinas[i]
+    pos.set([x, y, z], (n + j) * 3)
+    uvs.set([u, v], (n + j) * 2)
+  }
+  const geo = new BufferGeometry()
+  geo.setAttribute('position', new BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new BufferAttribute(uvs, 2))
+  geo.setAttribute('color', new BufferAttribute(colores, 4))
+  return { geo, mapa }
+}
+
 const redondo = (map: Texture, cuantos: number) => {
+  // one mesh for every glow by the road, tinted per instance
   const im = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map, ...LUZ }), cuantos)
   im.frustumCulled = false
   im.renderOrder = 2
@@ -53,23 +102,52 @@ const redondo = (map: Texture, cuantos: number) => {
 }
 
 export function crearProps(
-  renderer: WebGLRenderer, scene: Scene, cam: Camera, mundo: Group, cargar: (u: string) => Promise<{ scene: Object3D }>,
-  halo: (rgb: string, a: number) => Texture,
+  renderer: WebGLRenderer, scene: Scene, cam: Camera, mundo: Group, enCarriles: Group,
+  cargar: (u: string) => Promise<{ scene: Object3D }>, halo: (rgb: string, a: number) => Texture,
 ) {
   const plano = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2), frente = cam.quaternion
   const M = new Matrix4(), pos = new Vector3(), escala = new Vector3()
   const poner = (im: InstancedMesh, i: number, p: [number, number, number], giro: Quaternion, sx: number, sy = sx) =>
     im.setMatrixAt(i, M.compose(pos.set(...p), giro, escala.set(sx, sy, sx)))
 
-  /** A prop that comes by once a slice, `d` road metres into it, `largo` metres long. */
-  interface Sitio { grupo: Group; d: number; largo: number; visto: boolean }
+  /** A glow of a prop's: its place in the prop, how it faces, its size and its light: the tint times `fuerza`, as it shows
+   * on screen (scaled before the colour is made linear). */
+  interface Foco { en: [number, number, number]; giro: Quaternion; sx: number; sy: number; color: Color }
+  const foco = (en: [number, number, number], giro: Quaternion, sx: number, sy: number, rgb: string, fuerza: number): Foco => {
+    const [r, g, b] = rgb.split(',').map((v) => (Number(v) * fuerza) / 255)
+    return { en, giro, sx, sy, color: new Color().setRGB(r, g, b, SRGBColorSpace) }
+  }
+  /** A prop that comes by once a slice, `d` road metres into it, `largo` metres long. With `fundido` it fills in as it
+   * arrives (`llegada`, a road position); without, it waits until it has been out of view. */
+  interface Sitio { grupo: Group; d: number; largo: number; visto: boolean; focos: Foco[]; llegada: number; fundido?: { value: number } }
   const sitios: Sitio[] = []
-  let brazos: InstancedMesh | null = null, alto = -1, pedido = false
+  const luces = redondo(halo('255,255,255', 1), 64)
+  for (let i = 0; i < 64; i++) luces.setColorAt(i, new Color())
+  luces.count = 0
+  let brazos: InstancedMesh | null = null, camion: InstancedMesh | null = null, alto = -1, pedido = false, llegados = 0
+  let aldea: Awaited<ReturnType<typeof crearAldea>> | null = null, recorrido = 0, salto = 0
+  const tinte = new Color()
+  // a house's window and the pool in front of it
+  const VENTANA_CASA = foco([0, 0, 0], frente, 1.5, 1.3, '255,176,84', 0.55), PATIO = foco([0, 0, 0], plano, 4.6, 4, '255,160,70', 0.42)
 
   const malla = (g: { scene: Object3D }) => {
     let m: Mesh | undefined
     g.scene.traverse((o) => { if (!m && (o as Mesh).isMesh) m = o as Mesh })
     return m!
+  }
+
+  /** Programs built and textures sent before the first frame that shows it. */
+  async function preparar(algo: Object3D) {
+    await renderer.compileAsync(algo, cam, scene)
+    algo.traverse((o) => { const map = ((o as Mesh).material as MeshBasicMaterial | undefined)?.map; if (map) renderer.initTexture(map) })
+  }
+  async function plantar(grupo: Group, d: number, largo: number, focos: Foco[], funde = true) {
+    const fundido = funde ? { value: 0 } : undefined
+    if (fundido) grupo.traverse((o) => { const m = (o as Mesh).material as MeshBasicMaterial | undefined; if (m) fundir(m, fundido) })
+    await preparar(grupo)
+    grupo.visible = false
+    mundo.add(grupo)
+    sitios.push({ grupo, d, largo, visto: funde, focos, llegada: recorrido, fundido })
   }
 
   function remolque(g: { scene: Object3D }) {
@@ -89,17 +167,19 @@ export function crearProps(
         diffuseColor.rgb = mix(vec3(1.0, 0.46, 0.11), texel * vec3(11.0, 7.0, 4.0), 0.68) * (0.12 + 0.75 * arriba * arriba + 0.45 * medio);
       }
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.74, 0.4), vColor.a);`)
-    const grupo = new Group(), casa = new Mesh(geo, mat)
+    const casa = new Mesh(geo, mat)
     casa.rotation.y = PUESTO.giro
     casa.position.set(equis(1, PUESTO.e), altura(1, PUESTO.e, PUESTO.d), 0)
     casa.updateMatrixWorld()
-    const luces = redondo(halo('255,170,80', 0.45), 3), en = (x: number, y: number, z: number) => new Vector3(x, y, z).applyMatrix4(casa.matrix).toArray()
+    const en = (x: number, y: number, z: number) => new Vector3(x, y, z).applyMatrix4(casa.matrix).toArray()
+    const grupo = new Group()
+    grupo.add(casa)
     // the glow round the window, the wall lamp, and the light on the ground in front
-    poner(luces, 0, en(0.06, 2.05, -0.2), frente, 3, 2.2)
-    poner(luces, 1, en(1.5, 2.55, -0.3), frente, 1.3)
-    poner(luces, 2, en(0, 0.04, 1), plano, 5.4, 4.2)
-    grupo.add(casa, luces)
-    sitios.push({ grupo, d: PUESTO.d, largo: PUESTO.largo, visto: false })
+    return plantar(grupo, PUESTO.d, PUESTO.largo, [
+      foco(en(0.06, 2.05, -0.2), frente, 3, 2.2, '255,170,80', 0.45),
+      foco(en(1.5, 2.55, -0.3), frente, 1.3, 1.3, '255,170,80', 0.45),
+      foco(en(0, 0.04, 1), plano, 5.4, 4.2, '255,170,80', 0.45),
+    ])
   }
 
   function plaza(g: { scene: Object3D }) {
@@ -111,20 +191,141 @@ export function crearProps(
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.68, 0.32) * (0.2 + texel.g * 1.7), vidrio);`), 3)
     brazos = new InstancedMesh(deNoche(brazo, () => 0.75), material(mapa, 'brazo', ''), 3)
     const fijo = new Mesh(plazaGeo(), new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false }))
-    const luces = redondo(halo('255,214,150', 0.45), 12), recto = new Quaternion()
+    const focos: Foco[] = [], recto = new Quaternion()
+    const luz = (en: [number, number, number], cara: Quaternion, sx: number, sy: number) => focos.push(foco(en, cara, sx, sy, '255,214,150', 0.45))
     for (let c = 0; c < 3; c++) {
       poner(casetas, c, [ISLAS[c], 0, CASETA_Z], recto, 1)
       const x = (ISLAS[c] + ISLAS[c + 1]) / 2
       // the pool under each lane's lamps, their glow, and the booth's window
-      poner(luces, c * 4, [x, 0.03, (TECHO.z0 + TECHO.z1) / 2], plano, 3.4, 13)
-      poner(luces, c * 4 + 1, [x, TECHO.bajo - 0.1, TECHO.z0 - 1.7], frente, 2.6, 1.5)
-      poner(luces, c * 4 + 2, [x, TECHO.bajo + 0.08, TECHO.z0 + 0.05], frente, 2, 0.9)
-      poner(luces, c * 4 + 3, [ISLAS[c] + 0.45, 1.9, CASETA_Z + 0.6], frente, 1.9, 1.7)
+      luz([x, 0.03, (TECHO.z0 + TECHO.z1) / 2], plano, 3.4, 13)
+      luz([x, TECHO.bajo - 0.1, TECHO.z0 - 1.7], frente, 2.6, 1.5)
+      luz([x, TECHO.bajo + 0.08, TECHO.z0 + 0.05], frente, 2, 0.9)
+      luz([ISLAS[c] + 0.45, 1.9, CASETA_Z + 0.6], frente, 1.9, 1.7)
     }
     casetas.frustumCulled = brazos.frustumCulled = false
     const grupo = new Group()
-    grupo.add(fijo, casetas, brazos, luces)
-    sitios.push({ grupo, d: PLAZA.desde, largo: PLAZA.hasta - PLAZA.desde, visto: false })
+    grupo.add(fijo, casetas, brazos)
+    levantar(0)
+    // its islands must not turn up round the truck
+    return plantar(grupo, PLAZA.desde, PLAZA.hasta - PLAZA.desde, focos, false)
+  }
+
+  async function taller(g: { scene: Object3D }) {
+    await document.fonts.load('600 68px Archivo').catch(() => [])
+    const { geo: cruda, mapa } = rotulado(malla(g))
+    // the two bulbs light the bays, the tyres and the front
+    const geo = deNoche(cruda, (p, n) => {
+      let c = p.z > 0 && p.y < 4.6 ? 0.16 : 0
+      for (const f of FOCOS) {
+        const hacia = f.clone().sub(p), d = hacia.length()
+        c += 0.75 * Math.exp(-((d / 2.3) ** 2)) * (0.4 + 0.6 * Math.max(0, n.dot(hacia.normalize())))
+      }
+      return c
+    })
+    // the sign's name, lit evenly: its six corners are the last
+    const col = geo.attributes.color
+    for (let i = col.count - 6; i < col.count; i++) col.setXYZW(i, 0.85, 0.83, 0.78, 0)
+    const casa = new Mesh(geo, material(mapa, 'taller', 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.55), vColor.a);'))
+    casa.rotation.y = TALLER.giro
+    casa.position.set(equis(1, TALLER.e), altura(1, TALLER.e, TALLER.d), 0)
+    casa.updateMatrixWorld()
+    const en = (x: number, y: number, z: number) => new Vector3(x, y, z).applyMatrix4(casa.matrix).toArray()
+    const grupo = new Group()
+    grupo.add(casa)
+    const focos = FOCOS.flatMap((f) => [
+      foco(en(f.x, f.y, f.z + 0.6), frente, 1.7, 1.7, '255,196,110', 0.91),
+      foco(en(f.x, 2, f.z + 0.7), frente, 3.6, 3, '255,160,70', 0.51),
+      // the light they throw on the ground in front
+      foco(en(f.x, 0.05, 5.6), plano, 6, 7, '255,180,95', 0.58),
+    ])
+    return plantar(grupo, TALLER.d, TALLER.radio, focos)
+  }
+
+  /** The billboard: its frame and its picture in one mesh, the picture drawn here from `ARTE` with the cover's file (the
+   * band's name alone if that fails). Its own lamps light it. */
+  async function cartel(g: { scene: Object3D }) {
+    const portada = new Image()
+    portada.src = ARTE.portada
+    const hay = await portada.decode().then(() => true, () => false)
+    await document.fonts.load('600 56px Archivo').catch(() => [])
+    // the picture's rows 0 to 256, and a white strip under it for the frame
+    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 272 })
+    const x = c.getContext('2d')!
+    x.fillStyle = '#0c1122'; x.fillRect(0, 0, 512, 256)
+    x.fillStyle = '#fff'; x.fillRect(0, 256, 512, 16)
+    const [rx, ry, lado] = ARTE.recorte.map((v) => v * portada.width)
+    if (hay) x.drawImage(portada, rx, ry, lado, lado, 0, 0, 256, 256)
+    const medio = hay ? 384 : 256
+    x.textAlign = 'center'
+    x.textBaseline = 'middle'
+    x.fillStyle = '#f5ead2'; x.font = '600 56px Archivo, system-ui, sans-serif'
+    ARTE.banda.forEach((palabra, i) => x.fillText(palabra, medio, 62 + i * 62, 236))
+    x.fillStyle = '#ff453a'; x.font = '600 29px Archivo, system-ui, sans-serif'
+    x.fillText(ARTE.aviso, medio, 206, 236)
+    const mapa = Object.assign(new CanvasTexture(c), { colorSpace: SRGBColorSpace, anisotropy: 8 })
+
+    const m = malla(g), marco = deNoche(m.geometry, (p, n) => 0.14 + 0.18 * Math.max(0, n.y) + (p.y > 7 ? 0.1 : 0))
+    const de = marco.index ? marco.toNonIndexed() : marco
+    const p = de.attributes.position, col = de.attributes.color, n = p.count
+    const pos = new Float32Array((n + 6) * 3), uvs = new Float32Array((n + 6) * 2), colores = new Float32Array((n + 6) * 3)
+    for (let i = 0; i < n; i++) {
+      pos.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3)
+      uvs.set([0.5, 8 / 272], i * 2)
+      colores.set([col.getX(i), col.getY(i), col.getZ(i)], i * 3)
+    }
+    // the picture on the panel, brighter under the lamps along its top
+    const esquinas = [[-3, 4.2, 0, 0, 0.55], [3, 4.2, 1, 0, 0.55], [3, 7.2, 1, 1, 0.95], [-3, 7.2, 0, 1, 0.95]]
+    for (const [j, i] of [0, 1, 2, 0, 2, 3].entries()) {
+      const [ex, ey, u, v, luz] = esquinas[i]
+      pos.set([ex, ey, 0.42], (n + j) * 3)
+      uvs.set([u, (16 + v * 256) / 272], (n + j) * 2)
+      colores.set([luz, luz, luz], (n + j) * 3)
+    }
+    // the legs give up `baja` and all above the walkway (3.5 and up) comes down whole, the feet left on the ground
+    for (let i = 1; i < pos.length; i += 3) pos[i] -= ESPECTACULAR.baja * Math.min(1, pos[i] / 3.5)
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new BufferAttribute(pos, 3))
+    geo.setAttribute('uv', new BufferAttribute(uvs, 2))
+    geo.setAttribute('color', new BufferAttribute(colores, 3))
+    const obra = new Mesh(geo, new MeshBasicMaterial({ map: mapa, vertexColors: true, side: DoubleSide, toneMapped: false }))
+    obra.rotation.y = ESPECTACULAR.vuelta
+    obra.scale.setScalar(ESPECTACULAR.escala)
+    obra.position.set(equis(1, ESPECTACULAR.e), altura(1, ESPECTACULAR.e, ESPECTACULAR.d) - 0.08, 0)
+    obra.updateMatrixWorld()
+    const en = (ex: number, ey: number, ez: number) => new Vector3(ex, ey, ez).applyMatrix4(obra.matrix).toArray()
+    const grupo = new Group()
+    grupo.add(obra)
+    return plantar(grupo, ESPECTACULAR.d, 3, [-2, 0, 2].map((ex) => foco(en(ex, 7.45 - ESPECTACULAR.baja, 0.95), frente, 1.3, 1, '255,226,170', 0.6)))
+  }
+
+  /** The trailer truck: one mesh, its wheels turned in the shader as the cars' are, its lamps' mask giving its own light. */
+  async function trailero(g: { scene: Object3D }) {
+    g.scene.updateMatrixWorld(true)
+    const partes: BufferGeometry[] = []
+    g.scene.traverse((o) => {
+      const m = o as Mesh
+      if (!m.isMesh) return
+      // the model faces +z and the road goes toward -z, as the cars' own front does
+      const geo = m.geometry.clone().applyMatrix4(m.matrixWorld).rotateY(Math.PI)
+      marcarEje(geo, /^rueda/.test(m.name))
+      partes.push(geo)
+    })
+    const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 })
+    rodar(mat)
+    const ruedas = mat.onBeforeCompile
+    mat.onBeforeCompile = (shader, r) => {
+      ruedas.call(mat, shader, r)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vColor.a * 1.8;')
+    }
+    mat.customProgramCacheKey = () => 'trailero'
+    const im = new InstancedMesh(mergeGeometries(partes)!, mat, 1)
+    im.frustumCulled = false
+    im.setMatrixAt(0, new Matrix4())
+    await preparar(im)
+    im.count = 0
+    enCarriles.add(im)
+    camion = im
   }
 
   const giro = new Quaternion(), EJE = new Vector3(0, 0, 1)
@@ -136,42 +337,74 @@ export function crearProps(
     brazos.instanceMatrix.needsUpdate = true
   }
 
-  /** Once a game has started. A failure only means the road goes without them. */
+  /** The village: whichever of its models arrive, merged into one with what grows round it. */
+  async function poblar() {
+    const todos = await Promise.allSettled(MODELOS.map((m) => cargar(`/juego/${m}.glb`)))
+    const modelos = Object.fromEntries(todos.flatMap((r, i) => (r.status === 'fulfilled' ? [[MODELOS[i], r.value.scene]] : [])))
+    if (!Object.keys(modelos).length) throw new Error('no village')
+    const a = await crearAldea(modelos)
+    a.mover(recorrido, salto)
+    await preparar(a.malla)
+    a.llega(recorrido)
+    mundo.add(a.malla)
+    aldea = a
+    if (todos.some((r) => r.status === 'rejected')) throw new Error('village incomplete')
+  }
+
+  /** Once a game has started. A model that fails only leaves the road without it. */
   async function pedir() {
-    if (pedido) return
-    pedido = true
-    try {
-      const [tacos, caseta] = await Promise.all([cargar('/juego/tacos.glb'), cargar('/juego/caseta.glb')])
-      remolque(tacos)
-      plaza(caseta)
-      levantar(0)
-      // programs built and textures sent before the first frame that shows them
-      for (const { grupo } of sitios) {
-        await renderer.compileAsync(grupo, cam, scene)
-        grupo.traverse((o) => { const map = ((o as Mesh).material as MeshBasicMaterial | undefined)?.map; if (map) renderer.initTexture(map) })
-        grupo.visible = false
-        mundo.add(grupo)
-      }
-    } catch (e) {
-      console.warn('[juego] roadside models', e)
+    // a new game, the road back at its start: what has arrived is on it from the first metre, and the village goes on to
+    // its next pass
+    if (pedido) {
+      salto += PERIODO
+      for (const s of sitios) { s.visto = true; s.llegada = -1e9 }
+      return aldea?.siempre()
     }
+    pedido = true
+    preparar(luces).then(() => mundo.add(luces))
+    const traer = (nombre: string, armar: (g: { scene: Object3D }) => Promise<unknown>) =>
+      cargar(`/juego/${nombre}.glb`).then(armar).then(() => { llegados++ }).catch((e) => console.warn('[juego] roadside models', nombre, e))
+    await Promise.all([traer('tacos', remolque), traer('caseta', plaza), traer('llantera', taller), traer('trailer', trailero), traer('espectacular', cartel),
+      poblar().then(() => { llegados++ }).catch((e) => console.warn('[juego] roadside models', 'aldea', e))])
   }
 
   /** `camino` metres of road have gone by. `quieto`: the barriers stand open. */
   function mover(camino: number, quieto: boolean) {
+    let k = 0
+    recorrido = camino
+    /** One glow, `fuerza` 0 to 1 of its own light. */
+    const alumbrar = (x: number, y: number, z: number, f: Foco, fuerza = 1) => {
+      if (k >= 64) return
+      poner(luces, k, [x, y, z], f.giro, f.sx, f.sy)
+      luces.setColorAt(k++, tinte.copy(f.color).multiplyScalar(fuerza * fuerza))
+    }
     for (const s of sitios) {
-      if (!s.grupo.parent) continue
       const d = ((((s.d - camino + ATRAS) % PERIODO) + PERIODO) % PERIODO) - ATRAS
       s.grupo.position.z = -d
       s.visto ||= d > 240 || d < -30 - s.largo
       // passed, it is behind the camera: not drawn
       s.grupo.visible = s.visto && d < 240 && d > -30 - s.largo
       if (s.d === PLAZA.desde) levantar(quieto ? 1 : alzada(d))
+      if (!s.grupo.visible) continue
+      const ya = s.fundido ? (s.fundido.value = venido(camino, s.llegada)) : 1
+      for (const f of s.focos) alumbrar(f.en[0], f.en[1], f.en[2] - d, f, ya)
     }
+    if (aldea) {
+      aldea.mover(camino, salto)
+      aldea.cadaLuz(camino, salto, (l, d, ya) => {
+        // the windows come up out of the haze, not all at once
+        const f = ya * Math.min(1, (250 - d) / 70)
+        alumbrar(l.en[0], l.en[1], l.en[2] - d, VENTANA_CASA, f)
+        alumbrar(l.suelo[0], l.suelo[1], l.suelo[2] - d, PATIO, f)
+      })
+    }
+    luces.count = k
+    luces.instanceMatrix.needsUpdate = true
+    if (luces.instanceColor) luces.instanceColor.needsUpdate = true
   }
 
   /** Whether the plaza stands on the road this time round: false until its models arrive and it has been out of view. */
-  const hayPlaza = () => sitios.some((s) => s.d === PLAZA.desde && s.grupo.parent !== null && s.visto)
+  const hayPlaza = () => sitios.some((s) => s.d === PLAZA.desde && s.visto)
 
-  return { pedir, mover, hayPlaza, listos: () => sitios.length === 2 && sitios.every((s) => s.grupo.parent !== null) }
+  return { pedir, mover, hayPlaza, camion: () => camion, listos: () => llegados === 6 }
 }
