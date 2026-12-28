@@ -1,5 +1,6 @@
 // /juego/: the run, the controls and the screens. The rules are in lib/juegoPatrones.ts, the picture in ./escena.ts.
 import { alcanza, ANCHO_CARRIL, CAMION, choca, crearPista, ENTRA, LIBRE, mover, PUNTOS, rapidez, relDe, SALE, volante, VUELTA, xCarril, type Carril, type Cosa } from '../../lib/juegoPatrones'
+import { esGrande } from '../../lib/juegoTrafico'
 import { esperaCarril, porPasar } from '../../lib/juegoSonido'
 import { crearEscena } from './escena'
 import { crearSonido } from './sonido'
@@ -88,9 +89,9 @@ function avanzar(dt: number) {
   llenar()
   let quedan = 0
   for (const c of cosas) {
-    const rel = relDe(c, s), dx = xCarril(c.carril) - x, camion = c.tipo === 'camion'
+    const rel = relDe(c, s), dx = xCarril(c.carril) - x, camion = c.tipo === 'camion', grande = esGrande(c)
     if (c.tipo === 'coche' || c.tipo === 'camion') {
-      if (fase === 'jugando' && choca(rel, dx, camion)) chocar()
+      if (fase === 'jugando' && choca(rel, dx, grande)) chocar()
       // one pass a row, for the cars beside the lane the truck is taking; the trailer truck's comes as its tail does
       else if (fase === 'jugando' && c.d > pasada && c.carril !== carril
         && (camion ? porPasar(rel - CAMION.largo / 2 + 2.2, v * (1 + CAMION.deriva), sonido.picoPase()) : porPasar(rel, v, sonido.picoPase()))) {
