@@ -14,7 +14,7 @@ import {
 import { crearCamino, crearCharco } from './camino'
 import { crearCielo } from './cielo'
 import { crearOrilla } from './orilla'
-import { crearProps } from './props'
+import { conservarAzar, crearProps, mapaCaja } from './props'
 import { caminoRuedas, correrEje, esRueda, marcarEje, rodar } from './ruedas'
 import { agregarSuelo } from '../../lib/vivoSuelo'
 import { girarRuedas, materialEstela, montarRuedas, type Ruedas } from '../../lib/vivoRuedas'
@@ -122,9 +122,22 @@ const mapaSombra = () => lienzo(128, (g) => {
     g.fillRect(-1, -1, 2, 2)
     g.restore()
   }
-  mancha(64, 64, 53, 57, 0.27)
-  for (const x of [25, 103]) for (const y of [28, 100]) mancha(x, y, 18, 16, 0.66)
+  mancha(64, 64, 53, 57, 0.4)
+  for (const x of [25, 103]) for (const y of [16, 28, 100, 112]) mancha(x, y, 17, 15, 0.78)
 })
+
+/** Neutral simulation plates for traffic; the player's Veracruz plate remains on the player's own model. */
+const mapaPlaca = (texto: string) => {
+  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 64 })
+  const g = c.getContext('2d')!
+  g.fillStyle = '#22292c'; g.fillRect(0, 0, 128, 64)
+  g.fillStyle = '#ece9df'; g.fillRect(3, 3, 122, 58)
+  g.fillStyle = '#527f8b'; g.fillRect(7, 7, 14, 50)
+  g.fillStyle = '#f1d37a'; g.beginPath(); g.arc(14, 20, 3, 0, Math.PI * 2); g.fill()
+  g.fillStyle = '#273137'; g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.fillText(texto, 74, 33)
+  return Object.assign(new CanvasTexture(c), { colorSpace: SRGBColorSpace, anisotropy: 2 })
+}
 
 /** The live scene's glass lets its riders show through the rear window. The game has no riders or seats behind it, so here the pane
  * keeps the alpha it came with (smolship 2026-12-27). Call after `reflejarLunas`, whose patch this follows. */
@@ -170,6 +183,12 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
     // the phone's baked light for the outside of the truck, at every screen size
     Promise.all(['horno', 'calido', 'oclu'].map((n) => leerHorno(`/vivo/exterior-${n}-p.bin`))),
   ])
+  conservarAzar(() => coches[4].scene.traverse((o) => {
+    const m = o as Mesh
+    if (!m.isMesh) return
+    m.geometry = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
+    m.geometry.computeVertexNormals()
+  }))
   const [mate, calido, oclusion] = horno
   const radiancia = mate || calido ? new Map([...(mate ?? []), ...(calido ?? [])]) : null
 
@@ -245,7 +264,8 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   enCarriles.position.x = CENTRO_X
   mundo.add(vias, orilla.grupo, enCarriles)
   scene.add(mundo)
-  const props = crearProps(renderer, scene, cam, mundo, enCarriles, cargar, halo)
+  const portonMapa = conservarAzar(mapaCaja)
+  const props = crearProps(renderer, scene, cam, mundo, enCarriles, cargar, halo, portonMapa)
 
   // ---- what comes down the road: made once, moved every frame
   const sprite = (map: Texture, extra: object) => {
@@ -260,8 +280,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   // one white glow tinted per instance: the strawberry's and the alien's
   const brilloRaro = sprite(halo('255,255,255', 1), LUZ)
   const ROSA = new Color('rgb(255,90,150)'), VERDE = new Color('rgb(90,255,120)')
-  const rojo = sprite(halo('255,20,8', 0.8), LUZ)
-  const TINTES = PINTURAS.map((c) => new Color(c))
+  const TINTES = PINTURAS.map((c) => new Color(c).multiplyScalar(1.16))
   const flotas = coches.map((g) => porMaterial(g.scene, CUPO / 4).map((im) => {
     const mat = im.material as MeshStandardMaterial
     if (mat.vertexColors || (!mat.emissiveMap && (mat.emissive?.getHex() ?? 0) === 0)) for (let i = 0; i < CUPO / 4; i++) im.setColorAt(i, TINTES[0])
@@ -270,12 +289,29 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   // the ordinary traffic models face down-road; the opposing model faces the truck.
   const faro = sprite(halo('255,238,205', 1), LUZ)
   const PLENO = new Color(1, 1, 1), TENUE = new Color('rgb(40%,38%,33%)') // the lamps, and the light they throw on the road
-  const ROJO_LAMPARA = new Color(0xff281b), BLANCO_LAMPARA = new Color(0xfff0d4)
+  const ROJO_LAMPARA = new Color(0xff281b), BLANCO_LAMPARA = new Color(0xfff0d4), NUCLEO_LAMPARA = new Color(0xffd9b8)
+  const VIDRIO_TRASERO = new Color(0x29363d), NEGRO_BUMPER = new Color(0x242b2f)
+  const { placas, porton } = conservarAzar(() => ({
+    placas: ['XK-31-07', 'PL-82-14', 'QZ-58-23', 'NV-46-09', 'BK-73-15'].map((texto) => sprite(mapaPlaca(texto), { alphaTest: 0.5 })),
+    porton: sprite(portonMapa, { alphaTest: 0.5, depthWrite: false }),
+  }))
+  for (const placa of placas) placa.renderOrder = 4
+  porton.renderOrder = 2
   const sombra = sprite(mapaSombra(), { transparent: true, depthWrite: false, forceSinglePass: true })
   const lamparas = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), CUPO)
   lamparas.frustumCulled = false
   lamparas.renderOrder = 3
   sombra.renderOrder = 0
+  const recta = (color: Color, x: number, y: number, rel: number, ancho: number, alto: number) => {
+    if (lamparas.count >= CUPO) return
+    lamparas.setColorAt(lamparas.count, color)
+    poner(lamparas, x, y, rel, arriba, ancho, alto)
+  }
+  const lampara = (color: Color, x: number, y: number, rel: number, ancho: number, alto: number) => {
+    if (lamparas.count + 2 > CUPO) return
+    recta(color, x, y, rel, ancho, alto)
+    recta(NUCLEO_LAMPARA, x, y, rel - 0.015, ancho * 0.34, alto * 0.4)
+  }
   const dimensiones = (modelo: number) => {
     const { largo, ancho, alto } = flotas[modelo][0].userData as { largo: number; ancho: number; alto: number }
     const escala = escalaTrafico(modelo, largo, ancho)
@@ -283,7 +319,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   }
   for (let i = 0; i < 3; i++) faro.setColorAt(i, PLENO)
   for (let i = 0; i < 4; i++) brilloRaro.setColorAt(i, ROSA)
-  const moviles = [moneda, brillo, brilloRaro, rojo, faro, sombra, lamparas, ...fresa, ...alien, ...flotas.flat()]
+  const moviles = [moneda, brillo, brilloRaro, faro, sombra, lamparas, ...placas, porton, ...fresa, ...alien, ...flotas.flat()]
   enCarriles.add(...moviles)
 
   const M = new Matrix4()
@@ -294,17 +330,19 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
   }
   function colocar(s: number, cosas: readonly Cosa[]) {
     for (const im of moviles) im.count = 0
-    const camion = props.camion()
+    const camion = props.camion(), portonCamion = props.porton()
     if (camion) camion.count = 0
+    if (portonCamion) portonCamion.count = 0
     for (const c of cosas) {
       const rel = relDe(c, s), x = xCarril(c.carril)
       if (rel < (c.tipo === 'camion' ? -30 : -16) || rel > 200) continue
       if (c.tipo === 'camion') {
         if (!camion || camion.count) continue
         poner(camion, x, 0, rel, arriba, 1)
+        if (portonCamion) poner(portonCamion, x, 0, rel, arriba, 1)
         if (sombra.count < CUPO) poner(sombra, x, 0.006, rel, plano, 2.9, CAMION.largo * 1.08)
-        // the pools under its tail lamps, as under the cars'
-        if (rojo.count < CUPO - 1) for (const lado of [-0.88, 0.88]) poner(rojo, x + lado, 0.04, rel - CAMION.largo / 2 - 0.3, plano, 1.3, 1.9)
+        const placa = placas[(c.modelo + c.color + c.carril) % placas.length]
+        for (const lado of [-1, 1]) if (placa.count < CUPO) poner(placa, x, 1.0, rel - lado * 8.065, arriba, 0.94, 0.46)
       } else if (c.tipo === 'coche') {
         const modelo = modeloTrafico(c), config = MODELOS_TRAFICO[modelo], flota = flotas[modelo]
         if (flota[0].count >= CUPO / 4) continue
@@ -313,16 +351,29 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
           if (im.instanceColor) im.setColorAt(im.count, TINTES[pinturaTrafico(c, cosas)])
           poner(im, x, 0.02, rel, vuelto, escala)
         }
+        const placa = placas[(c.modelo + c.color + c.carril) % placas.length]
+        if (modelo === 4 && porton.count < CUPO) {
+          for (const lado of [-1, 1]) {
+            poner(porton, x, alto * 0.49, rel - lado * (largo / 2 + 0.025), arriba, ancho * 0.92, alto * 0.76)
+            if (placa.count < CUPO) poner(placa, x, 1.1, rel - lado * (largo / 2 + 0.055), arriba, 0.94, 0.46)
+          }
+        }
         if (config.sombra && sombra.count < CUPO) poner(sombra, x, 0.006, rel, plano, ancho * 1.12, largo * 1.16)
         if (config.lucesCola) {
           const cola = rel - largo / 2 + 0.06, y = Math.min(0.9, alto * 0.36) + 0.02
-          const lampWidth = Math.min(0.38, Math.max(0.16, ancho * 0.16)), lampHeight = Math.min(0.18, Math.max(0.08, alto * 0.09))
+          const lampWidth = Math.min(0.46, Math.max(0.2, ancho * 0.18)), lampHeight = Math.min(0.2, Math.max(0.12, alto * 0.11))
           for (const lado of [-1, 1]) {
-            if (lamparas.count < CUPO) {
-              lamparas.setColorAt(lamparas.count, ROJO_LAMPARA)
-              poner(lamparas, x + lado * ancho * 0.36, y, cola, arriba, lampWidth, lampHeight)
-            }
-            if (rojo.count < CUPO) poner(rojo, x + lado * ancho * 0.36, 0.04, cola - 0.18, plano, 0.65, 0.8)
+            lampara(ROJO_LAMPARA, x + lado * ancho * 0.36, y, cola, lampWidth, lampHeight)
+          }
+          const placaAncho = Math.min(0.82, ancho * 0.4), placaAlto = placaAncho * 0.5
+          if (modelo !== 4 && placa.count < CUPO) poner(placa, x, Math.max(0.34, Math.min(0.58, alto * 0.26)), rel - largo / 2 - 0.035, arriba, placaAncho, placaAlto)
+          if (modelo !== 4) {
+            const ventana = rel - largo * (modelo === 2 ? 0.08 : 0.24)
+            recta(VIDRIO_TRASERO, x, alto * 0.7, ventana, ancho * 0.44, alto * 0.2)
+          }
+          if (modelo === 2) {
+            recta(NEGRO_BUMPER, x, Math.max(0.58, alto * 0.42), cola - 0.015, ancho * 0.82, 0.035)
+            recta(NEGRO_BUMPER, x, 0.31, cola - 0.03, ancho * 0.88, 0.12)
           }
         }
       } else if (c.tipo === 'moneda') {
@@ -350,17 +401,15 @@ export async function crearEscena(canvas: HTMLCanvasElement, reducido: boolean) 
       if (sombra.count < CUPO) poner(sombra, x, 0.006, viene.rel, plano, ancho * 1.12, largo * 1.16)
       const frenteRel = viene.rel - largo / 2 + 0.06, alturaFaros = Math.min(0.9, alto * 0.36) + 0.02
       for (const lado of [-1, 1]) {
-        if (lamparas.count < CUPO) {
-          lamparas.setColorAt(lamparas.count, BLANCO_LAMPARA)
-          poner(lamparas, x + lado * ancho * 0.36, alturaFaros, frenteRel, arriba, 0.35, 0.16)
-        }
+        lampara(BLANCO_LAMPARA, x + lado * ancho * 0.36, alturaFaros, frenteRel, 0.38, 0.17)
         faro.setColorAt(faro.count, PLENO)
         poner(faro, x + lado * ancho * 0.36, alturaFaros, frenteRel, frente, 1.05)
       }
+      if (placas[0].count < CUPO) poner(placas[0], x, 0.55, viene.rel - largo / 2 - 0.035, arriba, Math.min(0.82, ancho * 0.4), Math.min(0.41, ancho * 0.2))
       faro.setColorAt(faro.count, TENUE)
       poner(faro, x, 0.05, viene.rel - 8, plano, 4, 12)
     }
-    for (const im of camion ? [...moviles, camion] : moviles) {
+    for (const im of [...moviles, ...(camion ? [camion] : []), ...(portonCamion ? [portonCamion] : [])]) {
       im.instanceMatrix.needsUpdate = true
       if (im.instanceColor) im.instanceColor.needsUpdate = true
     }

@@ -16,6 +16,43 @@ import { BRAZO, partesCaseta, plazaGeo, POSTE_Z, CASETA_Z, TECHO } from '../../l
 
 const SOL = new Vector3(-0.45, 0.75, 0.5).normalize()
 const LUZ = { transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false, fog: false, side: DoubleSide, forceSinglePass: true }
+
+/** Shared roll-up rear door for the two box trucks. The plate panel is drawn separately from the neutral traffic plates. */
+export const mapaCaja = () => {
+  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 160 })
+  const g = c.getContext('2d')!
+  g.fillStyle = '#8c9597'; g.fillRect(0, 0, 128, 160)
+  g.fillStyle = '#344148'; g.fillRect(5, 5, 118, 146)
+  g.fillStyle = '#9aa2a3'; g.fillRect(10, 10, 108, 132)
+  for (let y = 14; y < 139; y += 8) {
+    g.fillStyle = '#566168'; g.fillRect(11, y, 106, 1.5)
+    g.fillStyle = '#bac0bf'; g.fillRect(11, y + 2, 106, 1)
+  }
+  g.fillStyle = '#273238'; g.fillRect(96, 34, 5, 82); g.fillRect(91, 76, 15, 5)
+  g.fillStyle = '#d4d8d5'; g.fillRect(92, 75, 8, 2)
+  g.fillStyle = '#f0efe8'; g.fillRect(41, 114, 46, 22)
+  g.strokeStyle = '#39434a'; g.lineWidth = 2; g.strokeRect(41, 114, 46, 22)
+  g.fillStyle = '#e6a92f'; g.fillRect(12, 12, 11, 7); g.fillRect(105, 12, 11, 7)
+  g.fillStyle = '#fff1b3'; g.fillRect(15, 14, 5, 3); g.fillRect(108, 14, 5, 3)
+  g.save(); g.beginPath(); g.rect(11, 138, 106, 7); g.clip()
+  for (let x = -8, i = 0; x < 132; x += 14, i++) {
+    g.strokeStyle = i % 2 ? '#f0eee6' : '#c82e27'; g.lineWidth = 9
+    g.beginPath(); g.moveTo(x, 148); g.lineTo(x + 14, 134); g.stroke()
+  }
+  g.restore()
+  g.fillStyle = '#273137'; g.fillRect(8, 147, 112, 10)
+  g.fillStyle = '#1e2528'; g.fillRect(25, 143, 13, 16); g.fillRect(90, 143, 13, 16)
+  g.fillStyle = '#c72e25'; g.fillRect(11, 125, 16, 8); g.fillRect(101, 125, 16, 8)
+  return Object.assign(new CanvasTexture(c), { colorSpace: SRGBColorSpace, anisotropy: 2 })
+}
+
+/** Three object UUIDs use Math.random; keep render-only additions out of the game's seeded traffic stream. */
+let azarVisual = 0
+export function conservarAzar<T>(crear: () => T): T {
+  const original = Math.random
+  Math.random = () => (++azarVisual * 0.6180339887498949) % 1
+  try { return crear() } finally { Math.random = original }
+}
 /** The shop's model: the front of its blue sign, and the bulb hanging in each bay. */
 const CARTEL = { x: [-1.8, 2.78], y: [4.94, 5.74], z: 1.99 }
 const FOCOS = [new Vector3(-1.91, 3.04, 1.5), new Vector3(2.11, 3.02, 1.48)]
@@ -103,7 +140,7 @@ const redondo = (map: Texture, cuantos: number) => {
 
 export function crearProps(
   renderer: WebGLRenderer, scene: Scene, cam: Camera, mundo: Group, enCarriles: Group,
-  cargar: (u: string) => Promise<{ scene: Object3D }>, halo: (rgb: string, a: number) => Texture,
+  cargar: (u: string) => Promise<{ scene: Object3D }>, halo: (rgb: string, a: number) => Texture, portonMapa: Texture,
 ) {
   const plano = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2), frente = cam.quaternion
   const M = new Matrix4(), pos = new Vector3(), escala = new Vector3()
@@ -124,7 +161,7 @@ export function crearProps(
   const luces = redondo(halo('255,255,255', 1), 64)
   for (let i = 0; i < 64; i++) luces.setColorAt(i, new Color())
   luces.count = 0
-  let brazos: InstancedMesh | null = null, camion: InstancedMesh | null = null, alto = -1, pedido = false, llegados = 0
+  let brazos: InstancedMesh | null = null, camion: InstancedMesh | null = null, portonCamion: InstancedMesh | null = null, alto = -1, pedido = false, llegados = 0
   let aldea: Awaited<ReturnType<typeof crearAldea>> | null = null, recorrido = 0, salto = 0
   const tinte = new Color()
   // a house's window and the pool in front of it
@@ -306,7 +343,9 @@ export function crearProps(
       const m = o as Mesh
       if (!m.isMesh) return
       // the model faces +z and the road goes toward -z, as the cars' own front does
-      const geo = m.geometry.clone().applyMatrix4(m.matrixWorld).rotateY(Math.PI)
+      const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
+      geo.applyMatrix4(m.matrixWorld).rotateY(Math.PI)
+      if (m.name === 'trailer') geo.computeVertexNormals()
       marcarEje(geo, /^rueda/.test(m.name))
       partes.push(geo)
     })
@@ -326,6 +365,18 @@ export function crearProps(
     im.count = 0
     enCarriles.add(im)
     camion = im
+    portonCamion = conservarAzar(() => {
+      const frente = new PlaneGeometry(2.56, 2.94), dorso = frente.clone()
+      frente.translate(0, 1.83, 8.035); dorso.translate(0, 1.83, -8.035)
+      const geo = mergeGeometries([frente, dorso])!
+      const puerta = new InstancedMesh(geo, new MeshBasicMaterial({ map: portonMapa, toneMapped: false, fog: false, side: DoubleSide, alphaTest: 0.5, depthTest: true, depthWrite: false }), 1)
+      puerta.frustumCulled = false
+      puerta.renderOrder = 2
+      puerta.count = 0
+      return puerta
+    })
+    await preparar(portonCamion)
+    enCarriles.add(portonCamion)
   }
 
   const giro = new Quaternion(), EJE = new Vector3(0, 0, 1)
@@ -406,5 +457,5 @@ export function crearProps(
   /** Whether the plaza stands on the road this time round: false until its models arrive and it has been out of view. */
   const hayPlaza = () => sitios.some((s) => s.d === PLAZA.desde && s.visto)
 
-  return { pedir, mover, hayPlaza, camion: () => camion, listos: () => llegados === 6 }
+  return { pedir, mover, hayPlaza, camion: () => camion, porton: () => portonCamion, listos: () => llegados === 6 }
 }
