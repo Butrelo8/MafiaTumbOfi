@@ -23,9 +23,10 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule(),
 })
 const DRACO = 'KHR_draco_mesh_compression'
-const MALLAS = { 'reparto.glb': ['manager_v5', 'hector_v5'], 'parada-brazos.glb': ['manager_v5', 'manager_v5_cuerpo', 'hector_v5', 'hector_v5_cuerpo'] }
+const MALLAS = { 'reparto.glb': ['manager_v5', 'hector_v5', 'diego_v5', 'alejandro_v5'],
+  'parada-brazos.glb': ['manager_v5', 'manager_v5_cuerpo', 'hector_v5', 'hector_v5_cuerpo', 'diego_v5_cuerpo', 'alejandro_v5_cuerpo'] }
 const BINS = { 'cabina-horno-reparto-p.bin': ['reparto.glb', 'reparto/'], 'cabina-horno-p.bin': ['parada-brazos.glb', 'brazos/'] }
-const [paso, origen, trabajo, destino = 'public/vivo'] = process.argv.slice(2)
+const [paso, origen, trabajo, destino = 'public/vivo', conservarArg = 'alejandro,diego'] = process.argv.slice(2)
 const dir = join(trabajo, 'mallas')
 const base = (archivo, nombre) => join(dir, `${archivo.replace('.glb', '')}-${nombre}`)
 const crudo = (ruta, Tipo) => { const b = readFileSync(ruta); return new Tipo(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
@@ -77,16 +78,18 @@ function guardarGlb(ruta, { json, vistas }) {
 }
 
 if (paso === 'intactos') {
+  const conservar = new Set(conservarArg === 'ninguno' ? [] : conservarArg.split(','))
   for (const archivo of ['reparto.glb', 'reparto-escritorio.glb', 'reparto-ktx2.glb', 'parada-brazos.glb']) {
     const antes = leerGlb(join(origen, archivo)), g = leerGlb(join(destino, archivo))
     let n = 0
     for (const img of g.json.images) {
-      if (!/^(alejandro|diego)-/.test(img.name ?? '')) continue
+      const rider = /^(alejandro|diego)-/.exec(img.name ?? '')?.[1]
+      if (!rider || !conservar.has(rider)) continue
       g.vistas[img.bufferView] = antes.vistas[antes.json.images.find((x) => x.name === img.name).bufferView]
       n++
     }
     guardarGlb(join(destino, archivo), g)
-    console.log(archivo, n, 'pictures kept as shipped')
+    console.log(archivo, n, 'pictures restored as shipped')
   }
   process.exit(0)
 }
